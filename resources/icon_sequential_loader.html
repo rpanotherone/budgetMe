@@ -1,0 +1,86 @@
+<style>
+  .bar {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: bar-slide 3.6s cubic-bezier(0.4,0,0.2,1) infinite;
+  }
+  .bld-l {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: rise-l 3.6s cubic-bezier(0.4,0,0.2,1) infinite;
+  }
+  .bld-m {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: rise-m 3.6s cubic-bezier(0.4,0,0.2,1) infinite;
+  }
+  .bld-r {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: rise-r 3.6s cubic-bezier(0.4,0,0.2,1) infinite;
+  }
+  .pipe {
+    animation: pipe-in 3.6s ease infinite;
+  }
+
+  @keyframes bar-slide {
+    0%          { transform: scaleX(0); opacity:1; }
+    16%         { transform: scaleX(1); opacity:1; }
+    82%         { transform: scaleX(1); opacity:1; }
+    92%         { transform: scaleX(1); opacity:0; }
+    100%        { transform: scaleX(0); opacity:0; }
+  }
+  @keyframes rise-l {
+    0%, 16%     { transform: scaleY(0); opacity:0; }
+    32%         { transform: scaleY(1); opacity:1; }
+    82%         { transform: scaleY(1); opacity:1; }
+    92%         { transform: scaleY(1); opacity:0; }
+    100%        { transform: scaleY(0); opacity:0; }
+  }
+  @keyframes rise-m {
+    0%, 32%     { transform: scaleY(0); opacity:0; }
+    48%         { transform: scaleY(1); opacity:1; }
+    82%         { transform: scaleY(1); opacity:1; }
+    92%         { transform: scaleY(1); opacity:0; }
+    100%        { transform: scaleY(0); opacity:0; }
+  }
+  @keyframes rise-r {
+    0%, 48%     { transform: scaleY(0); opacity:0; }
+    64%         { transform: scaleY(1); opacity:1; }
+    82%         { transform: scaleY(1); opacity:1; }
+    92%         { transform: scaleY(1); opacity:0; }
+    100%        { transform: scaleY(0); opacity:0; }
+  }
+  @keyframes pipe-in {
+    0%, 64%     { opacity:0; transform: scale(0.6); }
+    72%         { opacity:1; transform: scale(1); }
+    82%         { opacity:1; transform: scale(1); }
+    92%         { opacity:0; }
+    100%        { opacity:0; }
+  }
+</style>
+
+<div style="display:flex;align-items:center;justify-content:center;padding:3rem 0;">
+  <svg width="120" height="120" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="16" fill="#6C2EFA"/>
+
+    <g class="bld-l">
+      <path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/>
+    </g>
+
+    <g class="bld-m">
+      <path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/>
+    </g>
+
+    <g class="bld-r">
+      <path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/>
+    </g>
+
+    <line class="bar" x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+
+    <g class="pipe" style="transform-box:fill-box;transform-origin:center center;">
+      <path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="40" cy="6" r="2.5" fill="#F59E0B"/>
+    </g>
+  </svg>
+</div>

@@ -1,0 +1,487 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+
+.page{padding:1.5rem 0;display:flex;flex-direction:column;gap:2rem;}
+.section-label{font-size:11px;font-weight:600;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.75rem;}
+.tile{border-radius:14px;border:.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;padding:2.5rem 1rem;}
+.tile.dark{background:#0F0A1E;}
+.tile.white{background:#fff;border-color:#e5e7eb;}
+.tile.brand{background:#6C2EFA;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;}
+.tile-cap{font-size:11px;color:var(--color-text-tertiary);text-align:center;margin-top:.4rem;}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;}
+.ctrl-btn{padding:6px 14px;border-radius:20px;border:1.5px solid var(--color-border-secondary);background:var(--color-background-primary);font-size:12px;font-weight:500;cursor:pointer;color:var(--color-text-secondary);transition:all .15s;}
+.ctrl-btn.on{background:#6C2EFA;border-color:#6C2EFA;color:#fff;}
+
+/* ══════════════════════════════════════════
+   THE LOADER SVG — driven by CSS animations
+   Animation sequence per spec:
+   t=0.00  baseline draws left→right (scaleX 0→1)
+   t=0.25  bar1 (left, 50% opacity) fades in
+   t=0.45  bar2 (mid, 75% opacity) fades in
+   t=0.65  bar3 (right, tall, 100%) fades in
+   t=0.85  amber vertical stroke draws top→bottom
+   t=1.00  amber horizontal stroke draws right→left
+   total cycle = 2.4s, then loop
+══════════════════════════════════════════ */
+
+/* BASELINE — draws left to right via scaleX */
+@keyframes baseGrow{
+  0%{transform:scaleX(0);}
+  18%{transform:scaleX(1);}
+  100%{transform:scaleX(1);}
+}
+
+/* BAR 1 — leftmost, 50% opacity, fades in */
+@keyframes bar1Fade{
+  0%,18%{opacity:0;transform:scaleY(0);}
+  34%{opacity:.5;transform:scaleY(1);}
+  100%{opacity:.5;transform:scaleY(1);}
+}
+
+/* BAR 2 — middle, 75% opacity */
+@keyframes bar2Fade{
+  0%,32%{opacity:0;transform:scaleY(0);}
+  48%{opacity:.75;transform:scaleY(1);}
+  100%{opacity:.75;transform:scaleY(1);}
+}
+
+/* BAR 3 — rightmost, tallest, full white */
+@keyframes bar3Fade{
+  0%,46%{opacity:0;transform:scaleY(0);}
+  64%{opacity:1;transform:scaleY(1);}
+  100%{opacity:1;transform:scaleY(1);}
+}
+
+/* AMBER VERTICAL — draws top to bottom (strokeDashoffset) */
+@keyframes amberV{
+  0%,64%{stroke-dashoffset:var(--vLen);}
+  80%{stroke-dashoffset:0;}
+  100%{stroke-dashoffset:0;}
+}
+
+/* AMBER HORIZONTAL — draws right to left (strokeDashoffset) */
+@keyframes amberH{
+  0%,78%{stroke-dashoffset:var(--hLen);}
+  94%{stroke-dashoffset:0;}
+  100%{stroke-dashoffset:0;}
+}
+
+/* DOT — pops in with the horizontal line */
+@keyframes dotPop{
+  0%,76%{opacity:0;transform:scale(0);}
+  86%{opacity:1;transform:scale(1.3);}
+  94%{opacity:1;transform:scale(1);}
+  100%{opacity:1;transform:scale(1);}
+}
+
+/* Full reset flash before loop */
+@keyframes resetFlash{
+  0%,95%{opacity:1;}
+  97%{opacity:0;}
+  100%{opacity:1;}
+}
+
+/* Container fades out briefly to reset cleanly */
+@keyframes containerReset{
+  0%,96%{opacity:1;}
+  97.5%{opacity:0;}
+  100%{opacity:1;}
+}
+
+.bp-logo-loader{
+  display:inline-block;
+  animation:containerReset var(--dur,2.4s) ease-in-out infinite;
+}
+
+/* Baseline rect — transform-origin left center */
+.bl-base{
+  transform-origin:left center;
+  animation:baseGrow var(--dur,2.4s) ease-out infinite;
+}
+
+/* Bars — transform-origin bottom */
+.bl-bar1{transform-origin:bottom;animation:bar1Fade var(--dur,2.4s) ease-out infinite;}
+.bl-bar2{transform-origin:bottom;animation:bar2Fade var(--dur,2.4s) ease-out infinite;}
+.bl-bar3{transform-origin:bottom;animation:bar3Fade var(--dur,2.4s) ease-out infinite;}
+
+/* Amber paths */
+.bl-amber-v{
+  stroke-dasharray:var(--vLen);
+  stroke-dashoffset:var(--vLen);
+  animation:amberV var(--dur,2.4s) ease-in-out infinite;
+}
+.bl-amber-h{
+  stroke-dasharray:var(--hLen);
+  stroke-dashoffset:var(--hLen);
+  animation:amberH var(--dur,2.4s) ease-in-out infinite;
+}
+.bl-dot{
+  transform-origin:center;
+  animation:dotPop var(--dur,2.4s) ease-out infinite;
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<!-- CONTROLS -->
+<div>
+  <div class="section-label">Playback speed</div>
+  <div class="controls">
+    <button class="ctrl-btn on"  onclick="setDur(2.4,this)">Normal</button>
+    <button class="ctrl-btn" onclick="setDur(5,this)">Slow motion</button>
+    <button class="ctrl-btn" onclick="setDur(1.2,this)">Fast</button>
+  </div>
+</div>
+
+<!-- ── HERO: Large on dark ── -->
+<div>
+  <div class="section-label">Primary loader — on dark</div>
+  <div class="tile dark" style="padding:3rem 1rem;">
+    <!-- LARGE 96px equivalent inside rounded rect -->
+    <div style="width:96px;height:96px;background:#6C2EFA;border-radius:22px;display:flex;align-items:center;justify-content:center;">
+      <div class="bp-logo-loader" id="hero">
+        <svg width="58" height="58" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- BASELINE -->
+          <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+          <!-- BAR 1 — leftmost, shortest, 50% opacity -->
+          <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+          <!-- BAR 2 — middle, medium height, 75% opacity -->
+          <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+          <!-- BAR 3 — rightmost, tallest, full white -->
+          <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+          <!-- AMBER vertical stroke (draws top→bottom) -->
+          <line class="bl-amber-v"
+            x1="38.5" y1="5" x2="38.5" y2="14"
+            stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"
+            style="--vLen:9px;"/>
+          <!-- AMBER horizontal stroke (draws right→left) -->
+          <line class="bl-amber-h"
+            x1="38.5" y1="5" x2="32" y2="5"
+            stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"
+            style="--hLen:6.5px;"/>
+          <!-- DOT at end of horizontal -->
+          <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ALL SIZES ── -->
+<div>
+  <div class="section-label">All sizes — 4 variants</div>
+  <div class="grid4">
+
+    <!-- 24px sm -->
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile dark" style="padding:1.5rem .75rem;min-height:80px;">
+        <div style="width:28px;height:28px;background:#6C2EFA;border-radius:7px;display:flex;align-items:center;justify-content:center;">
+          <div class="bp-logo-loader">
+            <svg width="18" height="18" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="tile-cap">sm — 28px<br/>Button / tab bar</div>
+    </div>
+
+    <!-- 48px md -->
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile dark" style="padding:1.5rem .75rem;min-height:80px;">
+        <div style="width:48px;height:48px;background:#6C2EFA;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+          <div class="bp-logo-loader">
+            <svg width="30" height="30" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="tile-cap">md — 48px<br/>Card / panel</div>
+    </div>
+
+    <!-- 72px lg -->
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile dark" style="padding:1.5rem .75rem;min-height:80px;">
+        <div style="width:72px;height:72px;background:#6C2EFA;border-radius:17px;display:flex;align-items:center;justify-content:center;">
+          <div class="bp-logo-loader">
+            <svg width="44" height="44" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="tile-cap">lg — 72px<br/>Page loading</div>
+    </div>
+
+    <!-- 96px xl -->
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile dark" style="padding:1.5rem .75rem;min-height:80px;">
+        <div style="width:96px;height:96px;background:#6C2EFA;border-radius:22px;display:flex;align-items:center;justify-content:center;">
+          <div class="bp-logo-loader">
+            <svg width="58" height="58" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="tile-cap">xl — 96px<br/>Splash screen</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── COLOUR VARIANTS ── -->
+<div>
+  <div class="section-label">Colour variants</div>
+  <div class="grid3">
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile white" style="padding:2rem .75rem;">
+        <div style="width:72px;height:72px;background:#6C2EFA;border-radius:17px;display:flex;align-items:center;justify-content:center;">
+          <div class="bp-logo-loader">
+            <svg width="44" height="44" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="tile-cap">On white bg</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile dark" style="padding:2rem .75rem;">
+        <!-- naked — no container pill, just the mark on pure dark -->
+        <div class="bp-logo-loader">
+          <svg width="54" height="54" viewBox="0 0 58 58" fill="none">
+            <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="#A78BFA"/>
+            <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="#A78BFA" opacity="0.5"/>
+            <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="#A78BFA" opacity="0.75"/>
+            <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+            <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+            <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+            <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+          </svg>
+        </div>
+      </div>
+      <div class="tile-cap">Naked on dark</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile brand" style="padding:2rem .75rem;">
+        <!-- naked on brand purple -->
+        <div class="bp-logo-loader">
+          <svg width="54" height="54" viewBox="0 0 58 58" fill="none">
+            <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="rgba(255,255,255,0.9)"/>
+            <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.35"/>
+            <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.6"/>
+            <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+            <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+            <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+            <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+          </svg>
+        </div>
+      </div>
+      <div class="tile-cap">Naked on brand purple</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FULL SPLASH ── -->
+<div>
+  <div class="section-label">Full splash screen loader</div>
+  <div class="tile dark" style="padding:3.5rem 1rem;flex-direction:column;gap:16px;">
+    <!-- glow ring -->
+    <div style="position:relative;display:flex;align-items:center;justify-content:center;">
+      <div style="position:absolute;width:130px;height:130px;border-radius:50%;border:1.5px solid rgba(108,46,250,.35);animation:ringPulse 2.4s ease-in-out infinite;"></div>
+      <div style="position:absolute;width:108px;height:108px;border-radius:50%;border:1px solid rgba(108,46,250,.2);animation:ringPulse 2.4s ease-in-out infinite .3s;"></div>
+      <div style="width:96px;height:96px;background:#6C2EFA;border-radius:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px rgba(108,46,250,.5);">
+        <div class="bp-logo-loader">
+          <svg width="58" height="58" viewBox="0 0 58 58" fill="none">
+            <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+            <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+            <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+            <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+            <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+            <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+            <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:3px;align-items:baseline;">
+      <span style="font-size:22px;font-weight:700;color:#fff;letter-spacing:-.3px;">Budget</span>
+      <span style="font-size:22px;font-weight:700;color:#A78BFA;letter-spacing:-.3px;">Pro</span>
+    </div>
+    <div style="font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.18em;animation:shimmer 2.4s ease-in-out infinite;">LOADING YOUR PLANS...</div>
+  </div>
+</div>
+
+<!-- ── BUTTON & INLINE STATES ── -->
+<div>
+  <div class="section-label">Button loading states</div>
+  <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile dark" style="padding:1.25rem;flex-direction:column;gap:10px;align-items:stretch;">
+        <button style="background:#6C2EFA;border:none;border-radius:12px;color:#fff;font-size:13px;font-weight:600;padding:11px 16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:default;width:100%;font-family:-apple-system,sans-serif;">
+          <div class="bp-logo-loader" style="--dur:1.6s;">
+            <svg width="18" height="18" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+          Adding expense...
+        </button>
+        <button style="background:transparent;border:1px solid rgba(108,46,250,.5);border-radius:12px;color:#A78BFA;font-size:13px;font-weight:600;padding:11px 16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:default;width:100%;font-family:-apple-system,sans-serif;">
+          <div class="bp-logo-loader" style="--dur:1.6s;">
+            <svg width="18" height="18" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="#A78BFA"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="#A78BFA" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="#A78BFA" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="#A78BFA"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+          Syncing plan...
+        </button>
+      </div>
+      <div class="tile-cap">Dark — primary & ghost</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.5rem;">
+      <div class="tile white" style="padding:1.25rem;flex-direction:column;gap:10px;align-items:stretch;">
+        <button style="background:#6C2EFA;border:none;border-radius:12px;color:#fff;font-size:13px;font-weight:600;padding:11px 16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:default;width:100%;font-family:-apple-system,sans-serif;">
+          <div class="bp-logo-loader" style="--dur:1.6s;">
+            <svg width="18" height="18" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="white"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="white" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="white" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="white"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+          Adding expense...
+        </button>
+        <button style="background:transparent;border:1.5px solid #6C2EFA;border-radius:12px;color:#6C2EFA;font-size:13px;font-weight:600;padding:11px 16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:default;width:100%;font-family:-apple-system,sans-serif;">
+          <div class="bp-logo-loader" style="--dur:1.6s;">
+            <svg width="18" height="18" viewBox="0 0 58 58" fill="none">
+              <rect class="bl-base" x="7" y="50" width="42" height="3.5" rx="1.75" fill="#6C2EFA"/>
+              <rect class="bl-bar1" x="10" y="30" width="9" height="20" rx="2" fill="#6C2EFA" opacity="0.5"/>
+              <rect class="bl-bar2" x="22" y="22" width="9" height="28" rx="2" fill="#6C2EFA" opacity="0.75"/>
+              <rect class="bl-bar3" x="34" y="12" width="9" height="38" rx="2" fill="#6C2EFA"/>
+              <line class="bl-amber-v" x1="38.5" y1="5" x2="38.5" y2="14" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--vLen:9px;"/>
+              <line class="bl-amber-h" x1="38.5" y1="5" x2="32" y2="5" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" style="--hLen:6.5px;"/>
+              <circle class="bl-dot" cx="32" cy="5" r="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+          Syncing plan...
+        </button>
+      </div>
+      <div class="tile-cap">Light — primary & ghost</div>
+    </div>
+  </div>
+</div>
+
+<!-- ANIMATION SPEC -->
+<div>
+  <div class="section-label">Animation sequence spec</div>
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;font-weight:600;color:var(--color-text-primary);">Step</span>
+      <span style="font-size:11px;font-weight:600;color:var(--color-text-primary);">Timing</span>
+      <span style="font-size:11px;font-weight:600;color:var(--color-text-primary);">Action</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">1</span><span style="font-size:11px;color:#A78BFA;">0% → 18%</span><span style="font-size:11px;color:var(--color-text-secondary);">Baseline draws left → right (scaleX 0→1)</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">2</span><span style="font-size:11px;color:#A78BFA;">18% → 34%</span><span style="font-size:11px;color:var(--color-text-secondary);">Left bar fades in — scaleY + opacity 0 → 0.5</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">3</span><span style="font-size:11px;color:#A78BFA;">32% → 48%</span><span style="font-size:11px;color:var(--color-text-secondary);">Middle bar fades in — scaleY + opacity 0 → 0.75</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">4</span><span style="font-size:11px;color:#A78BFA;">46% → 64%</span><span style="font-size:11px;color:var(--color-text-secondary);">Right bar fades in — scaleY + opacity 0 → 1.0</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">5</span><span style="font-size:11px;color:#F59E0B;">64% → 80%</span><span style="font-size:11px;color:var(--color-text-secondary);">Amber vertical stroke draws top → bottom</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">6</span><span style="font-size:11px;color:#F59E0B;">78% → 94%</span><span style="font-size:11px;color:var(--color-text-secondary);">Amber horizontal stroke draws right → left + dot pops</span>
+    </div>
+    <div style="display:grid;grid-template-columns:80px 80px 1fr;gap:.5rem;align-items:center;padding:.6rem .75rem;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:8px;">
+      <span style="font-size:11px;color:var(--color-text-secondary);">7</span><span style="font-size:11px;color:var(--color-text-tertiary);">96% → 100%</span><span style="font-size:11px;color:var(--color-text-secondary);">Brief fade out → loop restarts cleanly</span>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<style>
+@keyframes ringPulse{0%,100%{opacity:.1;transform:scale(.9);}50%{opacity:.4;transform:scale(1.05);}}
+@keyframes shimmer{0%,100%{opacity:.3;}50%{opacity:.8;}}
+</style>
+
+<script>
+function setDur(s, btn){
+  document.querySelectorAll('.ctrl-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  // Update all loaders' --dur custom property
+  document.querySelectorAll('.bp-logo-loader').forEach(el=>{
+    el.style.setProperty('--dur', s+'s');
+  });
+  // Update all child animation elements
+  document.querySelectorAll('.bl-base,.bl-bar1,.bl-bar2,.bl-bar3,.bl-amber-v,.bl-amber-h,.bl-dot,.bp-logo-loader').forEach(el=>{
+    el.getAnimations().forEach(a=>{
+      a.effect.updateTiming({duration: s*1000});
+    });
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,740 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --br:#6C2EFA;--br2:#4F1FD4;--brt:rgba(108,46,250,.18);
+  --am:#F59E0B;--amt:rgba(245,158,11,.15);
+  --gn:#10B981;--gnt:rgba(16,185,129,.15);
+  --rd:#EF4444;--rdt:rgba(239,68,68,.12);
+  --bl:#3B82F6;--blt:rgba(59,130,246,.15);
+  --pk:#EC4899;--pkt:rgba(236,72,153,.15);
+  --dk:#0F0A1E;--dk2:#1A1030;--dk3:#241848;
+  --ink:#fff;--ink2:rgba(255,255,255,.65);--ink3:rgba(255,255,255,.38);
+  --cd:rgba(255,255,255,.08);--cd2:rgba(255,255,255,.13);
+  --bd:rgba(255,255,255,.1);--bd2:rgba(255,255,255,.18);
+  --ip:rgba(255,255,255,.09);
+}
+.root{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;}
+.nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:1.25rem;}
+.nb{padding:5px 12px;border-radius:20px;border:1px solid var(--color-border-secondary);background:var(--color-background-primary);font-size:11px;font-weight:500;cursor:pointer;color:var(--color-text-secondary);transition:all .15s;}
+.nb:hover{background:var(--color-background-secondary);}
+.nb.on{background:#6C2EFA;border-color:#6C2EFA;color:#fff;}
+.sc{display:none;}.sc.on{display:block;}
+.area{display:flex;gap:1.25rem;align-items:flex-start;flex-wrap:wrap;justify-content:center;}
+.phone{width:265px;flex-shrink:0;background:var(--dk2);border-radius:34px;border:3px solid #2a1f4a;overflow:hidden;min-height:550px;position:relative;}
+.ntch{width:68px;height:19px;background:var(--dk2);border-radius:0 0 13px 13px;margin:0 auto;}
+.sb{display:flex;justify-content:space-between;padding:5px 15px 0;font-size:10px;color:var(--ink3);}
+.si{overflow-y:auto;display:flex;flex-direction:column;}
+.annot{flex:1;min-width:190px;max-width:280px;}
+.at{font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:.7rem;display:flex;align-items:center;gap:6px;}
+.al{display:flex;flex-direction:column;gap:6px;}
+.ai{display:flex;gap:7px;align-items:flex-start;}
+.ad{width:19px;height:19px;border-radius:50%;background:#6C2EFA;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.atx{font-size:11px;color:var(--color-text-secondary);line-height:1.5;}
+.alb{font-weight:500;color:var(--color-text-primary);font-size:11px;}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.pu{background:rgba(108,46,250,.25);color:#c4a3ff;}
+.pg{background:rgba(16,185,129,.2);color:#6ee7b7;}
+.pa{background:rgba(245,158,11,.2);color:#fcd34d;}
+.pr{background:rgba(239,68,68,.2);color:#fca5a5;}
+.pb{background:rgba(59,130,246,.2);color:#93c5fd;}
+.pk2{background:rgba(236,72,153,.2);color:#f9a8d4;}
+.pbar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden;}
+.pf{height:100%;border-radius:2px;}
+.bnav{display:flex;justify-content:space-around;background:var(--dk3);border-top:1px solid var(--bd);padding:7px 0 8px;}
+.bni{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:var(--ink3);}
+.bni.on{color:#6C2EFA;}
+.hdr{padding:9px 13px 7px;background:var(--dk2);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:9px;}
+.hdr-title{font-size:13px;font-weight:700;color:#fff;}
+.back{width:26px;height:26px;background:var(--cd2);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.irow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);}
+.irow:last-child{border-bottom:none;}
+.ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sec{font-size:9px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;padding:9px 0 4px;}
+.wc{background:var(--cd);border:1px solid var(--bd);border-radius:11px;padding:9px 11px;}
+.ibox{background:var(--ip);border:1px solid var(--bd);border-radius:9px;padding:7px 10px;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink2);}
+.btn-p{background:#6C2EFA;border:none;border-radius:11px;color:#fff;font-size:12px;font-weight:600;padding:10px;width:100%;cursor:pointer;}
+.btn-s{background:transparent;border:1px solid var(--bd2);border-radius:11px;color:var(--ink2);font-size:11px;padding:9px;width:100%;cursor:pointer;}
+.tog{display:flex;gap:3px;background:rgba(0,0,0,.25);border-radius:9px;padding:3px;}
+.tg{flex:1;padding:4px 5px;border-radius:6px;font-size:10px;font-weight:600;text-align:center;cursor:pointer;color:var(--ink3);}
+.tg.on{background:#6C2EFA;color:#fff;}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:18px;font-size:10px;font-weight:600;border:1px solid var(--bd2);color:var(--ink2);cursor:pointer;}
+.chip.on{background:#6C2EFA;border-color:#6C2EFA;color:#fff;}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;}
+@keyframes barRise{0%{transform:scaleY(0);}100%{transform:scaleY(1);}}
+@keyframes fillW{0%{width:0%;}100%{width:var(--w,60%);}}
+.bar-anim{transform-origin:bottom;animation:barRise .7s ease-out forwards;}
+.fw{animation:fillW .8s ease-out forwards;}
+</style>
+
+<div class="root">
+<div class="nav" id="nav">
+  <button class="nb on" onclick="sw('invest',this)">1 · Investments</button>
+  <button class="nb" onclick="sw('loan',this)">2 · Borrowing</button>
+  <button class="nb" onclick="sw('group',this)">3 · Groups</button>
+  <button class="nb" onclick="sw('cat',this)">4 · Categories</button>
+  <button class="nb" onclick="sw('report',this)">5 · Reports</button>
+  <button class="nb" onclick="sw('export',this)">6 · Export</button>
+  <button class="nb" onclick="sw('icon',this)">7 · Icon Manager</button>
+</div>
+
+<div id="screens">
+
+<!-- ══ 1. INVESTMENTS ══ -->
+<div class="sc on" id="s-invest"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div style="flex:1;"><div style="font-size:9px;color:var(--ink3);">Portfolio value</div><div style="font-size:18px;font-weight:700;color:#fff;">₹4,82,300</div></div>
+      <span class="pill pg">+12.4% overall</span>
+      <div style="width:26px;height:26px;background:var(--cd2);border-radius:7px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-plus" style="font-size:14px;color:var(--ink2);" aria-hidden="true"></i></div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+      <div class="tog">
+        <div class="tg on">Portfolio</div>
+        <div class="tg">Add new</div>
+        <div class="tg">P&amp;L</div>
+      </div>
+
+      <!-- allocation donut (SVG bar chart as substitute) -->
+      <div class="wc">
+        <div style="font-size:10px;color:var(--ink3);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;">Allocation</div>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:60px;margin-bottom:6px;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">
+            <div class="bar-anim" style="width:100%;background:#6C2EFA;border-radius:3px 3px 0 0;height:52px;"></div>
+            <span style="font-size:9px;color:#c4a3ff;">Stocks</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">
+            <div class="bar-anim" style="width:100%;background:#10B981;border-radius:3px 3px 0 0;height:36px;animation-delay:.1s;"></div>
+            <span style="font-size:9px;color:#6ee7b7;">MF</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">
+            <div class="bar-anim" style="width:100%;background:#F59E0B;border-radius:3px 3px 0 0;height:22px;animation-delay:.2s;"></div>
+            <span style="font-size:9px;color:#fcd34d;">Gold</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">
+            <div class="bar-anim" style="width:100%;background:#3B82F6;border-radius:3px 3px 0 0;height:16px;animation-delay:.3s;"></div>
+            <span style="font-size:9px;color:#93c5fd;">FD</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">
+            <div class="bar-anim" style="width:100%;background:#EC4899;border-radius:3px 3px 0 0;height:10px;animation-delay:.4s;"></div>
+            <span style="font-size:9px;color:#f9a8d4;">RE</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--ink3);">
+          <span>48%</span><span>28%</span><span>13%</span><span>7%</span><span>4%</span>
+        </div>
+      </div>
+
+      <!-- holdings list -->
+      <div style="font-size:10px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;">Holdings</div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <div class="ico" style="background:rgba(108,46,250,.2);"><i class="ti ti-trending-up" style="font-size:16px;color:#a78bfa;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Reliance Ind.</div><div style="font-size:9px;color:var(--ink3);">NSE · 12 shares</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fff;">₹36,240</div><div style="font-size:9px;color:#6ee7b7;">+18.2%</div></div>
+        </div>
+        <div class="irow">
+          <div class="ico" style="background:rgba(16,185,129,.2);"><i class="ti ti-building-bank" style="font-size:16px;color:#6ee7b7;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Mirae Asset MF</div><div style="font-size:9px;color:var(--ink3);">SIP · ₹5,000/mo</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fff;">₹1,34,200</div><div style="font-size:9px;color:#6ee7b7;">+9.4%</div></div>
+        </div>
+        <div class="irow">
+          <div class="ico" style="background:rgba(245,158,11,.2);"><i class="ti ti-coin" style="font-size:16px;color:#fcd34d;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">SGB Gold 2022</div><div style="font-size:9px;color:var(--ink3);">4g · Sovereign</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fff;">₹62,800</div><div style="font-size:9px;color:#6ee7b7;">+6.1%</div></div>
+        </div>
+        <div class="irow" style="border-bottom:none;">
+          <div class="ico" style="background:rgba(239,68,68,.15);"><i class="ti ti-trending-down" style="font-size:16px;color:#fca5a5;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Zomato Ltd.</div><div style="font-size:9px;color:var(--ink3);">NSE · 200 shares</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fff;">₹24,600</div><div style="font-size:9px;color:#fca5a5;">−3.8%</div></div>
+        </div>
+      </div>
+
+      <!-- XIRR card -->
+      <div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:11px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:9px;color:rgba(16,185,129,.7);margin-bottom:2px;font-weight:600;">XIRR (overall)</div><div style="font-size:18px;font-weight:700;color:#10B981;">14.7%</div></div>
+        <div style="text-align:right;"><div style="font-size:9px;color:var(--ink3);">vs Nifty 50</div><div style="font-size:13px;font-weight:700;color:#fcd34d;">+2.3%</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="bni"><i class="ti ti-home-2" style="font-size:17px;" aria-hidden="true"></i>Home</div>
+    <div class="bni on"><i class="ti ti-chart-bar" style="font-size:17px;" aria-hidden="true"></i>Plans</div>
+    <div class="bni"><i class="ti ti-arrows-exchange" style="font-size:17px;" aria-hidden="true"></i>Txns</div>
+    <div class="bni"><i class="ti ti-users" style="font-size:17px;" aria-hidden="true"></i>Groups</div>
+    <div class="bni"><i class="ti ti-user" style="font-size:17px;" aria-hidden="true"></i>Profile</div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-trending-up" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>1 · Investment tracking</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Portfolio header</span><br/>Total value + overall return % always visible. Live from current_value fields in investments table.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">Allocation bar chart</span><br/>5-column bar chart by asset class (Stocks/MF/Gold/FD/Real Estate). Bars animate on mount.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Holdings list</span><br/>Each row: icon, name, type/quantity, current value, % return. Red/green return colour.</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">XIRR card</span><br/>Computed server-side via /plans/insights. Compared against Nifty 50 benchmark in amber.</div></div>
+    <div class="ai"><div class="ad">5</div><div class="atx"><span class="alb">3-tab toggle</span><br/>Portfolio (this view) · Add new (form) · P&amp;L (gain/loss table). Single screen, no navigation.</div></div>
+  </div>
+</div>
+</div></div>
+
+<!-- ══ 2. BORROWING ══ -->
+<div class="sc" id="s-loan"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div style="flex:1;"><div style="font-size:9px;color:var(--ink3);">Net position</div><div style="font-size:16px;font-weight:700;color:#fff;">Owe ₹2,22,500</div></div>
+      <div style="width:26px;height:26px;background:var(--cd2);border-radius:7px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-plus" style="font-size:14px;color:var(--ink2);" aria-hidden="true"></i></div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+      <div class="tog">
+        <div class="tg on">Borrowed</div>
+        <div class="tg">Lent</div>
+        <div class="tg">EMI</div>
+      </div>
+
+      <!-- summary 2-col -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+        <div class="wc" style="text-align:center;">
+          <div style="font-size:9px;color:var(--ink3);margin-bottom:2px;">I owe</div>
+          <div style="font-size:15px;font-weight:700;color:#fca5a5;">₹2,22,500</div>
+        </div>
+        <div class="wc" style="text-align:center;">
+          <div style="font-size:9px;color:var(--ink3);margin-bottom:2px;">Owed to me</div>
+          <div style="font-size:15px;font-weight:700;color:#6ee7b7;">₹18,000</div>
+        </div>
+      </div>
+
+      <!-- loan list -->
+      <div class="sec">Active loans</div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <div class="ico" style="background:rgba(239,68,68,.18);"><i class="ti ti-building-bank" style="font-size:16px;color:#fca5a5;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">HDFC Home Loan</div><div style="font-size:9px;color:var(--ink3);">8.5% · 180 EMIs left</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fca5a5;">₹42L</div><div style="font-size:9px;color:var(--ink3);">₹22,500/mo</div></div>
+        </div>
+        <div class="irow">
+          <div class="ico" style="background:rgba(245,158,11,.18);"><i class="ti ti-user" style="font-size:16px;color:#fcd34d;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Ramesh (friend)</div><div style="font-size:9px;color:var(--ink3);">0% · Due 30 Jun</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fca5a5;">₹25,000</div><div style="font-size:9px;color:#fcd34d;">Due soon</div></div>
+        </div>
+        <div class="irow" style="border-bottom:none;">
+          <div class="ico" style="background:rgba(239,68,68,.18);"><i class="ti ti-credit-card" style="font-size:16px;color:#fca5a5;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">SBI Credit Card</div><div style="font-size:9px;color:var(--ink3);">36% · Revolving</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fca5a5;">₹12,500</div><div style="font-size:9px;color:#fca5a5;">Overdue</div></div>
+        </div>
+      </div>
+
+      <!-- EMI schedule preview -->
+      <div class="sec">Next EMIs</div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <div style="flex:1;"><div style="font-size:11px;color:#fff;">HDFC Home Loan</div><div style="font-size:9px;color:var(--ink3);">1 Jun 2025</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fff;">₹22,500</div><span class="pill pa" style="font-size:9px;">3 days</span></div>
+        </div>
+        <div class="irow" style="border-bottom:none;">
+          <div style="flex:1;"><div style="font-size:11px;color:#fff;">SBI Credit Card</div><div style="font-size:9px;color:#fca5a5;">28 May 2025</div></div>
+          <div style="text-align:right;"><div style="font-size:11px;font-weight:700;color:#fca5a5;">₹12,500</div><span class="pill pr" style="font-size:9px;">Overdue</span></div>
+        </div>
+      </div>
+
+      <!-- repayment progress -->
+      <div class="wc">
+        <div style="font-size:10px;color:var(--ink3);margin-bottom:6px;font-weight:600;">HDFC Home Loan repayment</div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--ink3);margin-bottom:4px;"><span>Paid ₹18L</span><span>Remaining ₹42L</span></div>
+        <div class="pbar" style="height:6px;"><div class="pf fw" style="--w:30%;background:#10B981;"></div></div>
+        <div style="font-size:9px;color:var(--ink3);margin-top:3px;">30% complete · 15 years left</div>
+      </div>
+
+      <button class="btn-p">Record Repayment</button>
+    </div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-credit-card" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>2 · Borrowing & repayment</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Net position header</span><br/>Shows net (owed − owed-to-me) instantly. Color: red if net borrower, green if net lender.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">Borrowed / Lent / EMI tabs</span><br/>Direction filter. Lent tab shows money others owe you. EMI tab shows payment calendar.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Loan rows with status</span><br/>"Due soon" amber, "Overdue" red — maps to loans.status ENUM in DB. Interest rate shown inline.</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">EMI schedule preview</span><br/>Next 2 upcoming payments with date and amount. Tapping opens full amortisation table.</div></div>
+    <div class="ai"><div class="ad">5</div><div class="atx"><span class="alb">Repayment progress bar</span><br/>Visual % of principal paid. Computed from sum of loan_repayments vs principal_amount.</div></div>
+  </div>
+</div>
+</div></div>
+
+<!-- ══ 3. GROUPS ══ -->
+<div class="sc" id="s-group"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:#fff;">Groups</div></div>
+      <div style="width:26px;height:26px;background:var(--cd2);border-radius:7px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-plus" style="font-size:14px;color:var(--ink2);" aria-hidden="true"></i></div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+
+      <!-- my groups -->
+      <div class="sec">My groups</div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+
+        <div style="background:rgba(108,46,250,.15);border:1px solid rgba(108,46,250,.3);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:9px;">
+          <div style="width:36px;height:36px;border-radius:10px;background:#6C2EFA;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;"><i class="ti ti-home" style="font-size:18px;color:#fff;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:12px;font-weight:600;color:#fff;">Singh Family</div><div style="font-size:9px;color:var(--ink3);">4 members · Personal</div></div>
+          <div style="text-align:right;"><span class="pill pu">Admin</span><div style="font-size:9px;color:var(--ink3);margin-top:3px;">3 plans</div></div>
+        </div>
+
+        <div style="background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:9px;">
+          <div style="width:36px;height:36px;border-radius:10px;background:rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-building" style="font-size:18px;color:#6ee7b7;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:12px;font-weight:600;color:#fff;">Acme Expenses</div><div style="font-size:9px;color:var(--ink3);">8 members · Business</div></div>
+          <div style="text-align:right;"><span class="pill pg">Editor</span><div style="font-size:9px;color:var(--ink3);margin-top:3px;">1 plan</div></div>
+        </div>
+      </div>
+
+      <!-- members section -->
+      <div class="sec" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Singh family members</span>
+        <span style="color:#a78bfa;font-size:9px;cursor:pointer;">Invite +</span>
+      </div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <div class="avatar" style="background:#6C2EFA;">RS</div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Rahul Sharma</div><div style="font-size:9px;color:var(--ink3);">You</div></div>
+          <span class="pill pu">Admin</span>
+        </div>
+        <div class="irow">
+          <div class="avatar" style="background:#10B981;">PS</div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Priya Sharma</div><div style="font-size:9px;color:var(--ink3);">Joined 3 days ago</div></div>
+          <span class="pill pg">Editor</span>
+        </div>
+        <div class="irow">
+          <div class="avatar" style="background:#F59E0B;">AK</div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Amit Kumar</div><div style="font-size:9px;color:var(--ink3);">Joined 1 week ago</div></div>
+          <span class="pill pb">Viewer</span>
+        </div>
+        <div class="irow" style="border-bottom:none;">
+          <div style="width:28px;height:28px;border-radius:50%;border:1.5px dashed rgba(108,46,250,.4);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-plus" style="font-size:13px;color:#a78bfa;" aria-hidden="true"></i></div>
+          <div style="flex:1;font-size:11px;color:#a78bfa;font-weight:500;">Invite member</div>
+          <i class="ti ti-chevron-right" style="font-size:13px;color:var(--ink3);" aria-hidden="true"></i>
+        </div>
+      </div>
+
+      <!-- split expense -->
+      <div class="sec">Split expense</div>
+      <div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:10px 12px;">
+        <div style="font-size:11px;font-weight:600;color:#fff;margin-bottom:7px;">Goa Trip — ₹18,000</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div class="avatar" style="background:#6C2EFA;width:22px;height:22px;font-size:8px;">RS</div>
+            <div style="flex:1;font-size:10px;color:var(--ink2);">Rahul paid ₹18,000</div>
+            <span class="pill pg" style="font-size:9px;">Paid</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div class="avatar" style="background:#10B981;width:22px;height:22px;font-size:8px;">PS</div>
+            <div style="flex:1;font-size:10px;color:var(--ink2);">Priya owes ₹6,000</div>
+            <span class="pill pa" style="font-size:9px;">Pending</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div class="avatar" style="background:#F59E0B;width:22px;height:22px;font-size:8px;">AK</div>
+            <div style="flex:1;font-size:10px;color:var(--ink2);">Amit owes ₹6,000</div>
+            <span class="pill pa" style="font-size:9px;">Pending</span>
+          </div>
+        </div>
+        <button class="btn-s" style="margin-top:8px;font-size:10px;">Send reminders</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-users" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>3 · Group management</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Group cards</span><br/>Each group shows type icon, member count, plan count, and the user's role. Active group highlighted in brand purple.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">Member list with roles</span><br/>ADMIN (purple) / EDITOR (green) / VIEWER (blue) — colour-coded badges. Inline invite placeholder at bottom.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Split expense card</span><br/>Shows payer, each member's share, and settlement status. "Send reminders" fires WhatsApp/push to pending members.</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">Invite flow</span><br/>"Invite +" shortcut generates a deep-link token via POST /groups/{id}/invite. Shareable via WhatsApp or copy.</div></div>
+  </div>
+</div>
+</div></div>
+
+<!-- ══ 4. CATEGORIES ══ -->
+<div class="sc" id="s-cat"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div class="back"><i class="ti ti-arrow-left" style="font-size:13px;color:var(--ink2);" aria-hidden="true"></i></div>
+      <div style="flex:1;font-size:13px;font-weight:700;color:#fff;">Categories</div>
+      <div style="width:26px;height:26px;background:var(--cd2);border-radius:7px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-plus" style="font-size:14px;color:var(--ink2);" aria-hidden="true"></i></div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+      <div class="tog">
+        <div class="tg on">All</div>
+        <div class="tg">Expense</div>
+        <div class="tg">Income</div>
+        <div class="tg">Custom</div>
+      </div>
+
+      <div class="sec">Food & dining</div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <div class="ico" style="background:rgba(239,68,68,.2);font-size:16px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-tools-kitchen-2" style="color:#fca5a5;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Dining Out</div><div style="font-size:9px;color:var(--ink3);">12 transactions · May</div></div>
+          <div style="display:flex;align-items:center;gap:5px;"><i class="ti ti-chevron-right" style="font-size:13px;color:var(--ink3);" aria-hidden="true"></i></div>
+        </div>
+        <div class="irow" style="padding-left:20px;">
+          <div class="ico" style="background:rgba(239,68,68,.12);font-size:13px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-tools-kitchen-2" style="color:rgba(252,165,165,.6);font-size:13px;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:10px;color:var(--ink2);">Restaurants</div><div style="font-size:9px;color:var(--ink3);">8 txns</div></div>
+          <span class="pill pr" style="font-size:9px;">₹7,200</span>
+        </div>
+        <div class="irow" style="padding-left:20px;border-bottom:none;">
+          <div class="ico" style="background:rgba(239,68,68,.12);font-size:13px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-motorbike" style="color:rgba(252,165,165,.6);font-size:13px;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:10px;color:var(--ink2);">Food Delivery</div><div style="font-size:9px;color:var(--ink3);">4 txns</div></div>
+          <span class="pill pr" style="font-size:9px;">₹2,000</span>
+        </div>
+      </div>
+
+      <div class="sec">Transport</div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <div class="ico" style="background:rgba(108,46,250,.2);"><i class="ti ti-car" style="font-size:16px;color:#a78bfa;" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:11px;font-weight:600;color:#fff;">Transport</div><div style="font-size:9px;color:var(--ink3);">6 transactions</div></div>
+          <i class="ti ti-chevron-right" style="font-size:13px;color:var(--ink3);" aria-hidden="true"></i>
+        </div>
+        <div class="irow" style="padding-left:20px;border-bottom:none;">
+          <div class="ico" style="background:rgba(108,46,250,.12);"><i class="ti ti-gas-station" style="font-size:13px;color:rgba(196,163,255,.6);" aria-hidden="true"></i></div>
+          <div style="flex:1;"><div style="font-size:10px;color:var(--ink2);">Fuel</div></div>
+          <span class="pill pu" style="font-size:9px;">₹4,800</span>
+        </div>
+      </div>
+
+      <!-- Add category form preview -->
+      <div class="sec">Add category</div>
+      <div class="wc">
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div class="ibox"><i class="ti ti-pencil" style="font-size:13px;flex-shrink:0;" aria-hidden="true"></i><span style="color:var(--ink3);">Category name...</span></div>
+          <div style="display:flex;gap:7px;">
+            <div class="ibox" style="flex:1;"><i class="ti ti-palette" style="font-size:13px;" aria-hidden="true"></i><span>Color</span></div>
+            <div class="ibox" style="flex:1;"><i class="ti ti-mood-smile" style="font-size:13px;" aria-hidden="true"></i><span>Icon</span></div>
+          </div>
+          <div class="ibox"><i class="ti ti-sitemap" style="font-size:13px;" aria-hidden="true"></i><span>Parent category</span><i class="ti ti-chevron-down" style="font-size:12px;margin-left:auto;" aria-hidden="true"></i></div>
+        </div>
+      </div>
+      <button class="btn-p">Save Category</button>
+    </div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-folder" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>4 · Category management</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Tree hierarchy</span><br/>Parent rows expand to show children with indent. Maps to categories.parent_id self-referencing FK.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">Per-category spend</span><br/>Inline ₹ pill shows month's spending per leaf category. Updates from transactions aggregate.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Type filter</span><br/>All / Expense / Income / Custom separates system templates from user-created ones (is_system flag).</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">Add category form</span><br/>Name + color picker + icon picker (opens Icon Manager — screen 7) + optional parent selector.</div></div>
+  </div>
+</div>
+</div></div>
+
+<!-- ══ 5. REPORTS ══ -->
+<div class="sc" id="s-report"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div class="back"><i class="ti ti-arrow-left" style="font-size:13px;color:var(--ink2);" aria-hidden="true"></i></div>
+      <div style="flex:1;font-size:13px;font-weight:700;color:#fff;">Budget vs Actual</div>
+      <div style="width:26px;height:26px;background:var(--cd2);border-radius:7px;display:flex;align-items:center;justify-content:center;"><i class="ti ti-download" style="font-size:14px;color:var(--ink2);" aria-hidden="true"></i></div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+      <!-- period selector -->
+      <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;">
+        <div class="chip on">May 2025</div>
+        <div class="chip">Apr 2025</div>
+        <div class="chip">Mar 2025</div>
+        <div class="chip">Q1 2025</div>
+        <div class="chip">Custom</div>
+      </div>
+
+      <!-- summary cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+        <div class="wc" style="text-align:center;">
+          <div style="font-size:9px;color:var(--ink3);">Budget</div>
+          <div style="font-size:13px;font-weight:700;color:#fff;">₹60k</div>
+        </div>
+        <div class="wc" style="text-align:center;">
+          <div style="font-size:9px;color:var(--ink3);">Actual</div>
+          <div style="font-size:13px;font-weight:700;color:#fca5a5;">₹42.8k</div>
+        </div>
+        <div class="wc" style="text-align:center;">
+          <div style="font-size:9px;color:var(--ink3);">Variance</div>
+          <div style="font-size:13px;font-weight:700;color:#6ee7b7;">+₹17.2k</div>
+        </div>
+      </div>
+
+      <!-- category comparison bars -->
+      <div class="sec">Category breakdown</div>
+      <div class="wc" style="padding:8px 11px;">
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px;"><span style="color:#fff;">🍽️ Dining</span><span style="color:#fca5a5;">₹9,200 / ₹10,000</span></div>
+            <div style="position:relative;height:6px;background:rgba(255,255,255,.1);border-radius:3px;">
+              <div class="fw" style="--w:92%;background:#EF4444;position:absolute;top:0;left:0;height:100%;border-radius:3px;"></div>
+              <div style="position:absolute;top:-2px;left:80%;width:1.5px;height:10px;background:rgba(255,255,255,.35);border-radius:1px;"></div>
+            </div>
+            <div style="font-size:9px;color:#fca5a5;margin-top:2px;">92% — Warning</div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px;"><span style="color:#fff;">🛒 Groceries</span><span style="color:#6ee7b7;">₹6,500 / ₹10,000</span></div>
+            <div style="position:relative;height:6px;background:rgba(255,255,255,.1);border-radius:3px;">
+              <div class="fw" style="--w:65%;background:#10B981;position:absolute;top:0;left:0;height:100%;border-radius:3px;"></div>
+              <div style="position:absolute;top:-2px;left:80%;width:1.5px;height:10px;background:rgba(255,255,255,.35);border-radius:1px;"></div>
+            </div>
+            <div style="font-size:9px;color:#6ee7b7;margin-top:2px;">65% — On track</div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px;"><span style="color:#fff;">🚗 Transport</span><span style="color:#c4a3ff;">₹4,800 / ₹8,500</span></div>
+            <div style="position:relative;height:6px;background:rgba(255,255,255,.1);border-radius:3px;">
+              <div class="fw" style="--w:56%;background:#6C2EFA;position:absolute;top:0;left:0;height:100%;border-radius:3px;"></div>
+              <div style="position:absolute;top:-2px;left:80%;width:1.5px;height:10px;background:rgba(255,255,255,.35);border-radius:1px;"></div>
+            </div>
+            <div style="font-size:9px;color:#c4a3ff;margin-top:2px;">56% — On track</div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px;"><span style="color:#fff;">💡 Utilities</span><span style="color:#93c5fd;">₹1,800 / ₹10,000</span></div>
+            <div style="position:relative;height:6px;background:rgba(255,255,255,.1);border-radius:3px;">
+              <div class="fw" style="--w:18%;background:#3B82F6;position:absolute;top:0;left:0;height:100%;border-radius:3px;"></div>
+              <div style="position:absolute;top:-2px;left:80%;width:1.5px;height:10px;background:rgba(255,255,255,.35);border-radius:1px;"></div>
+            </div>
+            <div style="font-size:9px;color:#93c5fd;margin-top:2px;">18% — Under</div>
+          </div>
+        </div>
+        <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--bd);display:flex;align-items:center;gap:8px;font-size:9px;color:var(--ink3);">
+          <span style="display:flex;align-items:center;gap:3px;"><span style="display:inline-block;width:8px;height:2px;background:rgba(255,255,255,.35);border-radius:1px;"></span>80% threshold</span>
+          <span>Vertical line = alert point</span>
+        </div>
+      </div>
+
+      <!-- trend line mini -->
+      <div class="wc">
+        <div style="font-size:10px;color:var(--ink3);margin-bottom:7px;font-weight:600;">Monthly trend (6 months)</div>
+        <svg width="100%" height="50" viewBox="0 0 220 50" preserveAspectRatio="none">
+          <polyline points="0,40 40,35 80,28 120,32 160,20 220,30" fill="none" stroke="#6C2EFA" stroke-width="2" stroke-linejoin="round"/>
+          <polyline points="0,30 40,30 80,30 120,30 160,30 220,30" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.5" stroke-dasharray="4,3"/>
+        </svg>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--ink3);margin-top:3px;">
+          <span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-chart-pie" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>5 · Budget vs actual reports</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Period chip selector</span><br/>Month chips + Q1/Q2 + Custom range. Changing period triggers GET /plans/{id}/summary with date params.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">3-column summary</span><br/>Budget / Actual / Variance at a glance. Variance green = under, red = over.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Dual-layer progress bars</span><br/>Filled bar = actual spend. White vertical line at 80% = alert threshold. Visual gap between them shows headroom.</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">Status labels</span><br/>Warning / On track / Under — computed from actual ÷ allocated. Colour-coded instantly.</div></div>
+    <div class="ai"><div class="ad">5</div><div class="atx"><span class="alb">6-month trend line</span><br/>SVG polyline from GET /plans/{id}/trends. Budget line (dashed) vs actual (solid) overlay.</div></div>
+  </div>
+</div>
+</div></div>
+
+<!-- ══ 6. EXPORT ══ -->
+<div class="sc" id="s-export"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div class="back"><i class="ti ti-arrow-left" style="font-size:13px;color:var(--ink2);" aria-hidden="true"></i></div>
+      <div style="flex:1;font-size:13px;font-weight:700;color:#fff;">Export & Share</div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+      <!-- format cards -->
+      <div class="sec">Format</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+        <div style="background:rgba(16,185,129,.12);border:1.5px solid #10B981;border-radius:12px;padding:11px 12px;cursor:pointer;">
+          <i class="ti ti-file-spreadsheet" style="font-size:22px;color:#6ee7b7;display:block;margin-bottom:5px;" aria-hidden="true"></i>
+          <div style="font-size:11px;font-weight:600;color:#fff;">CSV</div>
+          <div style="font-size:9px;color:var(--ink3);">Excel compatible</div>
+        </div>
+        <div style="background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;cursor:pointer;">
+          <i class="ti ti-file-type-pdf" style="font-size:22px;color:#fca5a5;display:block;margin-bottom:5px;" aria-hidden="true"></i>
+          <div style="font-size:11px;font-weight:600;color:#fff;">PDF Report</div>
+          <div style="font-size:9px;color:var(--ink3);">Print ready</div>
+        </div>
+      </div>
+
+      <!-- options -->
+      <div class="sec">What to include</div>
+      <div class="wc" style="padding:4px 11px;">
+        <div class="irow">
+          <i class="ti ti-check" style="font-size:16px;color:#10B981;flex-shrink:0;" aria-hidden="true"></i>
+          <div style="flex:1;font-size:11px;color:#fff;">All transactions</div>
+          <div style="width:28px;height:16px;background:#10B981;border-radius:20px;position:relative;cursor:pointer;"><div style="width:12px;height:12px;background:#fff;border-radius:50%;position:absolute;right:2px;top:2px;"></div></div>
+        </div>
+        <div class="irow">
+          <i class="ti ti-check" style="font-size:16px;color:#10B981;flex-shrink:0;" aria-hidden="true"></i>
+          <div style="flex:1;font-size:11px;color:#fff;">Budget vs actual summary</div>
+          <div style="width:28px;height:16px;background:#10B981;border-radius:20px;position:relative;cursor:pointer;"><div style="width:12px;height:12px;background:#fff;border-radius:50%;position:absolute;right:2px;top:2px;"></div></div>
+        </div>
+        <div class="irow">
+          <i class="ti ti-x" style="font-size:16px;color:var(--ink3);flex-shrink:0;" aria-hidden="true"></i>
+          <div style="flex:1;font-size:11px;color:var(--ink2);">Investment portfolio</div>
+          <div style="width:28px;height:16px;background:rgba(255,255,255,.15);border-radius:20px;position:relative;cursor:pointer;"><div style="width:12px;height:12px;background:rgba(255,255,255,.5);border-radius:50%;position:absolute;left:2px;top:2px;"></div></div>
+        </div>
+        <div class="irow" style="border-bottom:none;">
+          <i class="ti ti-x" style="font-size:16px;color:var(--ink3);flex-shrink:0;" aria-hidden="true"></i>
+          <div style="flex:1;font-size:11px;color:var(--ink2);">AI insights & trends</div>
+          <div style="width:28px;height:16px;background:rgba(255,255,255,.15);border-radius:20px;position:relative;cursor:pointer;"><div style="width:12px;height:12px;background:rgba(255,255,255,.5);border-radius:50%;position:absolute;left:2px;top:2px;"></div></div>
+        </div>
+      </div>
+
+      <!-- date range -->
+      <div class="sec">Date range</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+        <div><div style="font-size:9px;color:var(--ink3);margin-bottom:4px;">From</div><div class="ibox"><i class="ti ti-calendar" style="font-size:13px;" aria-hidden="true"></i><span>1 May 2025</span></div></div>
+        <div><div style="font-size:9px;color:var(--ink3);margin-bottom:4px;">To</div><div class="ibox"><i class="ti ti-calendar" style="font-size:13px;" aria-hidden="true"></i><span>31 May 2025</span></div></div>
+      </div>
+
+      <!-- share options -->
+      <div class="sec">Share via</div>
+      <div style="display:flex;gap:7px;">
+        <div style="flex:1;background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.3);border-radius:10px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;">
+          <i class="ti ti-brand-whatsapp" style="font-size:20px;color:#6ee7b7;" aria-hidden="true"></i>
+          <span style="font-size:9px;color:#6ee7b7;font-weight:600;">WhatsApp</span>
+        </div>
+        <div style="flex:1;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;">
+          <i class="ti ti-mail" style="font-size:20px;color:var(--ink2);" aria-hidden="true"></i>
+          <span style="font-size:9px;color:var(--ink3);font-weight:600;">Email</span>
+        </div>
+        <div style="flex:1;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;">
+          <i class="ti ti-download" style="font-size:20px;color:var(--ink2);" aria-hidden="true"></i>
+          <span style="font-size:9px;color:var(--ink3);font-weight:600;">Download</span>
+        </div>
+        <div style="flex:1;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;">
+          <i class="ti ti-copy" style="font-size:20px;color:var(--ink2);" aria-hidden="true"></i>
+          <span style="font-size:9px;color:var(--ink3);font-weight:600;">Copy link</span>
+        </div>
+      </div>
+
+      <button class="btn-p">Generate Export</button>
+    </div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-download" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>6 · Export & share</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Format cards</span><br/>CSV (selected, green border) vs PDF. CSV maps to GET /transactions/export?format=csv. PDF hits /report.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">Content toggles</span><br/>Toggle switches per section. Only checked items included in export. Reduces file size and data exposure.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Date range pickers</span><br/>From/To date selects. Pre-filled with current month. Respects active plan filters.</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">Share channels</span><br/>WhatsApp (highlighted as primary), Email, Download, Copy link. Maps to notification service channels.</div></div>
+    <div class="ai"><div class="ad">5</div><div class="atx"><span class="alb">Generate Export CTA</span><br/>Single tap calls API, shows progress loader, then triggers share sheet or download — no intermediate steps.</div></div>
+  </div>
+</div>
+</div></div>
+
+<!-- ══ 7. ICON MANAGER ══ -->
+<div class="sc" id="s-icon"><div class="area">
+<div class="phone">
+  <div style="background:var(--dk2)"><div class="ntch"></div><div class="sb"><span>9:41</span><span>●●●</span></div></div>
+  <div class="si" style="background:var(--dk);flex:1;">
+    <div class="hdr">
+      <div class="back"><i class="ti ti-arrow-left" style="font-size:13px;color:var(--ink2);" aria-hidden="true"></i></div>
+      <div style="flex:1;font-size:13px;font-weight:700;color:#fff;">Icon & Color Picker</div>
+    </div>
+
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+
+      <!-- currently selected preview -->
+      <div style="background:rgba(108,46,250,.15);border:1px solid rgba(108,46,250,.3);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;">
+        <div style="width:42px;height:42px;border-radius:12px;background:#6C2EFA;display:flex;align-items:center;justify-content:center;">
+          <i class="ti ti-tools-kitchen-2" style="font-size:22px;color:#fff;" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:600;color:#fff;">Dining Out</div>
+          <div style="font-size:9px;color:var(--ink3);">Selected: Kitchen icon · Brand purple</div>
+        </div>
+        <div style="margin-left:auto;"><i class="ti ti-check-circle" style="font-size:18px;color:#10B981;" aria-hidden="true"></i></div>
+      </div>
+
+      <!-- search -->
+      <div class="ibox"><i class="ti ti-search" style="font-size:13px;flex-shrink:0;" aria-hidden="true"></i><span style="color:var(--ink3);">Search icons...</span></div>
+
+      <!-- category filter -->
+      <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;">
+        <div class="chip on">All</div>
+        <div class="chip">Food</div>
+        <div class="chip">Finance</div>
+        <div class="chip">Transport</div>
+        <div class="chip">Home</div>
+        <div class="chip">Health</div>
+      </div>
+
+      <!-- icon grid -->
+      <div class="sec">Choose icon</div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;">
+        <div style="aspect-ratio:1;background:#6C2EFA;border-radius:10px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;"><i class="ti ti-tools-kitchen-2" style="font-size:18px;color:#fff;" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-motorbike" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-shopping-cart" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-car" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-heartbeat" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-home" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-building" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-plane" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-device-tv" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-books" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-coin" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+        <div style="aspect-ratio:1;background:var(--cd);border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);cursor:pointer;"><i class="ti ti-gift" style="font-size:18px;color:var(--ink2);" aria-hidden="true"></i></div>
+      </div>
+
+      <!-- colour picker -->
+      <div class="sec">Choose color</div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <div style="width:30px;height:30px;border-radius:8px;background:#6C2EFA;border:2px solid #fff;cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#10B981;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#F59E0B;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#EF4444;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#3B82F6;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#EC4899;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#8B5CF6;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#06B6D4;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:#64748B;border:1px solid var(--bd);cursor:pointer;"></div>
+        <div style="width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.2);border:1px dashed var(--bd2);cursor:pointer;display:flex;align-items:center;justify-content:center;"><i class="ti ti-plus" style="font-size:13px;color:var(--ink3);" aria-hidden="true"></i></div>
+      </div>
+
+      <button class="btn-p" style="margin-bottom:16px;">Apply to Category</button>
+    </div>
+  </div>
+</div>
+<div class="annot">
+  <div class="at"><i class="ti ti-mood-smile" style="font-size:15px;color:#6C2EFA;" aria-hidden="true"></i>7 · Icon & color manager</div>
+  <div class="al">
+    <div class="ai"><div class="ad">1</div><div class="atx"><span class="alb">Live preview card</span><br/>Selected icon + color shown in a real-sized chip at top. User sees exactly how the category will appear before saving.</div></div>
+    <div class="ai"><div class="ad">2</div><div class="atx"><span class="alb">Icon search + category filter</span><br/>Searchable by name. Filter chips by Food / Finance / Transport / Home / Health narrows the grid fast.</div></div>
+    <div class="ai"><div class="ad">3</div><div class="atx"><span class="alb">Icon grid</span><br/>6-column grid using Tabler icon set (5800+ icons). Selected icon has white border + brand bg. Stores icon code string in categories.icon column.</div></div>
+    <div class="ai"><div class="ad">4</div><div class="atx"><span class="alb">Colour swatches</span><br/>9 preset brand-aligned colours + custom (+) opens native color picker. Stored in categories.color as hex string.</div></div>
+    <div class="ai"><div class="ad">5</div><div class="atx"><span class="alb">Reused across all modules</span><br/>This component is a shared bottom sheet — called from Category Management, Budget Allocation, and Group creation. Single reusable component, defined once.</div></div>
+  </div>
+</div>
+</div></div>
+
+</div>
+</div>
+
+<script>
+function sw(k,btn){
+  document.querySelectorAll('.sc').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('s-'+k).classList.add('on');
+  btn.classList.add('on');
+}
+</script>

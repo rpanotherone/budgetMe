@@ -1,0 +1,460 @@
+package com.budgetme.config.properties;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "budgetme")
+public class BudgetMeProperties {
+
+    private Security security = new Security();
+    private Storage storage = new Storage();
+    private Notification notification = new Notification();
+    private Payment payment = new Payment();
+    private Ai ai = new Ai();
+
+    public Security getSecurity() {
+        return security;
+    }
+
+    public void setSecurity(Security security) {
+        this.security = security;
+    }
+
+    public Storage getStorage() {
+        return storage;
+    }
+
+    public void setStorage(Storage storage) {
+        this.storage = storage;
+    }
+
+    public Notification getNotification() {
+        return notification;
+    }
+
+    public void setNotification(Notification notification) {
+        this.notification = notification;
+    }
+
+    public Payment getPayment() {
+        return payment;
+    }
+
+    public void setPayment(Payment payment) {
+        this.payment = payment;
+    }
+
+    public Ai getAi() {
+        return ai;
+    }
+
+    public void setAi(Ai ai) {
+        this.ai = ai;
+    }
+
+    public static class Security {
+        private Jwt jwt = new Jwt();
+        private Cors cors = new Cors();
+        private RateLimiter rateLimiter = new RateLimiter();
+
+        public Jwt getJwt() {
+            return jwt;
+        }
+
+        public void setJwt(Jwt jwt) {
+            this.jwt = jwt;
+        }
+
+        public Cors getCors() {
+            return cors;
+        }
+
+        public void setCors(Cors cors) {
+            this.cors = cors;
+        }
+
+        public RateLimiter getRateLimiter() {
+            return rateLimiter;
+        }
+
+        public void setRateLimiter(RateLimiter rateLimiter) {
+            this.rateLimiter = rateLimiter;
+        }
+    }
+
+    public static class Jwt {
+        private String issuer = "budgetme";
+        private String secret = "budgetme-local-dev-secret-change-me";
+        private int accessTokenTtlMinutes = 15;
+        private int refreshTokenTtlDays = 30;
+
+        public String getIssuer() {
+            return issuer;
+        }
+
+        public void setIssuer(String issuer) {
+            this.issuer = issuer;
+        }
+
+        public String getSecret() {
+            return secret;
+        }
+
+        public void setSecret(String secret) {
+            this.secret = secret;
+        }
+
+        public int getAccessTokenTtlMinutes() {
+            return accessTokenTtlMinutes;
+        }
+
+        public void setAccessTokenTtlMinutes(int accessTokenTtlMinutes) {
+            this.accessTokenTtlMinutes = accessTokenTtlMinutes;
+        }
+
+        public int getRefreshTokenTtlDays() {
+            return refreshTokenTtlDays;
+        }
+
+        public void setRefreshTokenTtlDays(int refreshTokenTtlDays) {
+            this.refreshTokenTtlDays = refreshTokenTtlDays;
+        }
+    }
+
+    public static class Cors {
+        private List<String> allowedOrigins = new ArrayList<>();
+
+        public List<String> getAllowedOrigins() {
+            return allowedOrigins;
+        }
+
+        public void setAllowedOrigins(List<String> allowedOrigins) {
+            this.allowedOrigins = allowedOrigins;
+        }
+    }
+
+    public static class RateLimiter {
+        private boolean enabled = true;
+        private int requestsPerMinute = 120;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public int getRequestsPerMinute() {
+            return requestsPerMinute;
+        }
+
+        public void setRequestsPerMinute(int requestsPerMinute) {
+            this.requestsPerMinute = requestsPerMinute;
+        }
+    }
+
+    public static class Storage {
+        private String provider = "disabled";
+        private String endpoint;
+        private String region = "ap-south-1";
+        private String bucket = "budgetme-local";
+        private String accessKey;
+        private String secretKey;
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getEndpoint() {
+            return endpoint;
+        }
+
+        public void setEndpoint(String endpoint) {
+            this.endpoint = endpoint;
+        }
+
+        public String getRegion() {
+            return region;
+        }
+
+        public void setRegion(String region) {
+            this.region = region;
+        }
+
+        public String getBucket() {
+            return bucket;
+        }
+
+        public void setBucket(String bucket) {
+            this.bucket = bucket;
+        }
+
+        public String getAccessKey() {
+            return accessKey;
+        }
+
+        public void setAccessKey(String accessKey) {
+            this.accessKey = accessKey;
+        }
+
+        public String getSecretKey() {
+            return secretKey;
+        }
+
+        public void setSecretKey(String secretKey) {
+            this.secretKey = secretKey;
+        }
+    }
+
+    public static class Notification {
+        private Email email = new Email();
+        private Sms sms = new Sms();
+        private Whatsapp whatsapp = new Whatsapp();
+        private Push push = new Push();
+
+        public Email getEmail() {
+            return email;
+        }
+
+        public void setEmail(Email email) {
+            this.email = email;
+        }
+
+        public Sms getSms() {
+            return sms;
+        }
+
+        public void setSms(Sms sms) {
+            this.sms = sms;
+        }
+
+        public Whatsapp getWhatsapp() {
+            return whatsapp;
+        }
+
+        public void setWhatsapp(Whatsapp whatsapp) {
+            this.whatsapp = whatsapp;
+        }
+
+        public Push getPush() {
+            return push;
+        }
+
+        public void setPush(Push push) {
+            this.push = push;
+        }
+    }
+
+    public static class Email {
+        private String provider = "disabled";
+        private String fromAddress = "noreply@budgetme.local";
+        private String host;
+        private int port = 587;
+        private String username;
+        private String password;
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getFromAddress() {
+            return fromAddress;
+        }
+
+        public void setFromAddress(String fromAddress) {
+            this.fromAddress = fromAddress;
+        }
+
+        public String getHost() {
+            return host;
+        }
+
+        public void setHost(String host) {
+            this.host = host;
+        }
+
+        public int getPort() {
+            return port;
+        }
+
+        public void setPort(int port) {
+            this.port = port;
+        }
+
+        public String getUsername() {
+            return username;
+        }
+
+        public void setUsername(String username) {
+            this.username = username;
+        }
+
+        public String getPassword() {
+            return password;
+        }
+
+        public void setPassword(String password) {
+            this.password = password;
+        }
+    }
+
+    public static class Sms {
+        private String provider = "disabled";
+        private String apiKey;
+        private String senderId;
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
+        }
+
+        public String getSenderId() {
+            return senderId;
+        }
+
+        public void setSenderId(String senderId) {
+            this.senderId = senderId;
+        }
+    }
+
+    public static class Whatsapp {
+        private String provider = "disabled";
+        private String apiUrl;
+        private String accessToken;
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getApiUrl() {
+            return apiUrl;
+        }
+
+        public void setApiUrl(String apiUrl) {
+            this.apiUrl = apiUrl;
+        }
+
+        public String getAccessToken() {
+            return accessToken;
+        }
+
+        public void setAccessToken(String accessToken) {
+            this.accessToken = accessToken;
+        }
+    }
+
+    public static class Push {
+        private String provider = "disabled";
+        private String firebaseCredentialsPath;
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getFirebaseCredentialsPath() {
+            return firebaseCredentialsPath;
+        }
+
+        public void setFirebaseCredentialsPath(String firebaseCredentialsPath) {
+            this.firebaseCredentialsPath = firebaseCredentialsPath;
+        }
+    }
+
+    public static class Payment {
+        private String provider = "disabled";
+        private String apiKey;
+        private String apiSecret;
+        private String webhookSecret;
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
+        }
+
+        public String getApiSecret() {
+            return apiSecret;
+        }
+
+        public void setApiSecret(String apiSecret) {
+            this.apiSecret = apiSecret;
+        }
+
+        public String getWebhookSecret() {
+            return webhookSecret;
+        }
+
+        public void setWebhookSecret(String webhookSecret) {
+            this.webhookSecret = webhookSecret;
+        }
+    }
+
+    public static class Ai {
+        private String provider = "disabled";
+        private String apiKey;
+        private String model = "gpt-4.1-mini";
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
+        }
+
+        public String getModel() {
+            return model;
+        }
+
+        public void setModel(String model) {
+            this.model = model;
+        }
+    }
+}

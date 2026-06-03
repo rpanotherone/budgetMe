@@ -1,0 +1,246 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+.wrap{padding:1.5rem 0;}
+.section-label{font-size:11px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:1rem;padding:0 .25rem;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.5rem;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem;}
+.tile{border-radius:var(--border-radius-lg);border:.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;padding:1.5rem 1rem;background:var(--color-background-primary);}
+.tile.dark{background:#0F0A1E;}
+.tile.light{background:#F4F0FF;}
+.tile.white{background:#ffffff;border-color:#e5e7eb;}
+.tile-label{font-size:11px;color:var(--color-text-tertiary);text-align:center;margin-top:.5rem;}
+.card{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;}
+.card h3{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:.5rem;}
+.card p{font-size:12px;color:var(--color-text-secondary);line-height:1.6;}
+.meaning-row{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.6rem;}
+.meaning-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.meaning-text{font-size:12px;color:var(--color-text-secondary);line-height:1.5;}
+.meaning-text strong{color:var(--color-text-primary);font-weight:500;}
+.divider{height:.5px;background:var(--color-border-tertiary);margin:1.25rem 0;}
+.color-swatch{display:flex;flex-direction:column;gap:4px;}
+.swatch{height:32px;border-radius:6px;display:flex;align-items:center;padding:0 10px;}
+.swatch-label{font-size:10px;font-weight:500;}
+</style>
+
+<div class="wrap">
+
+<div class="section-label">Primary logo — on dark</div>
+<div class="tile dark" style="padding:2.5rem 2rem;margin-bottom:.5rem;">
+  <svg width="320" height="72" viewBox="0 0 320 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <rect x="0" y="4" width="64" height="64" rx="16" fill="#6C2EFA"/>
+      <path d="M16 50 L16 34 Q16 30 20 28 L28 24 Q30 23 30 25 L30 50" fill="#A78BFA" opacity="0.5"/>
+      <path d="M30 50 L30 26 Q30 22 34 22 L36 22 Q40 22 40 26 L40 50" fill="#A78BFA" opacity="0.75"/>
+      <path d="M40 50 L40 18 Q40 14 44 14 L48 14 Q52 14 52 18 L52 50" fill="#ffffff"/>
+      <line x1="12" y1="50" x2="56" y2="50" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M44 10 L52 10 L52 18" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="44" cy="10" r="2.5" fill="#F59E0B"/>
+    </g>
+    <text x="82" y="32" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="28" fill="#ffffff" letter-spacing="-0.5">Budget</text>
+    <text x="82" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="28" fill="#A78BFA" letter-spacing="-0.5">Pro</text>
+    <line x1="82" y1="38" x2="310" y2="38" stroke="#6C2EFA" stroke-width="1.5" opacity="0.6"/>
+    <text x="310" y="55" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="400" font-size="9" fill="#6C8898" letter-spacing="2" text-anchor="end">PLAN · TRACK · GROW</text>
+  </svg>
+</div>
+<div class="tile-label" style="margin-bottom:1.25rem;">Primary lockup — dark background</div>
+
+<div class="section-label">Primary logo — on light</div>
+<div class="tile white" style="padding:2.5rem 2rem;margin-bottom:.5rem;">
+  <svg width="320" height="72" viewBox="0 0 320 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <rect x="0" y="4" width="64" height="64" rx="16" fill="#6C2EFA"/>
+      <path d="M16 50 L16 34 Q16 30 20 28 L28 24 Q30 23 30 25 L30 50" fill="#A78BFA" opacity="0.5"/>
+      <path d="M30 50 L30 26 Q30 22 34 22 L36 22 Q40 22 40 26 L40 50" fill="#A78BFA" opacity="0.75"/>
+      <path d="M40 50 L40 18 Q40 14 44 14 L48 14 Q52 14 52 18 L52 50" fill="#ffffff"/>
+      <line x1="12" y1="50" x2="56" y2="50" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M44 10 L52 10 L52 18" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="44" cy="10" r="2.5" fill="#F59E0B"/>
+    </g>
+    <text x="82" y="32" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="28" fill="#0F0A1E" letter-spacing="-0.5">Budget</text>
+    <text x="82" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="28" fill="#6C2EFA" letter-spacing="-0.5">Pro</text>
+    <line x1="82" y1="38" x2="310" y2="38" stroke="#6C2EFA" stroke-width="1.5" opacity="0.4"/>
+    <text x="310" y="55" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="400" font-size="9" fill="#9CA3AF" letter-spacing="2" text-anchor="end">PLAN · TRACK · GROW</text>
+  </svg>
+</div>
+<div class="tile-label" style="margin-bottom:1.25rem;">Primary lockup — light background</div>
+
+<div class="section-label">Icon mark — all variants</div>
+<div class="grid-4">
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div class="tile dark" style="padding:1.25rem;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="16" fill="#6C2EFA"/>
+        <path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/>
+        <path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/>
+        <path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/>
+        <line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="40" cy="6" r="2.5" fill="#F59E0B"/>
+      </svg>
+    </div>
+    <div class="tile-label">Dark bg</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div class="tile white" style="padding:1.25rem;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="16" fill="#6C2EFA"/>
+        <path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/>
+        <path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/>
+        <path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/>
+        <line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="40" cy="6" r="2.5" fill="#F59E0B"/>
+      </svg>
+    </div>
+    <div class="tile-label">Light bg</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div class="tile" style="padding:1.25rem;background:#6C2EFA;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="16" fill="white" opacity="0.12"/>
+        <path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="white" opacity="0.4"/>
+        <path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="white" opacity="0.65"/>
+        <path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/>
+        <line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="40" cy="6" r="2.5" fill="#F59E0B"/>
+      </svg>
+    </div>
+    <div class="tile-label">Brand bg</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div class="tile white" style="padding:1.25rem;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="16" fill="#0F0A1E"/>
+        <path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.4"/>
+        <path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.65"/>
+        <path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/>
+        <line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="40" cy="6" r="2.5" fill="#F59E0B"/>
+      </svg>
+    </div>
+    <div class="tile-label">Midnight bg</div>
+  </div>
+</div>
+
+<div class="section-label">Size scaling — favicon to display</div>
+<div class="tile white" style="padding:1.5rem 2rem;margin-bottom:.5rem;gap:1.5rem;flex-wrap:wrap;justify-content:flex-start;align-items:flex-end;">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <svg width="16" height="16" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><circle cx="40" cy="6" r="4" fill="#F59E0B"/></svg>
+    <span style="font-size:10px;color:#9CA3AF;">16px</span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <svg width="24" height="24" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><circle cx="40" cy="6" r="4" fill="#F59E0B"/></svg>
+    <span style="font-size:10px;color:#9CA3AF;">24px</span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <svg width="32" height="32" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+    <span style="font-size:10px;color:#9CA3AF;">32px</span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <svg width="48" height="48" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+    <span style="font-size:10px;color:#9CA3AF;">48px</span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+    <span style="font-size:10px;color:#9CA3AF;">64px</span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <svg width="96" height="96" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#ffffff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+    <span style="font-size:10px;color:#9CA3AF;">96px</span>
+  </div>
+</div>
+<div class="tile-label" style="margin-bottom:1.25rem;">Readable at every scale — 16px favicon to 96px display icon</div>
+
+<div class="section-label">Wordmark — horizontal & stacked</div>
+<div class="grid-2">
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div class="tile dark" style="padding:1.25rem 1.5rem;">
+      <svg width="220" height="36" viewBox="0 0 220 36" fill="none">
+        <rect x="0" y="0" width="36" height="36" rx="9" fill="#6C2EFA"/>
+        <path d="M7 26 L7 17 Q7 15 9 14 L13 12 Q14 11.5 14 12.5 L14 26" fill="#A78BFA" opacity="0.5"/>
+        <path d="M14 26 L14 13 Q14 11 16 11 L17 11 Q19 11 19 13 L19 26" fill="#A78BFA" opacity="0.75"/>
+        <path d="M19 26 L19 8 Q19 6 21 6 L23 6 Q25 6 25 8 L25 26" fill="#ffffff"/>
+        <line x1="5" y1="26" x2="28" y2="26" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="19" cy="5" r="1.5" fill="#F59E0B"/>
+        <text x="44" y="24" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="20" fill="#ffffff" letter-spacing="-0.3">Budget<tspan fill="#A78BFA">Pro</tspan></text>
+      </svg>
+    </div>
+    <div class="tile-label">Horizontal compact</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.5rem;">
+    <div class="tile white" style="padding:1.25rem 1.5rem;">
+      <svg width="100" height="90" viewBox="0 0 100 90" fill="none">
+        <rect x="18" y="0" width="64" height="54" rx="14" fill="#6C2EFA"/>
+        <path d="M26 42 L26 29 Q26 26 29 25 L35 22 Q36.5 21.5 36.5 23 L36.5 42" fill="#A78BFA" opacity="0.5"/>
+        <path d="M36.5 42 L36.5 23 Q36.5 20 39 20 L40.5 20 Q43 20 43 23 L43 42" fill="#A78BFA" opacity="0.75"/>
+        <path d="M43 42 L43 15 Q43 12 46 12 L49 12 Q52 12 52 15 L52 42" fill="#ffffff"/>
+        <line x1="22" y1="42" x2="56" y2="42" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M43 8 L52 8 L52 15" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="43" cy="8" r="2" fill="#F59E0B"/>
+        <text x="50" y="70" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="16" fill="#0F0A1E" letter-spacing="-0.2" text-anchor="middle">Budget</text>
+        <text x="50" y="88" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-weight="700" font-size="16" fill="#6C2EFA" letter-spacing="-0.2" text-anchor="middle">Pro</text>
+      </svg>
+    </div>
+    <div class="tile-label">Stacked / app store</div>
+  </div>
+</div>
+
+<div class="section-label">Brand colors</div>
+<div class="grid-4" style="margin-bottom:1.25rem;">
+  <div class="color-swatch">
+    <div class="swatch" style="background:#6C2EFA;"><span class="swatch-label" style="color:#fff;font-size:11px;">#6C2EFA</span></div>
+    <span style="font-size:10px;color:var(--color-text-tertiary);padding:0 2px;">Brand Purple</span>
+  </div>
+  <div class="color-swatch">
+    <div class="swatch" style="background:#0F0A1E;"><span class="swatch-label" style="color:#fff;font-size:11px;">#0F0A1E</span></div>
+    <span style="font-size:10px;color:var(--color-text-tertiary);padding:0 2px;">Midnight Dark</span>
+  </div>
+  <div class="color-swatch">
+    <div class="swatch" style="background:#F59E0B;"><span class="swatch-label" style="color:#7C3800;font-size:11px;">#F59E0B</span></div>
+    <span style="font-size:10px;color:var(--color-text-tertiary);padding:0 2px;">Amber Accent</span>
+  </div>
+  <div class="color-swatch">
+    <div class="swatch" style="background:#A78BFA;"><span class="swatch-label" style="color:#3B1787;font-size:11px;">#A78BFA</span></div>
+    <span style="font-size:10px;color:var(--color-text-tertiary);padding:0 2px;">Lavender Tint</span>
+  </div>
+</div>
+
+<div class="section-label">Symbol meaning decoded</div>
+<div class="card">
+  <div class="meaning-row">
+    <div class="meaning-dot" style="background:#A78BFA;"></div>
+    <div class="meaning-text"><strong>Three rising bars</strong> — the core mark. Bar 1 = track, Bar 2 = plan, Bar 3 = grow. Together they form a bar chart — universally understood as financial progress.</div>
+  </div>
+  <div class="meaning-row">
+    <div class="meaning-dot" style="background:#F59E0B;"></div>
+    <div class="meaning-text"><strong>The amber upward arrow</strong> — a corner-bracket arrow on the tallest bar signals growth trajectory and upward aspiration. The amber color (gold = wealth) distinguishes it instantly.</div>
+  </div>
+  <div class="meaning-row">
+    <div class="meaning-dot" style="background:#ffffff;border:1px solid #e5e7eb;"></div>
+    <div class="meaning-text"><strong>Baseline rule</strong> — the solid white horizontal line anchors all bars. Symbolises a foundation — structured, stable financial footing. Also resembles a signature underline.</div>
+  </div>
+  <div class="meaning-row">
+    <div class="meaning-dot" style="background:#6C2EFA;"></div>
+    <div class="meaning-text"><strong>Opacity graduation</strong> — bars go 50% → 75% → 100% opacity left to right. Represents progression from beginner to mastery. Also creates visual depth without using multiple colors.</div>
+  </div>
+  <div class="meaning-row" style="margin-bottom:0;">
+    <div class="meaning-dot" style="background:#0F0A1E;border:1px solid #374151;"></div>
+    <div class="meaning-text"><strong>Rounded square container</strong> — squircle (rounded rect) is the universal app icon shape. Works natively on iOS, Android, and all stores. The mark inside has generous padding — legible even at 16px favicon.</div>
+  </div>
+</div>
+
+<div class="section-label">Trademark readiness checklist</div>
+<div class="card">
+  <div class="meaning-row"><div class="meaning-dot" style="background:#10B981;"></div><div class="meaning-text"><strong>Distinctive mark</strong> — the 3-bar + arrow combination is not a generic chart icon. The opacity gradient and amber corner-arrow make it unique as a composed element.</div></div>
+  <div class="meaning-row"><div class="meaning-dot" style="background:#10B981;"></div><div class="meaning-text"><strong>Purely geometric</strong> — built entirely from rectangles, lines, and circles. No font-dependent glyphs. Fully reproducible in vector at any size.</div></div>
+  <div class="meaning-row"><div class="meaning-dot" style="background:#10B981;"></div><div class="meaning-text"><strong>Works in black and white</strong> — the structure reads clearly even in single-color (monochrome) reproduction, a core trademark requirement.</div></div>
+  <div class="meaning-row"><div class="meaning-dot" style="background:#10B981;"></div><div class="meaning-text"><strong>Scalable from 16px to billboard</strong> — all elements are geometric and crisp at any resolution. No fine details that blur at small sizes.</div></div>
+  <div class="meaning-row" style="margin-bottom:0;"><div class="meaning-dot" style="background:#10B981;"></div><div class="meaning-text"><strong>Separable icon + wordmark</strong> — icon mark can be used independently (app icon, favicon, stamp). Wordmark can stand alone. Both are protected elements.</div></div>
+</div>
+
+</div>

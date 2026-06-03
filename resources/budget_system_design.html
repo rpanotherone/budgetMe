@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>System Design – Budget Planning & Payment Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --navy:#0A1628;--navy2:#0F2044;--navy3:#1A3060;
+    --blue:#2563EB;--blue-light:#3B82F6;--blue-pale:#EFF6FF;
+    --teal:#0D9488;--teal-pale:#F0FDFA;
+    --amber:#D97706;--amber-pale:#FFFBEB;
+    --red:#DC2626;--red-pale:#FEF2F2;
+    --green:#16A34A;--green-pale:#F0FDF4;
+    --purple:#7C3AED;--purple-pale:#F5F3FF;
+    --gray:#6B7280;--gray-light:#F9FAFB;--gray-border:#E5E7EB;
+    --text:#111827;--text2:#374151;--text3:#6B7280;
+    --white:#FFFFFF;
+    --radius:8px;--radius-lg:12px;--radius-xl:16px;
+    --shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+    --shadow-md:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+    --shadow-lg:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -2px rgba(0,0,0,.05);
+    --font:'Inter',sans-serif;
+    --font-display:'Sora',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);color:var(--text);background:#F3F4F6;line-height:1.6;font-size:15px;}
+
+  /* ── Layout ── */
+  .sidebar{position:fixed;top:0;left:0;width:260px;height:100vh;background:var(--navy);overflow-y:auto;z-index:100;padding:0 0 2rem;}
+  .sidebar-logo{padding:1.5rem 1.25rem 1rem;border-bottom:1px solid rgba(255,255,255,.08);}
+  .sidebar-logo h1{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--white);letter-spacing:.05em;text-transform:uppercase;opacity:.9;}
+  .sidebar-logo p{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;}
+  .nav-section{padding:.75rem 1.25rem .25rem;font-size:10px;font-weight:600;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:.5rem 1.25rem;font-size:13px;color:rgba(255,255,255,.6);cursor:pointer;transition:all .15s;text-decoration:none;border-left:2px solid transparent;}
+  .nav-item:hover{color:var(--white);background:rgba(255,255,255,.06);}
+  .nav-item.active{color:var(--white);border-left-color:var(--blue-light);background:rgba(59,130,246,.12);}
+  .nav-item .nav-num{font-size:10px;opacity:.4;min-width:16px;}
+
+  .main{margin-left:260px;min-height:100vh;}
+  .hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy3) 100%);padding:4rem 3rem 3rem;position:relative;overflow:hidden;}
+  .hero::before{content:'';position:absolute;top:-80px;right:-80px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.3) 0%,transparent 70%);}
+  .hero::after{content:'';position:absolute;bottom:-60px;left:200px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(13,148,136,.2) 0%,transparent 70%);}
+  .hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(37,99,235,.2);border:1px solid rgba(59,130,246,.3);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--blue-light);margin-bottom:1rem;}
+  .hero h1{font-family:var(--font-display);font-size:2.4rem;font-weight:800;color:var(--white);line-height:1.2;position:relative;z-index:1;}
+  .hero h1 span{color:var(--blue-light);}
+  .hero p{color:rgba(255,255,255,.6);font-size:15px;margin-top:.75rem;max-width:580px;position:relative;z-index:1;}
+  .hero-meta{display:flex;gap:2rem;margin-top:2rem;position:relative;z-index:1;}
+  .hero-meta-item{text-align:left;}
+  .hero-meta-item .val{font-family:var(--font-display);font-size:1.6rem;font-weight:700;color:var(--white);}
+  .hero-meta-item .lbl{font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em;}
+
+  .content{padding:2.5rem 3rem;}
+  section{margin-bottom:3.5rem;}
+  .section-header{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.75rem;}
+  .section-num{width:36px;height:36px;border-radius:var(--radius);background:var(--navy);color:var(--white);font-family:var(--font-display);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .section-title{font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--navy);}
+  .section-sub{font-size:13px;color:var(--text3);margin-top:2px;}
+
+  /* ── Cards ── */
+  .card{background:var(--white);border:1px solid var(--gray-border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;box-shadow:var(--shadow);}
+  .card-grid{display:grid;gap:1rem;}
+  .card-grid.cols-2{grid-template-columns:repeat(2,1fr);}
+  .card-grid.cols-3{grid-template-columns:repeat(3,1fr);}
+  .card-grid.cols-4{grid-template-columns:repeat(4,1fr);}
+  .card h3{font-family:var(--font-display);font-size:15px;font-weight:600;color:var(--navy);margin-bottom:.5rem;}
+  .card p{font-size:13px;color:var(--text3);line-height:1.6;}
+  .card .card-icon{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:.75rem;}
+
+  /* ── Module cards ── */
+  .module-card{background:var(--white);border:1px solid var(--gray-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);}
+  .module-header{padding:1rem 1.5rem;border-bottom:1px solid var(--gray-border);display:flex;align-items:center;gap:.75rem;}
+  .module-badge{width:32px;height:32px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .module-header h3{font-family:var(--font-display);font-size:15px;font-weight:600;color:var(--navy);}
+  .module-body{padding:1.25rem 1.5rem;}
+  .module-body p{font-size:13px;color:var(--text2);margin-bottom:1rem;}
+  .tag-list{display:flex;flex-wrap:wrap;gap:6px;}
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;}
+  .tag.blue{background:var(--blue-pale);color:var(--blue);}
+  .tag.teal{background:var(--teal-pale);color:var(--teal);}
+  .tag.amber{background:var(--amber-pale);color:var(--amber);}
+  .tag.red{background:var(--red-pale);color:var(--red);}
+  .tag.green{background:var(--green-pale);color:var(--green);}
+  .tag.purple{background:var(--purple-pale);color:var(--purple);}
+  .tag.gray{background:var(--gray-light);color:var(--gray);}
+
+  /* ── DB Tables ── */
+  .db-table{background:var(--white);border:1px solid var(--gray-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);}
+  .db-table-header{padding:.75rem 1.25rem;background:var(--navy);display:flex;align-items:center;gap:.5rem;}
+  .db-table-header span{font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--white);}
+  .db-table-header .tbl-icon{font-size:14px;}
+  table.schema{width:100%;border-collapse:collapse;font-size:12px;}
+  table.schema th{background:var(--gray-light);padding:.5rem .75rem;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--gray-border);}
+  table.schema td{padding:.5rem .75rem;border-bottom:1px solid #F3F4F6;color:var(--text2);}
+  table.schema tr:last-child td{border-bottom:none;}
+  table.schema td:first-child{font-family:var(--font-mono);font-size:11.5px;color:var(--navy);font-weight:500;}
+  .pk{display:inline-block;background:#FEF3C7;color:#92400E;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:middle;}
+  .fk{display:inline-block;background:#DBEAFE;color:#1E40AF;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:middle;}
+  .type{font-family:var(--font-mono);font-size:11px;color:var(--teal);}
+  .nullable{color:var(--gray);font-size:11px;}
+
+  /* ── API endpoints ── */
+  .endpoint{display:flex;align-items:flex-start;gap:.75rem;padding:.75rem 1rem;border-radius:var(--radius);margin-bottom:6px;background:var(--gray-light);border:1px solid var(--gray-border);}
+  .method{font-family:var(--font-mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;min-width:48px;text-align:center;}
+  .method.GET{background:#DBEAFE;color:#1D4ED8;}
+  .method.POST{background:#DCFCE7;color:#15803D;}
+  .method.PUT{background:#FEF3C7;color:#92400E;}
+  .method.DELETE{background:#FEE2E2;color:#B91C1C;}
+  .method.PATCH{background:var(--purple-pale);color:var(--purple);}
+  .ep-path{font-family:var(--font-mono);font-size:12px;color:var(--navy);flex:1;}
+  .ep-desc{font-size:12px;color:var(--text3);margin-left:auto;}
+
+  /* ── Flow diagram ── */
+  .flow-step{display:flex;align-items:flex-start;gap:1rem;position:relative;padding-bottom:1.5rem;}
+  .flow-step:not(:last-child)::before{content:'';position:absolute;left:19px;top:40px;width:2px;height:calc(100% - 20px);background:var(--gray-border);}
+  .flow-num{width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--white);font-family:var(--font-display);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:1;}
+  .flow-content h4{font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--navy);margin-bottom:4px;}
+  .flow-content p{font-size:13px;color:var(--text3);}
+
+  /* ── Arch boxes ── */
+  .arch-layer{border:1.5px solid var(--gray-border);border-radius:var(--radius-xl);padding:1.25rem;margin-bottom:1rem;position:relative;}
+  .arch-layer-label{position:absolute;top:-11px;left:16px;background:var(--white);padding:0 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);}
+  .arch-boxes{display:flex;gap:.75rem;flex-wrap:wrap;}
+  .arch-box{padding:.6rem 1rem;border-radius:var(--radius);font-size:12px;font-weight:500;text-align:center;}
+
+  /* ── Highlight box ── */
+  .highlight{border-left:3px solid var(--blue);background:var(--blue-pale);border-radius:0 var(--radius) var(--radius) 0;padding:.75rem 1rem;margin:1rem 0;font-size:13px;color:var(--text2);}
+  .highlight strong{color:var(--blue);display:block;font-size:12px;font-weight:600;margin-bottom:2px;}
+
+  /* ── Security row ── */
+  .sec-row{display:flex;align-items:flex-start;gap:1rem;padding:1rem;border-bottom:1px solid var(--gray-border);}
+  .sec-row:last-child{border-bottom:none;}
+  .sec-icon{width:36px;height:36px;border-radius:var(--radius);background:var(--blue-pale);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .sec-row h4{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:2px;}
+  .sec-row p{font-size:12px;color:var(--text3);}
+
+  /* ── Timeline ── */
+  .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;}
+  .tl-phase{background:var(--white);border:1px solid var(--gray-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);}
+  .tl-header{padding:.75rem 1rem;font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--white);}
+  .tl-body{padding:.75rem 1rem;}
+  .tl-item{font-size:12px;color:var(--text2);padding:4px 0;border-bottom:1px solid #F3F4F6;display:flex;align-items:center;gap:6px;}
+  .tl-item:last-child{border-bottom:none;}
+  .tl-item::before{content:'▸';color:var(--blue);font-size:10px;}
+
+  /* ── Scalability ── */
+  .scale-card{background:var(--white);border:1px solid var(--gray-border);border-radius:var(--radius-lg);padding:1.25rem;display:flex;gap:1rem;align-items:flex-start;box-shadow:var(--shadow);}
+  .scale-icon{width:44px;height:44px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+
+  code{font-family:var(--font-mono);font-size:12px;background:#F3F4F6;padding:1px 5px;border-radius:4px;color:var(--navy);}
+
+  @media(max-width:900px){
+    .sidebar{display:none;}
+    .main{margin-left:0;}
+    .content{padding:1.5rem;}
+    .card-grid.cols-3,.card-grid.cols-4{grid-template-columns:1fr 1fr;}
+    .timeline{grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>💰 BudgetPro</h1>
+    <p>System Design Document v1.0</p>
+  </div>
+  <div style="margin-top:.5rem;">
+    <div class="nav-section">Overview</div>
+    <a class="nav-item active" href="#overview"><span class="nav-num">01</span> Executive Summary</a>
+    <a class="nav-item" href="#architecture"><span class="nav-num">02</span> System Architecture</a>
+
+    <div class="nav-section">Core Design</div>
+    <a class="nav-item" href="#modules"><span class="nav-num">03</span> Functional Modules</a>
+    <a class="nav-item" href="#database"><span class="nav-num">04</span> Database Design</a>
+    <a class="nav-item" href="#api"><span class="nav-num">05</span> REST API Design</a>
+    <a class="nav-item" href="#auth"><span class="nav-num">06</span> Authentication Flow</a>
+
+    <div class="nav-section">Cross-Cutting</div>
+    <a class="nav-item" href="#security"><span class="nav-num">07</span> Security</a>
+    <a class="nav-item" href="#offline"><span class="nav-num">08</span> Offline & Sync</a>
+    <a class="nav-item" href="#notifications"><span class="nav-num">09</span> Notifications</a>
+    <a class="nav-item" href="#ai"><span class="nav-num">10</span> AI & Analytics</a>
+
+    <div class="nav-section">Delivery</div>
+    <a class="nav-item" href="#cicd"><span class="nav-num">11</span> CI/CD Pipeline</a>
+    <a class="nav-item" href="#scalability"><span class="nav-num">12</span> Scalability</a>
+    <a class="nav-item" href="#timeline"><span class="nav-num">13</span> Timeline</a>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════ MAIN ═══════════════════════════ -->
+<main class="main">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">📋 System Design Document</div>
+  <h1>Budget Planning &<br/><span>Payment Tracking</span> System</h1>
+  <p>A comprehensive technical architecture for a mobile-first, multi-tenant budget management platform — built with Spring Boot, PostgreSQL, and offline-first principles.</p>
+  <div class="hero-meta">
+    <div class="hero-meta-item"><div class="val">6</div><div class="lbl">Core Modules</div></div>
+    <div class="hero-meta-item"><div class="val">34+</div><div class="lbl">DB Tables</div></div>
+    <div class="hero-meta-item"><div class="val">80+</div><div class="lbl">REST Endpoints</div></div>
+    <div class="hero-meta-item"><div class="val">4</div><div class="lbl">Notification Channels</div></div>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ══════════════ SECTION 1: OVERVIEW ══════════════ -->
+<section id="overview">
+  <div class="section-header">
+    <div class="section-num">01</div>
+    <div><div class="section-title">Executive Summary</div><div class="section-sub">What we are building and why</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem;">
+    <p style="font-size:14px;color:var(--text2);line-height:1.8;">
+      This document describes the complete system design for a <strong>mobile-based Budget Planning & Payment Tracking platform</strong>. The system is designed for individuals, families, and businesses to manage multiple financial plans (budgets, investments, construction projects, etc.) simultaneously. It is built with a <strong>Java Spring Boot backend</strong>, <strong>PostgreSQL database</strong>, <strong>offline-first mobile frontend</strong>, and supports multi-tenant group management, AI-driven insights, and multi-channel notifications.
+    </p>
+  </div>
+
+  <div class="card-grid cols-4">
+    <div class="card">
+      <div class="card-icon" style="background:var(--blue-pale);">📱</div>
+      <h3>Mobile-First</h3>
+      <p>Offline-capable app with background sync. Works without internet, syncs when online.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--teal-pale);">🏗️</div>
+      <h3>Modular Backend</h3>
+      <p>Spring Boot micromodules with clean separation of concerns and extensible design.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--amber-pale);">👥</div>
+      <h3>Multi-Tenant</h3>
+      <p>Isolated data per user group. Families, businesses, and individuals share the same platform.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--purple-pale);">🤖</div>
+      <h3>AI-Powered</h3>
+      <p>Machine learning for expense trends, budget warnings, and investment suggestions.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 2: ARCHITECTURE ══════════════ -->
+<section id="architecture">
+  <div class="section-header">
+    <div class="section-num">02</div>
+    <div><div class="section-title">System Architecture</div><div class="section-sub">High-level layout of all system layers</div></div>
+  </div>
+
+  <!-- Architecture visual layers -->
+  <div class="card" style="margin-bottom:1.5rem;">
+
+    <div class="arch-layer" style="border-color:#BFDBFE;background:#EFF6FF;">
+      <div class="arch-layer-label" style="color:var(--blue);">CLIENT LAYER</div>
+      <div class="arch-boxes">
+        <div class="arch-box" style="background:#DBEAFE;color:#1E40AF;">📱 Android App (Kotlin/Flutter)</div>
+        <div class="arch-box" style="background:#DBEAFE;color:#1E40AF;">🍎 iOS App (Swift/Flutter)</div>
+        <div class="arch-box" style="background:#DBEAFE;color:#1E40AF;">🗄️ Local SQLite / Hive (Offline DB)</div>
+        <div class="arch-box" style="background:#DBEAFE;color:#1E40AF;">🔄 Sync Queue (Background Worker)</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:.4rem 0;color:var(--gray);font-size:12px;">⬇️ HTTPS / JWT Token</div>
+
+    <div class="arch-layer" style="border-color:#A7F3D0;background:#F0FDFA;">
+      <div class="arch-layer-label" style="color:var(--teal);">API GATEWAY / SECURITY LAYER</div>
+      <div class="arch-boxes">
+        <div class="arch-box" style="background:#CCFBF1;color:#0F766E;">🛡️ Spring Security (JWT + OAuth2)</div>
+        <div class="arch-box" style="background:#CCFBF1;color:#0F766E;">🔒 Rate Limiter</div>
+        <div class="arch-box" style="background:#CCFBF1;color:#0F766E;">📋 Request Validator</div>
+        <div class="arch-box" style="background:#CCFBF1;color:#0F766E;">🌐 CORS Handler</div>
+        <div class="arch-box" style="background:#CCFBF1;color:#0F766E;">📝 Audit Logger</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:.4rem 0;color:var(--gray);font-size:12px;">⬇️ Internal Service Calls</div>
+
+    <div class="arch-layer" style="border-color:#FDE68A;background:#FFFBEB;">
+      <div class="arch-layer-label" style="color:var(--amber);">BUSINESS LOGIC LAYER — Spring Boot Services</div>
+      <div class="arch-boxes">
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">👤 User Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">📁 Category Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">💰 Budget Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">🧾 Expense Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">📈 Investment Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">💳 Borrow/Repay Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">👥 Group Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">🔔 Notification Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">🤖 AI/Analytics Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">🔄 Sync Service</div>
+        <div class="arch-box" style="background:#FEF3C7;color:#92400E;">⚙️ Rules Engine</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:.4rem 0;color:var(--gray);font-size:12px;">⬇️ JPA / JDBC</div>
+
+    <div class="arch-layer" style="border-color:#D8B4FE;background:#F5F3FF;">
+      <div class="arch-layer-label" style="color:var(--purple);">DATA LAYER</div>
+      <div class="arch-boxes">
+        <div class="arch-box" style="background:#EDE9FE;color:#5B21B6;">🐘 PostgreSQL (Primary)</div>
+        <div class="arch-box" style="background:#EDE9FE;color:#5B21B6;">⚡ Redis (Cache + Sessions)</div>
+        <div class="arch-box" style="background:#EDE9FE;color:#5B21B6;">📦 Amazon S3 / MinIO (Attachments)</div>
+        <div class="arch-box" style="background:#EDE9FE;color:#5B21B6;">📊 TimescaleDB Extension (Analytics)</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:.4rem 0;color:var(--gray);font-size:12px;">⬇️ External SDKs / APIs</div>
+
+    <div class="arch-layer" style="border-color:#FECACA;background:#FEF2F2;">
+      <div class="arch-layer-label" style="color:var(--red);">EXTERNAL INTEGRATIONS</div>
+      <div class="arch-boxes">
+        <div class="arch-box" style="background:#FEE2E2;color:#B91C1C;">📧 SMTP (Email)</div>
+        <div class="arch-box" style="background:#FEE2E2;color:#B91C1C;">💬 WhatsApp Business API</div>
+        <div class="arch-box" style="background:#FEE2E2;color:#B91C1C;">📱 SMS Gateway (Twilio/MSG91)</div>
+        <div class="arch-box" style="background:#FEE2E2;color:#B91C1C;">🔔 Firebase FCM (Push)</div>
+        <div class="arch-box" style="background:#FEE2E2;color:#B91C1C;">💳 Payment Gateway</div>
+        <div class="arch-box" style="background:#FEE2E2;color:#B91C1C;">🤖 OpenAI / ML API</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <strong>Key Design Decision: Monolithic-Modular (Modular Monolith)</strong>
+    For initial launch, we use a modular monolith — all services run in one Spring Boot application but are structured into clean packages (modules). This makes deployment simple and development fast. We can later split into microservices if scale demands it.
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 3: MODULES ══════════════ -->
+<section id="modules">
+  <div class="section-header">
+    <div class="section-num">03</div>
+    <div><div class="section-title">Functional Modules</div><div class="section-sub">Each module's responsibility, entities, and key operations</div></div>
+  </div>
+
+  <div class="card-grid cols-2">
+
+    <!-- User Module -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-badge" style="background:var(--blue-pale);">👤</div>
+        <h3>User & Group Management</h3>
+      </div>
+      <div class="module-body">
+        <p>Manages the full lifecycle of users — from registration through invite flows, OTP login, password reset, and group creation. Supports RBAC (role-based access control) so group members can have different permissions.</p>
+        <p><strong style="font-size:12px;color:var(--navy);">Key Operations:</strong></p>
+        <div class="tag-list">
+          <span class="tag blue">Register / Login</span>
+          <span class="tag blue">OTP Verification</span>
+          <span class="tag blue">Invite via Link/Email</span>
+          <span class="tag blue">Forgot Password</span>
+          <span class="tag blue">Create Group</span>
+          <span class="tag blue">Assign Roles (Admin/Viewer/Editor)</span>
+          <span class="tag blue">Join Group via Code</span>
+          <span class="tag blue">Profile Management</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Module -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-badge" style="background:var(--teal-pale);">📁</div>
+        <h3>Category Management</h3>
+      </div>
+      <div class="module-body">
+        <p>Users and groups define their own category trees (e.g., Food → Groceries, Dining). Categories are reusable across budgets and expenses. System provides default templates; users can customise.</p>
+        <p><strong style="font-size:12px;color:var(--navy);">Key Operations:</strong></p>
+        <div class="tag-list">
+          <span class="tag teal">Create Category Tree</span>
+          <span class="tag teal">Nested Sub-categories</span>
+          <span class="tag teal">System Templates</span>
+          <span class="tag teal">Category Icons & Colors</span>
+          <span class="tag teal">Share with Group</span>
+          <span class="tag teal">Archive / Delete</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Budget Module -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-badge" style="background:var(--amber-pale);">💰</div>
+        <h3>Budget Planning</h3>
+      </div>
+      <div class="module-body">
+        <p>The core module. Users create "plans" (monthly budget, house construction, family fund) and allocate amounts per category per time period. Tracks actuals vs planned with visual indicators.</p>
+        <p><strong style="font-size:12px;color:var(--navy);">Key Operations:</strong></p>
+        <div class="tag-list">
+          <span class="tag amber">Create Multi-plan</span>
+          <span class="tag amber">Set Period (Monthly/Yearly/Custom)</span>
+          <span class="tag amber">Category Allocation</span>
+          <span class="tag amber">Budget vs Actual Comparison</span>
+          <span class="tag amber">Rollover Unused Budget</span>
+          <span class="tag amber">Budget Templates</span>
+          <span class="tag amber">Configurable Dashboards</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expense Module -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-badge" style="background:var(--green-pale);">🧾</div>
+        <h3>Expense Tracking</h3>
+      </div>
+      <div class="module-body">
+        <p>Records all income and expenses against budget plans. Supports receipt uploads, tags, notes, recurring entries, and split expenses within a group. Works fully offline with sync.</p>
+        <p><strong style="font-size:12px;color:var(--navy);">Key Operations:</strong></p>
+        <div class="tag-list">
+          <span class="tag green">Add Expense / Income</span>
+          <span class="tag green">Receipt Photo Upload</span>
+          <span class="tag green">Recurring Entries</span>
+          <span class="tag green">Split Expense in Group</span>
+          <span class="tag green">Tag & Search</span>
+          <span class="tag green">Export to CSV/PDF</span>
+          <span class="tag green">Bulk Import</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Investment Module -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-badge" style="background:var(--purple-pale);">📈</div>
+        <h3>Investment Tracking</h3>
+      </div>
+      <div class="module-body">
+        <p>Tracks investment portfolios — stocks, mutual funds, FDs, real estate, gold. Users record purchase price, quantity, and current value. Calculates returns (XIRR), shows performance charts.</p>
+        <p><strong style="font-size:12px;color:var(--navy);">Key Operations:</strong></p>
+        <div class="tag-list">
+          <span class="tag purple">Add Investment</span>
+          <span class="tag purple">Track Market Value</span>
+          <span class="tag purple">P&L Calculation</span>
+          <span class="tag purple">XIRR / CAGR</span>
+          <span class="tag purple">Portfolio Summary</span>
+          <span class="tag purple">SIP / Recurring Investment</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Borrowing Module -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-badge" style="background:var(--red-pale);">💳</div>
+        <h3>Borrowing & Repayment</h3>
+      </div>
+      <div class="module-body">
+        <p>Tracks money lent or borrowed — from friends, family, or financial institutions. Records the original amount, EMIs, interest, repayment schedule. Sends reminders on due dates.</p>
+        <p><strong style="font-size:12px;color:var(--navy);">Key Operations:</strong></p>
+        <div class="tag-list">
+          <span class="tag red">Record Loan Given/Taken</span>
+          <span class="tag red">EMI Schedule</span>
+          <span class="tag red">Partial Repayment</span>
+          <span class="tag red">Interest Calculation</span>
+          <span class="tag red">Overdue Alerts</span>
+          <span class="tag red">Settlement</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end module grid -->
+</section>
+
+<!-- ══════════════ SECTION 4: DATABASE ══════════════ -->
+<section id="database">
+  <div class="section-header">
+    <div class="section-num">04</div>
+    <div><div class="section-title">Database Design (PostgreSQL)</div><div class="section-sub">Core tables, relationships, and schema rationale</div></div>
+  </div>
+
+  <div class="highlight">
+    <strong>Design Principles</strong>
+    All tables have: <code>id UUID PRIMARY KEY DEFAULT gen_random_uuid()</code>, <code>created_at TIMESTAMPTZ</code>, <code>updated_at TIMESTAMPTZ</code>, <code>created_by UUID</code>, <code>is_deleted BOOLEAN DEFAULT FALSE</code> (soft-delete). Tenant isolation via <code>tenant_id</code> on all data tables.
+  </div>
+
+  <div class="card-grid cols-2" style="margin-top:1rem;">
+
+    <!-- users -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>users</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td>Primary key</td></tr>
+          <tr><td>email</td><td class="type">VARCHAR(255)</td><td>Unique, indexed</td></tr>
+          <tr><td>phone</td><td class="type">VARCHAR(20)</td><td>For OTP / WhatsApp</td></tr>
+          <tr><td>password_hash</td><td class="type">TEXT</td><td>bcrypt/argon2</td></tr>
+          <tr><td>full_name</td><td class="type">VARCHAR(100)</td><td></td></tr>
+          <tr><td>avatar_url</td><td class="type">TEXT</td><td class="nullable">nullable</td></tr>
+          <tr><td>status</td><td class="type">ENUM</td><td>ACTIVE/INACTIVE/BANNED</td></tr>
+          <tr><td>email_verified</td><td class="type">BOOLEAN</td><td>Default false</td></tr>
+          <tr><td>preferred_currency</td><td class="type">VARCHAR(3)</td><td>INR / USD etc.</td></tr>
+          <tr><td>locale</td><td class="type">VARCHAR(10)</td><td>en-IN etc.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- groups -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>groups</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>name</td><td class="type">VARCHAR(100)</td><td>e.g. "Singh Family"</td></tr>
+          <tr><td>type</td><td class="type">ENUM</td><td>PERSONAL/FAMILY/BUSINESS</td></tr>
+          <tr><td>invite_code</td><td class="type">VARCHAR(20)</td><td>Unique join code</td></tr>
+          <tr><td>owner_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ users.id</td></tr>
+          <tr><td>settings_json</td><td class="type">JSONB</td><td>Configurable options</td></tr>
+          <tr><td>plan_type</td><td class="type">ENUM</td><td>FREE/PREMIUM</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- group_members -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>group_members</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>group_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ groups.id</td></tr>
+          <tr><td>user_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ users.id</td></tr>
+          <tr><td>role</td><td class="type">ENUM</td><td>ADMIN/EDITOR/VIEWER</td></tr>
+          <tr><td>joined_at</td><td class="type">TIMESTAMPTZ</td><td></td></tr>
+          <tr><td>invited_by<span class="fk">FK</span></td><td class="type">UUID</td><td>→ users.id</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- plans -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>plans</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>group_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ groups.id</td></tr>
+          <tr><td>name</td><td class="type">VARCHAR(100)</td><td>e.g. "Monthly Budget"</td></tr>
+          <tr><td>type</td><td class="type">ENUM</td><td>BUDGET/INVESTMENT/CONSTRUCTION/FAMILY</td></tr>
+          <tr><td>currency</td><td class="type">VARCHAR(3)</td><td>INR/USD</td></tr>
+          <tr><td>period_type</td><td class="type">ENUM</td><td>MONTHLY/YEARLY/CUSTOM</td></tr>
+          <tr><td>start_date</td><td class="type">DATE</td><td></td></tr>
+          <tr><td>end_date</td><td class="type">DATE</td><td class="nullable">nullable</td></tr>
+          <tr><td>dashboard_config</td><td class="type">JSONB</td><td>Widget layout config</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- categories -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>categories</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>group_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ groups.id</td></tr>
+          <tr><td>parent_id<span class="fk">FK</span></td><td class="type">UUID</td><td>Self-ref. nullable (root)</td></tr>
+          <tr><td>name</td><td class="type">VARCHAR(100)</td><td></td></tr>
+          <tr><td>icon</td><td class="type">VARCHAR(50)</td><td>Emoji or icon code</td></tr>
+          <tr><td>color</td><td class="type">VARCHAR(7)</td><td>Hex color #RRGGBB</td></tr>
+          <tr><td>is_system</td><td class="type">BOOLEAN</td><td>System template</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- budget_allocations -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>budget_allocations</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>plan_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ plans.id</td></tr>
+          <tr><td>category_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ categories.id</td></tr>
+          <tr><td>period_start</td><td class="type">DATE</td><td>Month/Year start</td></tr>
+          <tr><td>period_end</td><td class="type">DATE</td><td>Month/Year end</td></tr>
+          <tr><td>allocated_amount</td><td class="type">NUMERIC(15,2)</td><td>Planned budget</td></tr>
+          <tr><td>alert_threshold_pct</td><td class="type">INTEGER</td><td>e.g. 80 → warn at 80%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- transactions -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>transactions</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>plan_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ plans.id</td></tr>
+          <tr><td>category_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ categories.id</td></tr>
+          <tr><td>user_id<span class="fk">FK</span></td><td class="type">UUID</td><td>Who added it</td></tr>
+          <tr><td>amount</td><td class="type">NUMERIC(15,2)</td><td></td></tr>
+          <tr><td>type</td><td class="type">ENUM</td><td>INCOME/EXPENSE</td></tr>
+          <tr><td>txn_date</td><td class="type">DATE</td><td></td></tr>
+          <tr><td>description</td><td class="type">TEXT</td><td class="nullable">nullable</td></tr>
+          <tr><td>receipt_url</td><td class="type">TEXT</td><td class="nullable">S3/MinIO path</td></tr>
+          <tr><td>is_recurring</td><td class="type">BOOLEAN</td><td></td></tr>
+          <tr><td>recurrence_rule</td><td class="type">TEXT</td><td>iCal RRULE format</td></tr>
+          <tr><td>sync_device_id</td><td class="type">VARCHAR(64)</td><td>Offline sync tracking</td></tr>
+          <tr><td>sync_version</td><td class="type">BIGINT</td><td>Conflict resolution</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- investments -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>investments</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>plan_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ plans.id</td></tr>
+          <tr><td>name</td><td class="type">VARCHAR(200)</td><td>e.g. "Reliance Industries"</td></tr>
+          <tr><td>type</td><td class="type">ENUM</td><td>STOCK/MF/FD/REAL_ESTATE/GOLD/OTHER</td></tr>
+          <tr><td>purchase_price</td><td class="type">NUMERIC(15,4)</td><td></td></tr>
+          <tr><td>quantity</td><td class="type">NUMERIC(15,4)</td><td></td></tr>
+          <tr><td>purchase_date</td><td class="type">DATE</td><td></td></tr>
+          <tr><td>current_value</td><td class="type">NUMERIC(15,2)</td><td>Updated periodically</td></tr>
+          <tr><td>ticker_symbol</td><td class="type">VARCHAR(20)</td><td class="nullable">nullable</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- loans -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>loans</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>plan_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ plans.id</td></tr>
+          <tr><td>direction</td><td class="type">ENUM</td><td>LENT / BORROWED</td></tr>
+          <tr><td>counterparty_name</td><td class="type">VARCHAR(100)</td><td></td></tr>
+          <tr><td>principal_amount</td><td class="type">NUMERIC(15,2)</td><td></td></tr>
+          <tr><td>interest_rate_pct</td><td class="type">NUMERIC(5,2)</td><td class="nullable">nullable</td></tr>
+          <tr><td>start_date</td><td class="type">DATE</td><td></td></tr>
+          <tr><td>due_date</td><td class="type">DATE</td><td class="nullable">nullable</td></tr>
+          <tr><td>status</td><td class="type">ENUM</td><td>ACTIVE/SETTLED/OVERDUE</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- notifications -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>notifications</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>user_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ users.id</td></tr>
+          <tr><td>type</td><td class="type">ENUM</td><td>ALERT/REMINDER/INSIGHT/SYSTEM</td></tr>
+          <tr><td>channel</td><td class="type">ENUM</td><td>EMAIL/SMS/PUSH/WHATSAPP</td></tr>
+          <tr><td>title</td><td class="type">VARCHAR(200)</td><td></td></tr>
+          <tr><td>body</td><td class="type">TEXT</td><td></td></tr>
+          <tr><td>status</td><td class="type">ENUM</td><td>PENDING/SENT/FAILED/READ</td></tr>
+          <tr><td>sent_at</td><td class="type">TIMESTAMPTZ</td><td class="nullable">nullable</td></tr>
+          <tr><td>metadata_json</td><td class="type">JSONB</td><td>Deep link, action data</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- sync_log -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>sync_log</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>user_id<span class="fk">FK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>device_id</td><td class="type">VARCHAR(64)</td><td>Unique device identifier</td></tr>
+          <tr><td>table_name</td><td class="type">VARCHAR(50)</td><td>Which table was synced</td></tr>
+          <tr><td>record_id</td><td class="type">UUID</td><td></td></tr>
+          <tr><td>operation</td><td class="type">ENUM</td><td>INSERT/UPDATE/DELETE</td></tr>
+          <tr><td>client_version</td><td class="type">BIGINT</td><td>Client's data version</td></tr>
+          <tr><td>server_version</td><td class="type">BIGINT</td><td>Conflict resolution</td></tr>
+          <tr><td>conflict_resolved</td><td class="type">BOOLEAN</td><td></td></tr>
+          <tr><td>synced_at</td><td class="type">TIMESTAMPTZ</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- audit_log -->
+    <div class="db-table">
+      <div class="db-table-header"><span class="tbl-icon">🗃️</span><span>audit_log</span></div>
+      <table class="schema">
+        <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>id<span class="pk">PK</span></td><td class="type">UUID</td><td></td></tr>
+          <tr><td>actor_id<span class="fk">FK</span></td><td class="type">UUID</td><td>→ users.id</td></tr>
+          <tr><td>action</td><td class="type">VARCHAR(100)</td><td>e.g. EXPENSE_CREATED</td></tr>
+          <tr><td>entity_type</td><td class="type">VARCHAR(50)</td><td>Table/entity name</td></tr>
+          <tr><td>entity_id</td><td class="type">UUID</td><td></td></tr>
+          <tr><td>old_value_json</td><td class="type">JSONB</td><td class="nullable">Before state</td></tr>
+          <tr><td>new_value_json</td><td class="type">JSONB</td><td class="nullable">After state</td></tr>
+          <tr><td>ip_address</td><td class="type">INET</td><td></td></tr>
+          <tr><td>created_at</td><td class="type">TIMESTAMPTZ</td><td>Immutable</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- end db grid -->
+
+  <div class="highlight" style="margin-top:1.5rem;">
+    <strong>PostgreSQL-Specific Features Used</strong>
+    <strong>JSONB</strong> for flexible config (dashboard layouts, settings). <strong>UUID</strong> primary keys for distributed-safe IDs. <strong>Soft Delete</strong> via <code>is_deleted</code> flag preserves history. <strong>TimescaleDB extension</strong> for time-series analytics queries. <strong>Triggers</strong> for auto-updating <code>updated_at</code> and writing to <code>audit_log</code>. <strong>Row-Level Security (RLS)</strong> for tenant isolation.
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 5: API DESIGN ══════════════ -->
+<section id="api">
+  <div class="section-header">
+    <div class="section-num">05</div>
+    <div><div class="section-title">REST API Design</div><div class="section-sub">Spring Boot endpoint structure and naming conventions</div></div>
+  </div>
+
+  <div class="highlight">
+    <strong>API Conventions</strong>
+    Base URL: <code>/api/v1/</code> — All responses wrapped in: <code>{"success": true, "data": {...}, "message": "...", "timestamp": "..."}</code> — Errors return: <code>{"success": false, "error": {"code": "BUDGET_EXCEEDED", "message": "..."}}</code> — Pagination via <code>?page=0&size=20&sort=createdAt,desc</code>
+  </div>
+
+  <div class="card-grid cols-2" style="margin-top:1rem;">
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">👤 Auth & User</h3>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/register</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/login</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/otp/send</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/otp/verify</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/password/forgot</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/password/reset</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/refresh-token</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/auth/logout</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/users/me</span></div>
+      <div class="endpoint"><span class="method PUT">PUT</span><span class="ep-path">/api/v1/users/me</span></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">👥 Groups</h3>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/groups</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/groups</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/groups/{id}</span></div>
+      <div class="endpoint"><span class="method PUT">PUT</span><span class="ep-path">/api/v1/groups/{id}</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/groups/{id}/invite</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/groups/join</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/groups/{id}/members</span></div>
+      <div class="endpoint"><span class="method PATCH">PATCH</span><span class="ep-path">/api/v1/groups/{id}/members/{userId}/role</span></div>
+      <div class="endpoint"><span class="method DELETE">DELETE</span><span class="ep-path">/api/v1/groups/{id}/members/{userId}</span></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">💰 Plans & Budgets</h3>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/groups/{gId}/plans</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/groups/{gId}/plans</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/summary</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/plans/{id}/allocations</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/allocations</span></div>
+      <div class="endpoint"><span class="method PUT">PUT</span><span class="ep-path">/api/v1/plans/{id}/allocations/{allId}</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/dashboard</span></div>
+      <div class="endpoint"><span class="method PUT">PUT</span><span class="ep-path">/api/v1/plans/{id}/dashboard/config</span></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">🧾 Transactions</h3>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/plans/{pId}/transactions</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{pId}/transactions</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/transactions/{id}</span></div>
+      <div class="endpoint"><span class="method PUT">PUT</span><span class="ep-path">/api/v1/transactions/{id}</span></div>
+      <div class="endpoint"><span class="method DELETE">DELETE</span><span class="ep-path">/api/v1/transactions/{id}</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/transactions/{id}/receipt</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/plans/{pId}/transactions/bulk</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{pId}/transactions/export</span></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">🔄 Sync (Offline)</h3>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/sync/push</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/sync/pull?since={timestamp}</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/sync/status</span></div>
+      <div class="endpoint"><span class="method POST">POST</span><span class="ep-path">/api/v1/sync/resolve-conflict</span></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">🤖 AI & Analytics</h3>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/insights</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/trends</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/forecast</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/anomalies</span></div>
+      <div class="endpoint"><span class="method GET">GET</span><span class="ep-path">/api/v1/plans/{id}/report</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 6: AUTH FLOW ══════════════ -->
+<section id="auth">
+  <div class="section-header">
+    <div class="section-num">06</div>
+    <div><div class="section-title">Authentication Flow</div><div class="section-sub">OTP login, JWT tokens, and invite flow step by step</div></div>
+  </div>
+
+  <div class="card-grid cols-2">
+
+    <div class="card">
+      <h3 style="margin-bottom:1.25rem;">🔐 OTP Login / Registration Flow</h3>
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-content"><h4>User enters phone/email</h4><p>App sends <code>POST /auth/otp/send</code> with phone or email. Rate-limited to 5 requests/hour per number.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-content"><h4>OTP generated & sent</h4><p>Server generates a 6-digit OTP, stores hashed version in Redis with TTL=5min. Sends via SMS/WhatsApp/Email.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-content"><h4>User submits OTP</h4><p><code>POST /auth/otp/verify</code> — server compares hashed OTP. Maximum 3 attempts before lockout.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-content"><h4>JWT tokens issued</h4><p>Server returns <code>access_token</code> (15min TTL) + <code>refresh_token</code> (30-day TTL). Both stored securely in app keychain.</p></div>
+      </div>
+      <div class="flow-step" style="padding-bottom:0;">
+        <div class="flow-num" style="background:var(--green);color:white;">✓</div>
+        <div class="flow-content"><h4>Authenticated session</h4><p>All API calls include <code>Authorization: Bearer {access_token}</code>. Refresh token rotates on use.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:1.25rem;">📨 Group Invite Flow</h3>
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-content"><h4>Admin sends invite</h4><p><code>POST /groups/{id}/invite</code> with email/phone. A unique, time-limited token (JWT, 48h) is generated and emailed/SMSed.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-content"><h4>Recipient clicks link</h4><p>Deep link opens the app (or web fallback). App extracts invite token, calls <code>POST /groups/join</code>.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-content"><h4>New user? Register first</h4><p>If recipient has no account, they are redirected to quick OTP registration before joining.</p></div>
+      </div>
+      <div class="flow-step" style="padding-bottom:0;">
+        <div class="flow-num" style="background:var(--green);color:white;">✓</div>
+        <div class="flow-content"><h4>Group membership created</h4><p>Row inserted into <code>group_members</code> with default VIEWER role. Admin notified. Welcome notification sent.</p></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 7: SECURITY ══════════════ -->
+<section id="security">
+  <div class="section-header">
+    <div class="section-num">07</div>
+    <div><div class="section-title">Security Architecture</div><div class="section-sub">Encryption, RBAC, and GDPR compliance</div></div>
+  </div>
+
+  <div class="card">
+    <div class="sec-row">
+      <div class="sec-icon">🔐</div>
+      <div>
+        <h4>Password Security</h4>
+        <p>Passwords hashed using <strong>Argon2id</strong> (recommended over bcrypt for modern systems). Never stored in plain text. Password strength enforced on the client and validated on the server (min 8 chars, uppercase, number, special char). Breached password check via HaveIBeenPwned API (k-anonymity model).</p>
+      </div>
+    </div>
+    <div class="sec-row">
+      <div class="sec-icon">🎫</div>
+      <div>
+        <h4>JWT Token Security</h4>
+        <p>Short-lived <strong>Access Token (15 min)</strong> + long-lived <strong>Refresh Token (30 days)</strong>. Refresh tokens stored in PostgreSQL (hashed) and rotated on every use. Token revocation supported by maintaining a blocklist in Redis. JWT signed with RS256 (asymmetric — public key for verification, private key for signing).</p>
+      </div>
+    </div>
+    <div class="sec-row">
+      <div class="sec-icon">🛡️</div>
+      <div>
+        <h4>Role-Based Access Control (RBAC)</h4>
+        <p>Three roles per group: <strong>ADMIN</strong> (full access, can invite/remove), <strong>EDITOR</strong> (can add/edit transactions, plans), <strong>VIEWER</strong> (read-only). Spring Security method-level annotations (<code>@PreAuthorize</code>) enforce roles. Every API call validates: (1) user is authenticated, (2) user belongs to the group, (3) user has the required role for the operation.</p>
+      </div>
+    </div>
+    <div class="sec-row">
+      <div class="sec-icon">🔒</div>
+      <div>
+        <h4>Data Encryption</h4>
+        <p><strong>In Transit:</strong> TLS 1.3 enforced for all API traffic. HSTS headers enabled. <strong>At Rest:</strong> PostgreSQL disk encryption (at OS/cloud level). Sensitive fields (phone numbers, PAN numbers if stored) encrypted using AES-256 at the application layer before storage. File uploads (receipts) encrypted in S3/MinIO.</p>
+      </div>
+    </div>
+    <div class="sec-row">
+      <div class="sec-icon">🌍</div>
+      <div>
+        <h4>GDPR Compliance</h4>
+        <p>Right to erasure: user can delete account — personal data anonymised or deleted within 30 days. Data export: <code>GET /users/me/export</code> returns all user data as JSON/ZIP. Consent tracking stored in <code>user_consents</code> table. Data processing agreement (DPA) enforced with third-party integrations (email, SMS providers).</p>
+      </div>
+    </div>
+    <div class="sec-row">
+      <div class="sec-icon">⏱️</div>
+      <div>
+        <h4>Rate Limiting & DDoS Protection</h4>
+        <p>Spring Boot + Bucket4j library for per-user, per-IP rate limiting. OTP endpoints: 5 req/hour/IP. Login endpoints: 10 attempts/15min. All other endpoints: 1000 req/min per authenticated user. Nginx/WAF at infrastructure level for DDoS mitigation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 8: OFFLINE SYNC ══════════════ -->
+<section id="offline">
+  <div class="section-header">
+    <div class="section-num">08</div>
+    <div><div class="section-title">Offline-First Architecture & Sync</div><div class="section-sub">How the app works without internet and safely syncs</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem;">
+    <h3 style="margin-bottom:1rem;">How Offline Sync Works — Step by Step</h3>
+    <div class="flow-step">
+      <div class="flow-num">1</div>
+      <div class="flow-content"><h4>Local-first storage on device</h4><p>All data (transactions, budgets, categories) is stored in a local SQLite database (Android) or CoreData (iOS). The app reads/writes locally at all times — no dependency on network for core functionality.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">2</div>
+      <div class="flow-content"><h4>Operation queue for offline changes</h4><p>Every create/update/delete is logged to an <strong>OperationQueue</strong> table locally with a timestamp and <code>device_id</code>. This queue is the "changelog" that gets pushed to the server when online.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">3</div>
+      <div class="flow-content"><h4>Sync on reconnect</h4><p>Background worker detects connectivity. Calls <code>POST /sync/push</code> with all queued operations. Then calls <code>GET /sync/pull?since={lastSyncTimestamp}</code> to receive changes from other devices/members.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">4</div>
+      <div class="flow-content"><h4>Conflict resolution</h4><p><strong>Last-Write-Wins (LWW)</strong> by default using <code>sync_version</code> (server-assigned monotonic counter). For true conflicts (same record edited offline by two users simultaneously), server flags them — app shows a conflict resolution UI to the user.</p></div>
+    </div>
+    <div class="flow-step" style="padding-bottom:0;">
+      <div class="flow-num" style="background:var(--green);color:white;">✓</div>
+      <div class="flow-content"><h4>Sync complete — local DB updated</h4><p>Server's canonical version is applied to local DB. <code>sync_log</code> table records the sync event for debugging. UI refreshes with merged data.</p></div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <strong>Technology Choice for Sync</strong>
+    We use a <strong>delta sync strategy</strong> — only records changed since <code>lastSyncAt</code> are transferred, not the full dataset. This keeps sync payloads small even for users with years of data. Each record has a <code>sync_version</code> (server-assigned BIGINT) — the client tracks the highest version it has seen.
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 9: NOTIFICATIONS ══════════════ -->
+<section id="notifications">
+  <div class="section-header">
+    <div class="section-num">09</div>
+    <div><div class="section-title">Multi-Channel Notification System</div><div class="section-sub">Email, SMS, WhatsApp, and Push notification architecture</div></div>
+  </div>
+
+  <div class="card-grid cols-4">
+    <div class="card">
+      <div class="card-icon" style="background:var(--blue-pale);">📧</div>
+      <h3>Email (SMTP)</h3>
+      <p>Transactional emails for registration, password reset, budget summaries, and monthly reports. Uses JavaMail + Freemarker HTML templates. Provider: SendGrid / AWS SES.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--green-pale);">💬</div>
+      <h3>WhatsApp</h3>
+      <p>Budget alerts, overdue loan reminders, quick summaries. Uses WhatsApp Business Cloud API. Template messages pre-approved for high-value alerts.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--amber-pale);">📱</div>
+      <h3>SMS</h3>
+      <p>OTP delivery, critical alerts. Provider: Twilio or MSG91 (India). Fallback channel when WhatsApp fails or user prefers SMS.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--purple-pale);">🔔</div>
+      <h3>Push (FCM)</h3>
+      <p>Real-time in-app notifications via Firebase Cloud Messaging. Supports rich notifications with action buttons. Deep links open relevant screen.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem;">
+    <h3 style="margin-bottom:.75rem;">Notification Events (Triggers)</h3>
+    <div class="tag-list">
+      <span class="tag red">⚠️ Budget threshold crossed (e.g. 80% spent)</span>
+      <span class="tag amber">📅 Loan/EMI due in 3 days</span>
+      <span class="tag red">🚨 Loan overdue</span>
+      <span class="tag blue">👥 Group invite received</span>
+      <span class="tag teal">✅ Group member added expense</span>
+      <span class="tag green">💰 Monthly budget summary (1st of month)</span>
+      <span class="tag purple">🤖 AI insight: "You spend 40% more on weekends"</span>
+      <span class="tag gray">🔄 Account activity (login from new device)</span>
+      <span class="tag amber">📈 Investment value changed significantly</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 10: AI ══════════════ -->
+<section id="ai">
+  <div class="section-header">
+    <div class="section-num">10</div>
+    <div><div class="section-title">AI-Driven Insights & Analytics</div><div class="section-sub">How intelligent suggestions and trend detection work</div></div>
+  </div>
+
+  <div class="card-grid cols-3">
+    <div class="card">
+      <div class="card-icon" style="background:var(--purple-pale);">📊</div>
+      <h3>Expense Trend Analysis</h3>
+      <p>Time-series analysis of transactions per category over rolling 3/6/12 months. Detects month-over-month changes. Powered by moving averages and seasonal decomposition.</p>
+      <div class="tag-list" style="margin-top:.5rem;"><span class="tag purple">STL Decomposition</span><span class="tag purple">Rolling Averages</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--amber-pale);">🔮</div>
+      <h3>Budget Forecasting</h3>
+      <p>Predicts end-of-month spend per category based on current trajectory. Uses linear regression on daily spend rate. Shows "at this rate, you'll overspend by ₹X".</p>
+      <div class="tag-list" style="margin-top:.5rem;"><span class="tag amber">Linear Regression</span><span class="tag amber">Confidence Intervals</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--red-pale);">🚨</div>
+      <h3>Anomaly Detection</h3>
+      <p>Flags transactions that are statistically unusual (e.g. a ₹50,000 restaurant bill when average is ₹800). Uses Z-score and IQR methods. Alerts user to possible errors or fraud.</p>
+      <div class="tag-list" style="margin-top:.5rem;"><span class="tag red">Z-Score</span><span class="tag red">IQR Method</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--teal-pale);">💡</div>
+      <h3>Savings Suggestions</h3>
+      <p>Compares spending patterns against category averages (anonymised across all users). Surfaces "Users like you save ₹2,000/month in Dining by cooking twice a week".</p>
+      <div class="tag-list" style="margin-top:.5rem;"><span class="tag teal">Collaborative Filtering</span><span class="tag teal">Peer Benchmarking</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--green-pale);">📈</div>
+      <h3>Investment Insights</h3>
+      <p>Portfolio performance vs benchmarks (Nifty 50, gold price). XIRR calculation. Suggests diversification based on allocation analysis. Flags underperforming assets.</p>
+      <div class="tag-list" style="margin-top:.5rem;"><span class="tag green">XIRR / CAGR</span><span class="tag green">Benchmark Comparison</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:var(--blue-pale);">📝</div>
+      <h3>Smart Categorisation</h3>
+      <p>Auto-suggests category for new transactions based on description (e.g. "Zomato" → Food/Dining). NLP-based classification model trained on historical data. User can correct and model improves.</p>
+      <div class="tag-list" style="margin-top:.5rem;"><span class="tag blue">NLP Classification</span><span class="tag blue">User Feedback Loop</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 11: CI/CD ══════════════ -->
+<section id="cicd">
+  <div class="section-header">
+    <div class="section-num">11</div>
+    <div><div class="section-title">CI/CD Pipeline</div><div class="section-sub">Automated build, test, and deployment pipeline</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:1.25rem;">Pipeline Stages (GitHub Actions / GitLab CI)</h3>
+    <div class="flow-step">
+      <div class="flow-num" style="background:var(--blue);">1</div>
+      <div class="flow-content"><h4>Code Commit → Trigger</h4><p>Developer pushes to feature branch. CI pipeline triggered automatically on PR creation or push to <code>main</code>/<code>develop</code>.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="background:var(--blue);">2</div>
+      <div class="flow-content"><h4>Build & Unit Tests</h4><p>Maven/Gradle build. JUnit 5 unit tests run. Code coverage threshold enforced (minimum 80% via JaCoCo). Fail fast if coverage drops.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="background:var(--blue);">3</div>
+      <div class="flow-content"><h4>Static Analysis & Security Scan</h4><p>SonarQube for code quality. OWASP Dependency-Check for known CVEs in libraries. SpotBugs for Java-specific issues. PR blocked if critical issues found.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="background:var(--blue);">4</div>
+      <div class="flow-content"><h4>Integration Tests</h4><p>Spring Boot integration tests run against a TestContainers-managed PostgreSQL instance. Tests the full API request-response cycle including DB interactions.</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="background:var(--blue);">5</div>
+      <div class="flow-content"><h4>Docker Image Build & Push</h4><p>Docker image built from optimised multi-stage Dockerfile. Image tagged with commit SHA and pushed to container registry (Docker Hub / AWS ECR / GitLab Registry).</p></div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num" style="background:var(--teal);">6</div>
+      <div class="flow-content"><h4>Deploy to Staging</h4><p>Automatic deployment to staging environment via Kubernetes (Helm chart update). Smoke tests run against staging. QA team notified.</p></div>
+    </div>
+    <div class="flow-step" style="padding-bottom:0;">
+      <div class="flow-num" style="background:var(--green);">7</div>
+      <div class="flow-content"><h4>Deploy to Production</h4><p>Manual approval gate (requires 2 reviewers). Blue-green deployment on Kubernetes — new pods brought up alongside old, traffic shifted after health checks pass. Instant rollback if error rate spikes.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 12: SCALABILITY ══════════════ -->
+<section id="scalability">
+  <div class="section-header">
+    <div class="section-num">12</div>
+    <div><div class="section-title">Scalability & Performance</div><div class="section-sub">How the system grows horizontally without redesign</div></div>
+  </div>
+
+  <div class="card-grid cols-2">
+    <div class="scale-card">
+      <div class="scale-icon" style="background:var(--blue-pale);">🐳</div>
+      <div>
+        <h3 style="font-size:14px;color:var(--navy);">Containerisation (Docker + Kubernetes)</h3>
+        <p style="font-size:13px;color:var(--text3);">Each service packaged as a Docker container. Kubernetes manages deployment, scaling, health checks, and rolling updates. HPA (Horizontal Pod Autoscaler) scales backend pods based on CPU/memory.</p>
+      </div>
+    </div>
+    <div class="scale-card">
+      <div class="scale-icon" style="background:var(--teal-pale);">⚡</div>
+      <div>
+        <h3 style="font-size:14px;color:var(--navy);">Redis Caching Layer</h3>
+        <p style="font-size:13px;color:var(--text3);">Dashboard summaries, category trees, and user sessions cached in Redis. Cache invalidation on writes. Reduces PostgreSQL load by ~70% for read-heavy operations like dashboard fetches.</p>
+      </div>
+    </div>
+    <div class="scale-card">
+      <div class="scale-icon" style="background:var(--amber-pale);">🗄️</div>
+      <div>
+        <h3 style="font-size:14px;color:var(--navy);">Database Optimisations</h3>
+        <p style="font-size:13px;color:var(--text3);">Indexes on <code>plan_id</code>, <code>group_id</code>, <code>txn_date</code>, <code>user_id</code>. Read replicas for analytics queries (TimescaleDB). Partitioning on <code>transactions</code> table by year. Connection pooling via PgBouncer.</p>
+      </div>
+    </div>
+    <div class="scale-card">
+      <div class="scale-icon" style="background:var(--green-pale);">📨</div>
+      <div>
+        <h3 style="font-size:14px;color:var(--navy);">Async Processing (Message Queue)</h3>
+        <p style="font-size:13px;color:var(--text3);">Notifications, AI insight generation, sync conflict resolution run asynchronously via RabbitMQ or Kafka. API responds immediately; heavy work runs in background. Prevents slow operations from blocking user requests.</p>
+      </div>
+    </div>
+    <div class="scale-card">
+      <div class="scale-icon" style="background:var(--purple-pale);">🌐</div>
+      <div>
+        <h3 style="font-size:14px;color:var(--navy);">CDN & Static Assets</h3>
+        <p style="font-size:13px;color:var(--text3);">Receipt images and exports served via CloudFront/CDN. Pre-signed S3 URLs for secure, direct uploads from mobile app — bypasses backend for large files, reducing server bandwidth.</p>
+      </div>
+    </div>
+    <div class="scale-card">
+      <div class="scale-icon" style="background:var(--red-pale);">🏢</div>
+      <div>
+        <h3 style="font-size:14px;color:var(--navy);">Multi-Tenancy Strategy</h3>
+        <p style="font-size:13px;color:var(--text3);">Schema-per-tenant or row-level isolation. All data tables include <code>group_id</code>. PostgreSQL Row Level Security (RLS) enforces that queries only return data for the authenticated user's groups. No cross-tenant data leakage possible at DB level.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SECTION 13: TIMELINE ══════════════ -->
+<section id="timeline">
+  <div class="section-header">
+    <div class="section-num">13</div>
+    <div><div class="section-title">Delivery Timeline</div><div class="section-sub">Phased delivery milestones across 6 months</div></div>
+  </div>
+
+  <div class="timeline">
+    <div class="tl-phase">
+      <div class="tl-header" style="background:var(--blue);">Phase 1 — Weeks 1–4</div>
+      <div class="tl-body">
+        <p style="font-size:11px;color:var(--text3);margin-bottom:.5rem;">Foundation</p>
+        <div class="tl-item">Project setup & DB schema</div>
+        <div class="tl-item">User auth (register, OTP, JWT)</div>
+        <div class="tl-item">Group management APIs</div>
+        <div class="tl-item">Category CRUD</div>
+        <div class="tl-item">CI/CD pipeline setup</div>
+        <div class="tl-item">Basic mobile screens</div>
+      </div>
+    </div>
+    <div class="tl-phase">
+      <div class="tl-header" style="background:var(--teal);">Phase 2 — Weeks 5–10</div>
+      <div class="tl-body">
+        <p style="font-size:11px;color:var(--text3);margin-bottom:.5rem;">Core Features</p>
+        <div class="tl-item">Budget planning module</div>
+        <div class="tl-item">Expense tracking + receipts</div>
+        <div class="tl-item">Dashboard & summaries</div>
+        <div class="tl-item">Offline sync engine</div>
+        <div class="tl-item">Push notifications (FCM)</div>
+        <div class="tl-item">Investment tracking</div>
+      </div>
+    </div>
+    <div class="tl-phase">
+      <div class="tl-header" style="background:var(--amber);">Phase 3 — Weeks 11–16</div>
+      <div class="tl-body">
+        <p style="font-size:11px;color:var(--text3);margin-bottom:.5rem;">Advanced Features</p>
+        <div class="tl-item">Borrowing & repayment</div>
+        <div class="tl-item">Email / SMS / WhatsApp</div>
+        <div class="tl-item">Rules engine (alerts)</div>
+        <div class="tl-item">AI insights (trends)</div>
+        <div class="tl-item">Export (PDF / CSV)</div>
+        <div class="tl-item">Configurable dashboards</div>
+      </div>
+    </div>
+    <div class="tl-phase">
+      <div class="tl-header" style="background:var(--purple);">Phase 4 — Weeks 17–24</div>
+      <div class="tl-body">
+        <p style="font-size:11px;color:var(--text3);margin-bottom:.5rem;">Polish & Scale</p>
+        <div class="tl-item">AI forecasting & anomaly</div>
+        <div class="tl-item">Performance tuning</div>
+        <div class="tl-item">Security audit</div>
+        <div class="tl-item">GDPR compliance</div>
+        <div class="tl-item">Load testing</div>
+        <div class="tl-item">Production launch 🚀</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem;background:var(--navy);border-color:var(--navy3);">
+    <p style="font-size:13px;color:rgba(255,255,255,.7);text-align:center;">
+      📄 <strong style="color:var(--white);">Document prepared by:</strong> <span style="color:rgba(255,255,255,.5);">Engineering Team — Budget Planning & Payment Tracking System — System Design v1.0</span>
+    </p>
+  </div>
+
+</section>
+
+</div><!-- end .content -->
+</main>
+
+<script>
+  // Active nav highlighting on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navItems = document.querySelectorAll('.nav-item');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 120) current = s.id;
+    });
+    navItems.forEach(item => {
+      item.classList.toggle('active', item.getAttribute('href') === '#' + current);
+    });
+  });
+  // Smooth scroll
+  navItems.forEach(item => {
+    item.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(item.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+
+<style>
+  .section { margin-bottom: 2rem; }
+  .section-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--border-radius-md); font-weight: 500; }
+  .badge-done { background: var(--color-background-success); color: var(--color-text-success); }
+  .badge-stub { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .badge-todo { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .badge-infra { background: var(--color-background-info); color: var(--color-text-info); }
+  .module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .module-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 0.85rem 1rem; }
+  .module-card .mod-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .module-card .mod-detail { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+  .progress-bar { height: 6px; border-radius: 99px; background: var(--color-border-tertiary); margin: 6px 0; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; }
+  .phase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .phase-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+  .phase-header { padding: 0.6rem 1rem; font-size: 13px; font-weight: 500; }
+  .phase-body { padding: 0.75rem 1rem; font-size: 12px; color: var(--color-text-secondary); line-height: 1.8; }
+  .phase-body li { list-style: none; padding: 0; display: flex; align-items: flex-start; gap: 5px; }
+  .phase-body li::before { content: '▸'; color: var(--color-text-tertiary); flex-shrink: 0; font-size: 10px; margin-top: 3px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; }
+  .stat-card .stat-val { font-size: 24px; font-weight: 500; color: var(--color-text-primary); }
+  .stat-card .stat-lbl { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .risk-row { display: flex; align-items: flex-start; gap: 10px; padding: 0.65rem 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; color: var(--color-text-secondary); }
+  .risk-row:last-child { border-bottom: none; }
+  .risk-row strong { color: var(--color-text-primary); font-weight: 500; min-width: 160px; flex-shrink: 0; }
+  .ask-btn { background: transparent; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 12px; font-size: 12px; color: var(--color-text-secondary); cursor: pointer; margin-top: 0.75rem; }
+  .ask-btn:hover { background: var(--color-background-secondary); }
+</style>
+
+<h2 class="sr-only">BudgetMe backend project analysis and task plan</h2>
+
+<div style="padding: 1rem 0">
+
+<div class="section">
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-val">~10%</div><div class="stat-lbl">Backend complete</div></div>
+    <div class="stat-card"><div class="stat-val">12</div><div class="stat-lbl">Modules scaffolded</div></div>
+    <div class="stat-card"><div class="stat-val">2</div><div class="stat-lbl">Modules functional</div></div>
+    <div class="stat-card"><div class="stat-val">80+</div><div class="stat-lbl">Endpoints planned</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Module status</div>
+  <div class="module-grid">
+    <div class="module-card">
+      <div class="mod-name">auth <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:30%;background:#BA7517"></div></div>
+      <div class="mod-detail">Controller + DTOs done. <code>AuthServiceImpl</code> throws <code>FeatureNotImplementedException</code> on all 8 methods. JWT util, OTP, password hashing — all missing.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">users <span class="badge badge-done">done</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:90%;background:#3B6D11"></div></div>
+      <div class="mod-detail">Controller, service, mapper, repository all implemented. <code>GET /me</code> &amp; <code>PUT /me</code> working. Unit tests passing.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">plans <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:15%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined (<code>Plan.java</code> with PlanType enum). Controller / service / repo are empty <code>package-info.java</code> stubs only.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">budgets <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:15%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity <code>BudgetAllocation.java</code> exists. All other layers are stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">transactions <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:15%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers are stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">categories <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:15%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers are stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">investments <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:10%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers are stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">loans <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:10%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers are stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">groups <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:10%;background:#BA7517"></div></div>
+      <div class="mod-detail">Group + GroupMember entities exist. All other layers stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">notifications <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:10%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">sync <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:10%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">audit <span class="badge badge-stub">stub</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:10%;background:#BA7517"></div></div>
+      <div class="mod-detail">Entity defined. All other layers stubs.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">infrastructure <span class="badge badge-infra">no-op</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:40%;background:#185FA5"></div></div>
+      <div class="mod-detail">Interfaces defined for Email, SMS, WhatsApp, Push, Payment, Storage, AI — all wired to <code>Noop</code> implementations. Ready for real providers.</div>
+    </div>
+    <div class="module-card">
+      <div class="mod-name">config / common <span class="badge badge-done">done</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:85%;background:#3B6D11"></div></div>
+      <div class="mod-detail">SecurityConfig, ApiPathConfig, BudgetMeProperties, exception handling, ApiResponse wrapper — all solid foundations.</div>
+    </div>
+  </div>
+  <button class="ask-btn" onclick="sendPrompt('Can you implement the auth module for BudgetMe?')">Implement auth module ↗</button>
+</div>
+
+<div class="section">
+  <div class="section-title">Completion plan — 4 phases</div>
+  <div class="phase-grid">
+    <div class="phase-card">
+      <div class="phase-header" style="background:var(--color-background-danger);color:var(--color-text-danger)">Phase 1 — Foundation (Week 1–2)</div>
+      <div class="phase-body"><ul>
+        <li>JWT utility class + filter</li>
+        <li>Auth: register, login, refresh</li>
+        <li>OTP send + verify (Redis)</li>
+        <li>Forgot/reset password</li>
+        <li>DB schema + Flyway migrations</li>
+        <li>Categories CRUD</li>
+      </ul></div>
+    </div>
+    <div class="phase-card">
+      <div class="phase-header" style="background:var(--color-background-warning);color:var(--color-text-warning)">Phase 2 — Core Finance (Week 3–4)</div>
+      <div class="phase-body"><ul>
+        <li>Plans CRUD</li>
+        <li>Budget allocations</li>
+        <li>Transactions CRUD</li>
+        <li>Budget vs actual reporting</li>
+        <li>Repositories + mappers for all</li>
+        <li>Integration tests</li>
+      </ul></div>
+    </div>
+    <div class="phase-card">
+      <div class="phase-header" style="background:var(--color-background-info);color:var(--color-text-info)">Phase 3 — Extended (Week 5–6)</div>
+      <div class="phase-body"><ul>
+        <li>Investments module</li>
+        <li>Loans / borrow-repay</li>
+        <li>Groups + member roles</li>
+        <li>Notifications dispatch</li>
+        <li>Wire Email/SMS/Push providers</li>
+        <li>Audit logging</li>
+      </ul></div>
+    </div>
+    <div class="phase-card">
+      <div class="phase-header" style="background:var(--color-background-success);color:var(--color-text-success)">Phase 4 — Advanced (Week 7–8)</div>
+      <div class="phase-body"><ul>
+        <li>Offline sync engine</li>
+        <li>Conflict resolution</li>
+        <li>AI/analytics service</li>
+        <li>Rules engine</li>
+        <li>Full test coverage</li>
+        <li>CI/CD + Docker setup</li>
+      </ul></div>
+    </div>
+  </div>
+  <button class="ask-btn" onclick="sendPrompt('Help me write the Phase 1 Flyway DB migrations for BudgetMe')">Generate Phase 1 migrations ↗</button>
+</div>
+
+<div class="section">
+  <div class="section-title">Key risks &amp; gaps</div>
+  <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:0.25rem 1rem;">
+    <div class="risk-row"><strong>No JWT implementation</strong> All auth endpoints throw <code>FeatureNotImplementedException</code> — nothing is actually secured yet despite Spring Security being wired.</div>
+    <div class="risk-row"><strong>No DB migrations</strong> <code>ddl-auto: none</code> means the schema won't be created automatically. Flyway or Liquibase scripts are needed before the app can connect.</div>
+    <div class="risk-row"><strong>Missing expenses module</strong> The design doc references an "Expense Service" and it appears in the architecture layers, but there is no <code>expenses</code> package in the codebase at all.</div>
+    <div class="risk-row"><strong>No Noop for JWT/Redis</strong> In local/test profile, Redis is expected but no fallback exists — boot will fail without a running Redis instance.</div>
+    <div class="risk-row"><strong>No Flyway / Liquibase dependency</strong> Not in pom.xml. Must add before writing migrations.</div>
+    <div class="risk-row"><strong>Single unit test</strong> Only <code>UserProfileServiceImplTest</code> exists. All other modules have zero test coverage.</div>
+  </div>
+  <button class="ask-btn" onclick="sendPrompt('How do I set up Flyway for BudgetMe with Spring Boot?')">Fix DB migrations ↗</button>
+</div>
+
+</div>
