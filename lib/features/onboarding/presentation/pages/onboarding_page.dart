@@ -1,0 +1,305 @@
+import 'dart:async';
+
+import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/widgets/brand/bm_logo.dart';
+import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+class OnboardingPage extends ConsumerStatefulWidget {
+  const OnboardingPage({super.key});
+
+  @override
+  ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
+}
+
+class _OnboardingPageState extends ConsumerState<OnboardingPage> {
+  final PageController _pageController = PageController();
+  int _activeIndex = 0;
+
+  bool get _isLastSlide => _activeIndex == _slides.length - 1;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _finish(String route) async {
+    await ref.read(onboardingStorageProvider).markSeen();
+
+    if (!mounted) {
+      return;
+    }
+
+    context.go(route);
+  }
+
+  void _handlePrimaryAction() {
+    if (_isLastSlide) {
+      unawaited(_finish('/register'));
+      return;
+    }
+
+    _pageController.nextPage(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BmScreen(
+      gradient: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const BmLogo(),
+              const Spacer(),
+              TextButton(
+                onPressed: () => _finish('/register'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textSecondary,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                child: const Text('Skip'),
+              ),
+            ],
+          ),
+          Expanded(
+            child: PageView.builder(
+              controller: _pageController,
+              onPageChanged: (int index) {
+                setState(() {
+                  _activeIndex = index;
+                });
+              },
+              itemCount: _slides.length,
+              itemBuilder: (BuildContext context, int index) {
+                return _OnboardingSlideView(slide: _slides[index]);
+              },
+            ),
+          ),
+          _SlideIndicator(activeIndex: _activeIndex, count: _slides.length),
+          const SizedBox(height: 24),
+          BmButton(
+            label: _isLastSlide ? 'Get Started' : 'Next',
+            icon: _isLastSlide
+                ? Icons.arrow_forward_rounded
+                : Icons.chevron_right_rounded,
+            onPressed: _handlePrimaryAction,
+          ),
+          const SizedBox(height: 8),
+          BmButton(
+            label: 'I already have an account',
+            variant: BmButtonVariant.ghost,
+            onPressed: () => _finish('/otp'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OnboardingSlideView extends StatelessWidget {
+  const _OnboardingSlideView({required this.slide});
+
+  final _OnboardingSlide slide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Spacer(),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: slide.color.withValues(alpha: 0.18),
+            border: Border.all(color: slide.color.withValues(alpha: 0.38)),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: SizedBox(
+            width: 64,
+            height: 64,
+            child: Icon(
+              slide.icon,
+              color: slide.color,
+              size: 34,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(slide.title, style: AppTextStyles.title),
+        const SizedBox(height: 10),
+        Text(slide.body, style: AppTextStyles.body),
+        const SizedBox(height: 22),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: slide.pills
+              .map(
+                (_OnboardingPill pill) => BmPill(
+                  label: pill.label,
+                  color: pill.color,
+                  icon: pill.icon,
+                ),
+              )
+              .toList(growable: false),
+        ),
+        const Spacer(),
+      ],
+    );
+  }
+}
+
+class _SlideIndicator extends StatelessWidget {
+  const _SlideIndicator({
+    required this.activeIndex,
+    required this.count,
+  });
+
+  final int activeIndex;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List<Widget>.generate(count, (int index) {
+        final bool isActive = index == activeIndex;
+
+        return Padding(
+          padding: EdgeInsets.only(right: index == count - 1 ? 0 : 6),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: isActive ? 24 : 7,
+            height: 5,
+            decoration: BoxDecoration(
+              color: isActive
+                  ? AppColors.brand
+                  : AppColors.textPrimary.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _OnboardingSlide {
+  const _OnboardingSlide({
+    required this.title,
+    required this.body,
+    required this.icon,
+    required this.color,
+    required this.pills,
+  });
+
+  final String title;
+  final String body;
+  final IconData icon;
+  final Color color;
+  final List<_OnboardingPill> pills;
+}
+
+class _OnboardingPill {
+  const _OnboardingPill({
+    required this.label,
+    required this.color,
+    required this.icon,
+  });
+
+  final String label;
+  final Color color;
+  final IconData icon;
+}
+
+const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
+  _OnboardingSlide(
+    title: 'Plan smarter,\nspend better',
+    body:
+        'Track budgets, investments, and group expenses all in one place. Works offline too.',
+    icon: Icons.pie_chart_rounded,
+    color: AppColors.lavender,
+    pills: <_OnboardingPill>[
+      _OnboardingPill(
+        label: 'Group plans',
+        color: AppColors.lavender,
+        icon: Icons.groups_rounded,
+      ),
+      _OnboardingPill(
+        label: 'Works offline',
+        color: AppColors.success,
+        icon: Icons.wifi_off_rounded,
+      ),
+      _OnboardingPill(
+        label: 'AI insights',
+        color: AppColors.amber,
+        icon: Icons.auto_awesome_rounded,
+      ),
+      _OnboardingPill(
+        label: 'Smart alerts',
+        color: AppColors.danger,
+        icon: Icons.notifications_rounded,
+      ),
+    ],
+  ),
+  _OnboardingSlide(
+    title: 'Every rupee\nhas a place',
+    body:
+        'Create budgets, map categories, and record spending with the same structure your family or business uses.',
+    icon: Icons.account_balance_wallet_rounded,
+    color: AppColors.amber,
+    pills: <_OnboardingPill>[
+      _OnboardingPill(
+        label: 'Budget alerts',
+        color: AppColors.amber,
+        icon: Icons.savings_rounded,
+      ),
+      _OnboardingPill(
+        label: 'Category rules',
+        color: AppColors.lavender,
+        icon: Icons.category_rounded,
+      ),
+      _OnboardingPill(
+        label: 'Reports',
+        color: AppColors.success,
+        icon: Icons.bar_chart_rounded,
+      ),
+    ],
+  ),
+  _OnboardingSlide(
+    title: 'Works offline,\nsyncs safely',
+    body:
+        'Capture expenses anywhere, queue changes per device, and sync back with conflict-aware versioning.',
+    icon: Icons.cloud_sync_rounded,
+    color: AppColors.success,
+    pills: <_OnboardingPill>[
+      _OnboardingPill(
+        label: 'Offline queue',
+        color: AppColors.success,
+        icon: Icons.offline_bolt_rounded,
+      ),
+      _OnboardingPill(
+        label: 'Secure sync',
+        color: AppColors.lavender,
+        icon: Icons.lock_rounded,
+      ),
+      _OnboardingPill(
+        label: 'Family groups',
+        color: AppColors.amber,
+        icon: Icons.diversity_3_rounded,
+      ),
+    ],
+  ),
+];

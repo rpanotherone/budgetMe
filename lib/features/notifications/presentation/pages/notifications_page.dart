@@ -1,0 +1,236 @@
+import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:flutter/material.dart';
+
+class NotificationsPage extends StatelessWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BmScreen(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          const _NotificationsHeader(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                          child: Text('UNREAD', style: AppTextStyles.caption)),
+                      BmPill(label: '3 new', color: AppColors.lavender),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  _NotificationCard(
+                    icon: Icons.warning_amber_rounded,
+                    color: AppColors.danger,
+                    tag: 'Alert',
+                    title: 'Budget Alert - Dining',
+                    body:
+                        'You have spent Rs 9,200 (92%) of your Rs 10,000 Dining budget this month.',
+                    meta: '2 hours ago | Push + WhatsApp',
+                    actions: true,
+                  ),
+                  SizedBox(height: 10),
+                  _NotificationCard(
+                    icon: Icons.auto_awesome_rounded,
+                    color: AppColors.amber,
+                    tag: 'Insight',
+                    title: 'AI Insight',
+                    body:
+                        'You spend 38% more on weekends. Setting a Rs 1,500 daily weekend cap could save Rs 2,400/month.',
+                    meta: '5 hours ago | Push',
+                  ),
+                  SizedBox(height: 10),
+                  _NotificationCard(
+                    icon: Icons.event_available_rounded,
+                    color: AppColors.lavender,
+                    tag: 'Reminder',
+                    title: 'EMI Due in 3 Days',
+                    body: 'Your loan repayment reminder is coming up soon.',
+                    meta: 'Yesterday | Email',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationsHeader extends StatelessWidget {
+  const _NotificationsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+          16, MediaQuery.paddingOf(context).top + 10, 16, 12),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        children: <Widget>[
+          Row(
+            children: const <Widget>[
+              Expanded(
+                  child:
+                      Text('Notifications', style: AppTextStyles.sectionTitle)),
+              Icon(Icons.settings_rounded, color: AppColors.textSecondary),
+              SizedBox(width: 12),
+              Text('Mark all read',
+                  style: TextStyle(
+                      color: AppColors.lavender,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Row(
+              children: const <Widget>[
+                _Tab(label: 'All', selected: true),
+                _Tab(label: 'Alerts'),
+                _Tab(label: 'Insights'),
+                _Tab(label: 'System'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({required this.label, this.selected = false});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.brand : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: selected ? Colors.white : AppColors.textTertiary,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationCard extends StatelessWidget {
+  const _NotificationCard({
+    required this.icon,
+    required this.color,
+    required this.tag,
+    required this.title,
+    required this.body,
+    required this.meta,
+    this.actions = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String tag;
+  final String title;
+  final String body;
+  final String meta;
+  final bool actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return BmCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: SizedBox(
+                      width: 38, height: 38, child: Icon(icon, color: color)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                              child: Text(title,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900))),
+                          BmPill(label: tag, color: color),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(body, style: AppTextStyles.caption),
+                      const SizedBox(height: 6),
+                      Text(meta, style: AppTextStyles.caption),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actions)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: const <Widget>[
+                  Expanded(
+                      child: BmButton(
+                          label: 'View budget',
+                          variant: BmButtonVariant.danger)),
+                  SizedBox(width: 8),
+                  Expanded(
+                      child: BmButton(
+                          label: 'Dismiss',
+                          variant: BmButtonVariant.secondary)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,46 @@
+# BudgetMe Frontend Setup
+
+## Prerequisites
+
+Install Flutter and make sure these commands work:
+
+```text
+flutter --version
+dart --version
+```
+
+## Install Dependencies
+
+```text
+flutter pub get
+```
+
+## Local Run
+
+Android emulator:
+
+```text
+flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://10.0.2.2:8080
+```
+
+iOS simulator:
+
+```text
+flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+Physical device:
+
+```text
+flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://YOUR_MACHINE_IP:8080
+```
+
+## Configuration Keys
+
+```text
+APP_ENV=local | dev | staging | prod
+API_BASE_URL=http://10.0.2.2:8080
+API_CONNECT_TIMEOUT_MS=15000
+API_RECEIVE_TIMEOUT_MS=15000
+ENABLE_NETWORK_LOGS=true
+```

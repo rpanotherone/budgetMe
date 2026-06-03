@@ -1,0 +1,85 @@
+import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:flutter/material.dart';
+
+enum BmButtonVariant {
+  primary,
+  secondary,
+  danger,
+  ghost,
+}
+
+class BmButton extends StatelessWidget {
+  const BmButton({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.variant = BmButtonVariant.primary,
+    this.fullWidth = true,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final BmButtonVariant variant;
+  final bool fullWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isPrimary = variant == BmButtonVariant.primary;
+    final bool isDanger = variant == BmButtonVariant.danger;
+    final bool isGhost = variant == BmButtonVariant.ghost;
+
+    final Color background = switch (variant) {
+      BmButtonVariant.primary => AppColors.brand,
+      BmButtonVariant.secondary => Colors.transparent,
+      BmButtonVariant.danger => AppColors.danger.withValues(alpha: 0.12),
+      BmButtonVariant.ghost => Colors.transparent,
+    };
+    final Color foreground = isPrimary
+        ? Colors.white
+        : isDanger
+            ? const Color(0xFFFCA5A5)
+            : AppColors.textSecondary;
+
+    final Widget content = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Text(label),
+        if (icon != null) ...<Widget>[
+          const SizedBox(width: 8),
+          Icon(icon, size: 18),
+        ],
+      ],
+    );
+
+    return SizedBox(
+      width: fullWidth ? double.infinity : null,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: isPrimary || isGhost
+                ? BorderSide.none
+                : BorderSide(
+                    color: isDanger
+                        ? AppColors.danger.withValues(alpha: 0.25)
+                        : AppColors.border,
+                  ),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        child: content,
+      ),
+    );
+  }
+}
