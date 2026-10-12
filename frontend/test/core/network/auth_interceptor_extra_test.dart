@@ -63,7 +63,7 @@ class _Env {
         persistedAtRetry = storage.values[TokenKeys.refreshToken];
         return jsonBody(<String, dynamic>{'data': <String, dynamic>{}}, 200);
       }
-      return jsonBody(<String, dynamic>{'message': 'expired'}, 401);
+      return jsonBody(_backend401, 401);
     });
     dio = Dio(BaseOptions(baseUrl: 'http://x'))..httpClientAdapter = adapter;
     final rd = Dio(BaseOptions(baseUrl: 'http://x'))
@@ -88,6 +88,13 @@ class _Env {
   String validRefresh = 'r1';
   String nextRefresh = 'r2';
 }
+
+// What the backend really returns for a missing/expired/invalid access token (ApiResponse shape).
+const Map<String, dynamic> _backend401 = <String, dynamic>{
+  'success': false,
+  'message': 'Authentication required',
+  'data': null,
+};
 
 void main() {
   test('concurrent 401s: exactly one refresh, each request retried once',

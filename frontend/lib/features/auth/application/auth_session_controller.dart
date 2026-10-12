@@ -40,9 +40,10 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
       // A first-attempt 401 means the interceptor's refresh either already
       // expired the session (tokens cleared) or failed transiently (network,
       // 5xx) - then keep the tokens. A 401 after a successful refresh and
-      // retry, or a 403, is a definitive rejection.
+      // retry (or a 403 after one) is a definitive rejection. A plain 403 means "authenticated but forbidden" and
+      // never wipes the session: the backend answers 401 for missing/expired tokens.
       final retried = e.requestOptions.extra['auth_retried'] == true;
-      if ((status == 401 && retried) || status == 403) {
+      if ((status == 401 || status == 403) && retried) {
         await _tokens.clear();
       }
       // On a network error tokens are kept so the next launch can restore.
