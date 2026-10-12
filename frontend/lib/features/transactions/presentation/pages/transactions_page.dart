@@ -20,6 +20,8 @@ class TransactionsPage extends StatelessWidget {
         shape: const CircleBorder(),
         child: const Icon(Icons.add_rounded),
       ),
+      // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
+      bottomNavigationBar: const BmBottomNav(activeIndex: 2),
       body: Column(
         children: <Widget>[
           const _TransactionsHeader(),
@@ -73,7 +75,6 @@ class TransactionsPage extends StatelessWidget {
               ),
             ),
           ),
-          const BmBottomNav(activeIndex: 2),
         ],
       ),
     );
