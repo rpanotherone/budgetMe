@@ -35,7 +35,7 @@ Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.
     docker compose up -d
 
 ## Tests
-    cd backend && mvn -q test -DforkCount=0
+    cd backend && mvn -q test
 DB-backed tests (`ScratchDb`) connect to the maintenance DB `jdbc:postgresql://localhost:5432/postgres` as
 `postgres`/`root` (the compose Postgres works as-is), create throw-away `budgetme_tester_*` databases and drop them;
 they never touch `budgetMe_0.0.1`. Override with `BUDGETME_TEST_PG_URL` (server URL incl. `/postgres`),

@@ -30,4 +30,4 @@ DB_URL=jdbc:postgresql://localhost:5432/budgetme_flyway_test DB_USERNAME=postgre
   mvn spring-boot:run          # look for "Successfully applied 1 migration" and a clean startup
 dropdb budgetme_flyway_test
 ```
-Tests: `mvn -q test -DforkCount=0`.
+Tests: `mvn -q test`.

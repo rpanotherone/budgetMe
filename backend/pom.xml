@@ -21,6 +21,8 @@
 
 	<properties>
 		<java.version>21</java.version>
+		<!-- surefire 3.5.5 (Boot 3.5.14 default) fork never reports results on Windows (0 tests, "forked VM terminated without saying goodbye"); 3.5.4 works -->
+		<maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
 	</properties>
 
 	<dependencies>
