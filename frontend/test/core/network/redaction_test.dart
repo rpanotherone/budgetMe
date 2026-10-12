@@ -62,7 +62,11 @@ void _piiTests() {
         'phone': 'LEAK_PHONE',
         'Destination': 'LEAK_DEST',
         'profile': <dynamic>[
-          <String, dynamic>{'name': 'LEAK_N2', 'PhoneNumber': 'LEAK_P2', 'currency': 'INR'},
+          <String, dynamic>{
+            'name': 'LEAK_N2',
+            'PhoneNumber': 'LEAK_P2',
+            'currency': 'INR'
+          },
         ],
       },
     }).toString();

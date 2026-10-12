@@ -25,7 +25,8 @@ void main() {
     '/transactions': const TransactionsPage(),
   }.entries) {
     for (final width in <double>[360, 430, 600]) {
-      testWidgets('${entry.key} @${width.toInt()}px: FAB does not cover Profile',
+      testWidgets(
+          '${entry.key} @${width.toInt()}px: FAB does not cover Profile',
           (tester) async {
         tester.view.physicalSize = Size(width, 932);
         tester.view.devicePixelRatio = 1;
