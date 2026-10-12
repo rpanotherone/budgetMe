@@ -151,6 +151,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 ),
               ),
             if (_expiresInSeconds != null) ...<Widget>[
+              if (_devOtp == null) ...<Widget>[
+                const Text(
+                  'If the account exists, a code was sent. Enter it above.',
+                  style: AppTextStyles.caption,
+                ),
+              ],
               const SizedBox(height: 12),
               Text(
                 'OTP expires in ${(_expiresInSeconds! / 60).round()} minutes',

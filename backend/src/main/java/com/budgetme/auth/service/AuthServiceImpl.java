@@ -21,6 +21,8 @@ import com.budgetme.common.exception.UnauthorizedException;
 import com.budgetme.config.properties.BudgetMeProperties;
 import com.budgetme.users.entity.User;
 import com.budgetme.users.repository.UserRepository;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,6 +39,7 @@ public class AuthServiceImpl implements AuthService {
     private static final Duration OTP_TTL = Duration.ofMinutes(10);
     private static final Duration RESET_TOKEN_TTL = Duration.ofHours(1);
     private static final String OTP_PREFIX = "otp:";
+    private static final String OTP_ATTEMPTS_PREFIX = "otp-attempts:";
     private static final String RESET_PREFIX = "reset:";
     private static final String OTP_VERIFICATION_PREFIX = "otp-verified:";
 
@@ -87,10 +90,9 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     public AuthTokenResponse login(LoginRequest request) {
         User user = findByUsername(request.username());
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("User account is not active");
-        }
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        // Same generic error for inactive accounts and wrong passwords (no status disclosure).
+        if (user.getStatus() != UserStatus.ACTIVE
+                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new UnauthorizedException("Invalid username or password");
         }
 
@@ -102,19 +104,33 @@ public class AuthServiceImpl implements AuthService {
         String destination = normalizeDestination(request.destination());
         String otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
         verificationCodeStore.put(OTP_PREFIX + destination, otp, OTP_TTL);
+        verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
 
-        return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), otp);
+        return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), exposeDevCodes() ? otp : null);
     }
 
     @Override
     public OtpVerifyResponse verifyOtp(OtpVerifyRequest request) {
         String destination = normalizeDestination(request.destination());
-        String expectedOtp = verificationCodeStore.consume(OTP_PREFIX + destination)
+        String expectedOtp = verificationCodeStore.peek(OTP_PREFIX + destination)
                 .orElseThrow(() -> new BadRequestException("OTP is invalid or expired"));
 
-        if (!expectedOtp.equals(request.otp().trim())) {
+        if (!MessageDigest.isEqual(
+                expectedOtp.getBytes(StandardCharsets.UTF_8),
+                request.otp().trim().getBytes(StandardCharsets.UTF_8))) {
+            int attempts = verificationCodeStore.peek(OTP_ATTEMPTS_PREFIX + destination)
+                    .map(Integer::parseInt)
+                    .orElse(0) + 1;
+            if (attempts >= properties.getSecurity().getOtpMaxAttempts()) {
+                verificationCodeStore.remove(OTP_PREFIX + destination);
+                verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
+            } else {
+                verificationCodeStore.put(OTP_ATTEMPTS_PREFIX + destination, String.valueOf(attempts), OTP_TTL);
+            }
             throw new BadRequestException("OTP is invalid or expired");
         }
+        verificationCodeStore.remove(OTP_PREFIX + destination);
+        verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
 
         String verificationToken = UUID.randomUUID().toString();
         verificationCodeStore.put(OTP_VERIFICATION_PREFIX + verificationToken, destination, Duration.ofMinutes(15));
@@ -127,10 +143,16 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public PasswordResetResponse forgotPassword(ForgotPasswordRequest request) {
         String destination = normalizeDestination(request.destination());
-        User user = findByUsername(destination);
-        String resetToken = UUID.randomUUID().toString();
-        verificationCodeStore.put(RESET_PREFIX + resetToken, user.getEmail(), RESET_TOKEN_TTL);
-        return new PasswordResetResponse(true, resetToken);
+        // Always return the same generic response so account existence is not revealed.
+        String resetToken = findOptionalByUsername(destination)
+                .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                .map(user -> {
+                    String token = UUID.randomUUID().toString();
+                    verificationCodeStore.put(RESET_PREFIX + token, user.getEmail(), RESET_TOKEN_TTL);
+                    return token;
+                })
+                .orElse(null);
+        return new PasswordResetResponse(true, exposeDevCodes() ? resetToken : null);
     }
 
     @Override
@@ -169,6 +191,10 @@ public class AuthServiceImpl implements AuthService {
                 refreshTokenStore.create(user.getId(), user.getEmail(), refreshTokenExpiresAt),
                 "Bearer",
                 accessTokenExpiresAt);
+    }
+
+    private boolean exposeDevCodes() {
+        return properties.getSecurity().isExposeDevCodes();
     }
 
     private User findByUsername(String username) {

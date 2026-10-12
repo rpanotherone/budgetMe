@@ -26,6 +26,21 @@ public class InMemoryVerificationCodeStore implements VerificationCodeStore {
         return Optional.of(entry.value());
     }
 
+    @Override
+    public Optional<String> peek(String key) {
+        Entry entry = entries.get(key);
+        if (entry == null || entry.expiresAt().isBefore(Instant.now())) {
+            entries.remove(key);
+            return Optional.empty();
+        }
+        return Optional.of(entry.value());
+    }
+
+    @Override
+    public void remove(String key) {
+        entries.remove(key);
+    }
+
     private record Entry(String value, Instant expiresAt) {
     }
 }

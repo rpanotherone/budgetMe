@@ -57,6 +57,24 @@ public class BudgetMeProperties {
         private Jwt jwt = new Jwt();
         private Cors cors = new Cors();
         private RateLimiter rateLimiter = new RateLimiter();
+        private boolean exposeDevCodes = false;
+        private int otpMaxAttempts = 5;
+
+        public boolean isExposeDevCodes() {
+            return exposeDevCodes;
+        }
+
+        public void setExposeDevCodes(boolean exposeDevCodes) {
+            this.exposeDevCodes = exposeDevCodes;
+        }
+
+        public int getOtpMaxAttempts() {
+            return otpMaxAttempts;
+        }
+
+        public void setOtpMaxAttempts(int otpMaxAttempts) {
+            this.otpMaxAttempts = otpMaxAttempts;
+        }
 
         public Jwt getJwt() {
             return jwt;
