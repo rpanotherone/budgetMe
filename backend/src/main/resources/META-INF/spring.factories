@@ -1,1 +1,1 @@
-org.springframework.boot.env.EnvironmentPostProcessor=com.budgetme.config.SecretsValidator
+org.springframework.boot.env.EnvironmentPostProcessor=com.budgetme.config.SecretsValidator,com.budgetme.config.StoreHealthEnvironmentPostProcessor

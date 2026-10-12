@@ -441,4 +441,106 @@ class StoresContextTest {
             assertThat(pre.statusCode()).isEqualTo(200);
         }
     }
+
+    // ---- error responses of the whole chain keep their real status (no blanket 401) -----------------------------
+
+    private static HttpResponse<String> send(ConfigurableApplicationContext ctx, String method, String path,
+            String contentType, String body, String token) throws Exception {
+        var b = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + path))
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body));
+        if (contentType != null) {
+            b.header("Content-Type", contentType);
+        }
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertJsonError(HttpResponse<String> r, int status) throws Exception {
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(status);
+        var n = JSON.readTree(r.body());
+        assertThat(n.path("success").asBoolean(true)).isFalse();
+        assertThat(n.path("message").asText()).isNotBlank();
+        assertThat(r.body()).doesNotContain("Exception").doesNotContain("at com.").doesNotContain("kaboom");
+    }
+
+    @Test
+    void realStatusesAreKeptForNonSecurityErrors() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.test.routes=true")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "err@example.com", "password", "Password123!",
+                    "fullName", "Err"));
+            String token = data(reg).path("accessToken").asText();
+            String json = "application/json";
+
+            assertJsonError(send(ctx, "GET", "/api/v1/nope", null, null, token), 404);
+            assertJsonError(send(ctx, "PUT", "/api/v1/auth/login", json, "{}", token), 405);
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", json, "{bad", token), 400);
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", "text/plain", "x", token), 415);
+            // same without a token on a public route (no blanket 401 either)
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", json, "{bad", null), 400);
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", "text/plain", "x", null), 415);
+            // unhandled exception -> generic 500, no details
+            assertJsonError(send(ctx, "GET", "/api/v1/test-only/boom", null, null, token), 500);
+            // authenticated but forbidden -> AccessDeniedHandler 403 JSON
+            var forbidden = send(ctx, "GET", "/api/v1/test-only/forbidden", null, null, token);
+            assertJsonError(forbidden, 403);
+            assertThat(JSON.readTree(forbidden.body()).path("message").asText()).isEqualTo("Access denied");
+            // unauthenticated on a protected route is still 401, with CORS headers
+            assertUnauthorizedJson(getWith(ctx, "/api/v1/nope"));
+            var cors = getWith(ctx, "/api/v1/users/me", "Origin", "http://localhost:5555");
+            assertThat(cors.statusCode()).isEqualTo(401);
+            assertThat(cors.headers().firstValue("Access-Control-Allow-Origin")).contains("http://localhost:5555");
+            // an unauthenticated request for the forbidden route is a 401, not a 403
+            assertUnauthorizedJson(getWith(ctx, "/api/v1/test-only/forbidden"));
+        }
+    }
+
+    @Test
+    void refreshForDeletedUserIs401AndPasswordResetRevokesSessions() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "reset@example.com", "password", "Password123!",
+                    "fullName", "Reset"));
+            String oldRefresh = data(reg).path("refreshToken").asText();
+            var forgot = post(ctx, "/auth/password/forgot", Map.of("destination", "reset@example.com"));
+            String resetToken = data(forgot).path("devResetToken").asText();
+            assertThat(post(ctx, "/auth/password/reset", Map.of("resetToken", resetToken,
+                    "newPassword", "NewPassword456!")).statusCode()).isEqualTo(200);
+
+            var stale = post(ctx, "/auth/refresh-token", Map.of("refreshToken", oldRefresh));
+            assertThat(stale.statusCode()).isEqualTo(401);
+            var login = post(ctx, "/auth/login", Map.of("username", "reset@example.com",
+                    "password", "NewPassword456!"));
+            assertThat(login.statusCode()).isEqualTo(200);
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken",
+                    data(login).path("refreshToken").asText())).statusCode()).isEqualTo(200);
+
+            // deleted user: the session is simply invalid (401), not 404
+            var reg2 = post(ctx, "/auth/register", Map.of("email", "gone@example.com", "password", "Password123!",
+                    "fullName", "Gone"));
+            String goneRefresh = data(reg2).path("refreshToken").asText();
+            try (Connection c = db.connect(); var ps = c.prepareStatement("delete from users where email=?")) {
+                ps.setString(1, "gone@example.com");
+                ps.executeUpdate();
+            }
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", goneRefresh)).statusCode())
+                    .isEqualTo(401);
+        }
+    }
+
+    // ---- Redis health indicator follows the store type ------------------------------------------------------------
+
+    @Test
+    void healthIgnoresRedisInMemoryModeButGoesDownWithRedisStoresWhenRedisIsDown() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            assertThat(get(ctx, "/actuator/health").statusCode()).isEqualTo(200);
+        }
+        try (var ctx = boot("--budgetme.stores.type=redis")) {
+            assertThat(get(ctx, "/actuator/health").statusCode()).isEqualTo(503);
+            // probes stay UP: liveness/readiness do not depend on Redis
+            assertThat(get(ctx, "/actuator/health/liveness").statusCode()).isEqualTo(200);
+            assertThat(get(ctx, "/actuator/health/readiness").statusCode()).isEqualTo(200);
+        }
+    }
 }
