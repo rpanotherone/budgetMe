@@ -58,12 +58,13 @@ class AppConfig {
   }
 
   /// Network logs default to on only in the local environment, and are never
-  /// enabled in production, even if explicitly requested.
+  /// enabled in production or in release builds (kReleaseMode), even if explicitly requested.
   static bool resolveNetworkLogs({
     required String override,
     required AppEnvironment environment,
+    bool isRelease = kReleaseMode,
   }) {
-    if (environment == AppEnvironment.prod) {
+    if (isRelease || environment == AppEnvironment.prod) {
       return false;
     }
     final value = override.trim().toLowerCase();

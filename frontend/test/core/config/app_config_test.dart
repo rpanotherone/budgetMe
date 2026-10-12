@@ -39,6 +39,17 @@ void main() {
       expect(logs('', AppEnvironment.staging), isFalse);
       expect(logs('', AppEnvironment.prod), isFalse);
     });
+    test('never enabled in release builds, even when forced', () {
+      for (final o in <String>['', 'true', 'false']) {
+        for (final e in AppEnvironment.values) {
+          expect(
+            AppConfig.resolveNetworkLogs(
+                override: o, environment: e, isRelease: true),
+            isFalse,
+          );
+        }
+      }
+    });
     test('explicit flag is honoured except in prod', () {
       expect(logs('true', AppEnvironment.dev), isTrue);
       expect(logs('false', AppEnvironment.local), isFalse);
