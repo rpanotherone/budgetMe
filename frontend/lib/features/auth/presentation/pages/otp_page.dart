@@ -1,3 +1,4 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -73,7 +74,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
+          SnackBar(content: Text(apiErrorMessage(error))),
         );
       }
     } finally {

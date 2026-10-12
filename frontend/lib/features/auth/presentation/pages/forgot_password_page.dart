@@ -1,3 +1,4 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -24,6 +25,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
 
   bool _loading = false;
   bool _resetRequested = false;
+  bool _passwordVisible = false;
   String? _devResetToken;
 
   @override
@@ -70,7 +72,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
+          SnackBar(content: Text(apiErrorMessage(error))),
         );
       }
     } finally {
@@ -163,7 +165,22 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 label: 'New password',
                 hint: '••••••••',
                 icon: Icons.lock_rounded,
-                obscureText: true,
+                obscureText: !_passwordVisible,
+                trailing: IconButton(
+                  tooltip: _passwordVisible ? 'Hide password' : 'Show password',
+                  onPressed: () {
+                    setState(() {
+                      _passwordVisible = !_passwordVisible;
+                    });
+                  },
+                  icon: Icon(
+                    _passwordVisible
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                    color: AppColors.textTertiary,
+                    size: 18,
+                  ),
+                ),
               ),
               const SizedBox(height: 18),
               BmButton(

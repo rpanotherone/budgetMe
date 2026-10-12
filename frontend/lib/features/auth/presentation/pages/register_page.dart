@@ -1,4 +1,6 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -23,6 +25,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _loginMode = false;
+  bool _passwordVisible = false;
+  String? _formError;
 
   @override
   void dispose() {
@@ -34,6 +38,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Future<void> _submit() async {
+    setState(() {
+      _formError = null;
+    });
+
+    if (!_loginMode) {
+      final passwordLength = _passwordController.text.length;
+      if (passwordLength < 8 || passwordLength > 100) {
+        setState(() {
+          _formError = 'Password must be between 8 and 100 characters.';
+        });
+        return;
+      }
+    }
+
     final controller = ref.read(authSessionControllerProvider.notifier);
     if (_loginMode) {
       await controller.login(
@@ -54,12 +72,87 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       return;
     }
     if (state.hasError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.error.toString())),
-      );
+      setState(() {
+        _formError = apiErrorMessage(state.error);
+      });
       return;
     }
     context.go('/home');
+  }
+
+  void _clearError() {
+    if (_formError == null) {
+      return;
+    }
+    setState(() {
+      _formError = null;
+    });
+  }
+
+  void _onPasswordChanged(String value) {
+    _clearError();
+    if (!_loginMode) {
+      setState(() {});
+    }
+  }
+
+  _PasswordStrength get _passwordStrength {
+    final password = _passwordController.text;
+    if (password.isEmpty) {
+      return const _PasswordStrength(
+        label: 'Required',
+        value: 0.05,
+        color: AppColors.textTertiary,
+      );
+    }
+
+    var score = 0;
+    if (password.length >= 8) {
+      score++;
+    }
+    if (password.length >= 12) {
+      score++;
+    }
+    if (RegExp(r'[A-Z]').hasMatch(password)) {
+      score++;
+    }
+    if (RegExp(r'[a-z]').hasMatch(password)) {
+      score++;
+    }
+    if (RegExp(r'\d').hasMatch(password)) {
+      score++;
+    }
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
+      score++;
+    }
+
+    if (password.length < 8) {
+      return const _PasswordStrength(
+        label: 'Too short',
+        value: 0.2,
+        color: AppColors.danger,
+      );
+    }
+    if (score <= 3) {
+      return const _PasswordStrength(
+        label: 'Weak',
+        value: 0.4,
+        color: AppColors.danger,
+      );
+    }
+    if (score <= 5) {
+      return const _PasswordStrength(
+        label: 'Good',
+        value: 0.7,
+        color: AppColors.amber,
+      );
+    }
+
+    return const _PasswordStrength(
+      label: 'Strong',
+      value: 1,
+      color: AppColors.success,
+    );
   }
 
   @override
@@ -92,6 +185,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 label: 'Full name',
                 hint: 'Rahul Sharma',
                 icon: Icons.person_rounded,
+                onChanged: (_) => _clearError(),
               ),
               const SizedBox(height: 14),
             ],
@@ -101,6 +195,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               hint: _loginMode ? 'rahul@email.com' : 'rahul@email.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
+              onChanged: (_) => _clearError(),
             ),
             if (!_loginMode) ...<Widget>[
               const SizedBox(height: 14),
@@ -110,6 +205,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 hint: '9876543210',
                 prefixText: '+91  ',
                 keyboardType: TextInputType.phone,
+                onChanged: (_) => _clearError(),
               ),
             ],
             const SizedBox(height: 14),
@@ -118,23 +214,37 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               label: 'Password',
               hint: '••••••••',
               icon: Icons.lock_rounded,
-              obscureText: true,
-              trailing: const Icon(
-                Icons.visibility_off_rounded,
-                color: AppColors.textTertiary,
-                size: 18,
+              obscureText: !_passwordVisible,
+              onChanged: _onPasswordChanged,
+              trailing: IconButton(
+                tooltip: _passwordVisible ? 'Hide password' : 'Show password',
+                onPressed: () {
+                  setState(() {
+                    _passwordVisible = !_passwordVisible;
+                  });
+                },
+                icon: Icon(
+                  _passwordVisible
+                      ? Icons.visibility_rounded
+                      : Icons.visibility_off_rounded,
+                  color: AppColors.textTertiary,
+                  size: 18,
+                ),
               ),
             ),
             if (!_loginMode) ...<Widget>[
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const <Widget>[
-                  Text('Password strength', style: AppTextStyles.caption),
+                children: <Widget>[
+                  const Text(
+                    'Password strength',
+                    style: AppTextStyles.caption,
+                  ),
                   Text(
-                    'Strong',
+                    _passwordStrength.label,
                     style: TextStyle(
-                      color: AppColors.success,
+                      color: _passwordStrength.color,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -145,12 +255,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(99),
                 child: LinearProgressIndicator(
-                  value: 0.85,
+                  value: _passwordStrength.value,
                   minHeight: 6,
-                  color: AppColors.success,
+                  color: _passwordStrength.color,
                   backgroundColor: AppColors.textPrimary.withValues(alpha: 0.1),
                 ),
               ),
+            ],
+            if (_formError != null) ...<Widget>[
+              const SizedBox(height: 16),
+              _AuthErrorBanner(message: _formError!),
             ],
             const SizedBox(height: 20),
             BmButton(
@@ -197,6 +311,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     : () {
                         setState(() {
                           _loginMode = !_loginMode;
+                          _formError = null;
                         });
                       },
                 child: Text(
@@ -224,4 +339,60 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       ),
     );
   }
+}
+
+class _AuthErrorBanner extends StatelessWidget {
+  const _AuthErrorBanner({
+    required this.message,
+  });
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.12),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Icon(
+              Icons.error_outline_rounded,
+              color: Color(0xFFFCA5A5),
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: Color(0xFFFCA5A5),
+                  fontSize: 13,
+                  height: 1.35,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PasswordStrength {
+  const _PasswordStrength({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final Color color;
 }
