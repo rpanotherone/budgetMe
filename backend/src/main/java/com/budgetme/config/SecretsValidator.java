@@ -39,6 +39,10 @@ public class SecretsValidator implements EnvironmentPostProcessor, Ordered {
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        String storeError = validateStoreType(environment);
+        if (storeError != null) {
+            throw new IllegalStateException(storeError);
+        }
         if (environment.acceptsProfiles(Profiles.of("local"))) {
             return;
         }
@@ -47,6 +51,15 @@ public class SecretsValidator implements EnvironmentPostProcessor, Ordered {
             throw new IllegalStateException("Invalid configuration for non-local profile. "
                     + String.join("; ", problems) + ". Set these environment variables (see backend/.env.example).");
         }
+    }
+
+    /** Error message when budgetme.stores.type is unsupported, else null (checked in every profile). */
+    static String validateStoreType(ConfigurableEnvironment env) {
+        String v = env.getProperty("budgetme.stores.type");
+        if (v == null || v.equals("redis") || v.equals("memory")) {
+            return null;
+        }
+        return "Invalid value '" + v + "' for budgetme.stores.type (env BUDGETME_STORES_TYPE). Allowed values: redis, memory.";
     }
 
     /** Returns human readable problems; empty when the configuration is valid. */

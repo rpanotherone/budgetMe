@@ -45,6 +45,10 @@ management:
         enabled: true
 
 budgetme:
+  stores:
+    # redis (default, all profiles) | memory (single-instance dev only; state lost on restart). No runtime fallback.
+    type: ${BUDGETME_STORES_TYPE:redis}
+
   api:
     base-path: ${API_BASE_PATH:/api/v1}
 

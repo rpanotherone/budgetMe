@@ -118,14 +118,13 @@ public class AuthServiceImpl implements AuthService {
         if (!MessageDigest.isEqual(
                 expectedOtp.getBytes(StandardCharsets.UTF_8),
                 request.otp().trim().getBytes(StandardCharsets.UTF_8))) {
-            int attempts = verificationCodeStore.peek(OTP_ATTEMPTS_PREFIX + destination)
-                    .map(Integer::parseInt)
-                    .orElse(0) + 1;
+            // Atomic INCR: concurrent wrong guesses each get a distinct count, so the limit cannot be exceeded.
+            // Counter TTL = OTP_TTL from the first failure (fixed window); it may outlive the OTP by the time elapsed
+            // before that first failure, but sendOtp/success/lockout always clear it, so a stale one is harmless.
+            long attempts = verificationCodeStore.increment(OTP_ATTEMPTS_PREFIX + destination, OTP_TTL);
             if (attempts >= properties.getSecurity().getOtpMaxAttempts()) {
                 verificationCodeStore.remove(OTP_PREFIX + destination);
                 verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
-            } else {
-                verificationCodeStore.put(OTP_ATTEMPTS_PREFIX + destination, String.valueOf(attempts), OTP_TTL);
             }
             throw new BadRequestException("OTP is invalid or expired");
         }
@@ -148,7 +147,15 @@ public class AuthServiceImpl implements AuthService {
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .map(user -> {
                     String token = UUID.randomUUID().toString();
-                    verificationCodeStore.put(RESET_PREFIX + token, user.getEmail(), RESET_TOKEN_TTL);
+                    try {
+                        verificationCodeStore.put(RESET_PREFIX + token, user.getEmail(), RESET_TOKEN_TTL);
+                    } catch (org.springframework.data.redis.RedisConnectionFailureException
+                             | org.springframework.dao.QueryTimeoutException e) {
+                        // Best effort: same response as unknown account (no enumeration oracle during an outage).
+                        org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error(
+                                "Session store unavailable while issuing reset token: {}", e.getClass().getSimpleName());
+                        return null;
+                    }
                     return token;
                 })
                 .orElse(null);

@@ -1,0 +1,106 @@
+package com.budgetme.auth.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** Redis key layout, TTLs per logical kind and Lua wiring, asserted against the recording fake. */
+class RedisWiringTest {
+
+    private final FakeStringRedisTemplate redis = new FakeStringRedisTemplate();
+    private final RedisVerificationCodeStore codes = new RedisVerificationCodeStore(redis);
+
+    @Test
+    void sha256KnownVector() {
+        assertThat(RedisKeys.sha256Hex("abc"))
+                .isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
+
+    @Test
+    void keyFormatPerKind() {
+        for (String kind : new String[] {"otp", "reset", "otp-verified", "otp-attempts"}) {
+            String k = RedisVerificationCodeStore.redisKey(kind + ":a@b.com");
+            assertThat(k).isEqualTo("budgetme:vc:" + kind + ":" + RedisKeys.sha256Hex("a@b.com"));
+            assertThat(k).doesNotContain("a@b.com").doesNotContain("@");
+        }
+    }
+
+    @Test
+    void sameRestDifferentKindGivesDifferentKeys() {
+        assertThat(RedisVerificationCodeStore.redisKey("otp:x"))
+                .isNotEqualTo(RedisVerificationCodeStore.redisKey("reset:x"));
+    }
+
+    @Test
+    void onlyFirstColonSplits() {
+        assertThat(RedisVerificationCodeStore.redisKey("otp:a:b"))
+                .isEqualTo("budgetme:vc:otp:" + RedisKeys.sha256Hex("a:b"));
+    }
+
+    @Test
+    void keyWithoutColonUsesFallbackType() {
+        assertThat(RedisVerificationCodeStore.redisKey("plain"))
+                .isEqualTo("budgetme:vc:k:" + RedisKeys.sha256Hex("plain"));
+    }
+
+    @Test
+    void ttlsPassedThrough() {
+        codes.put("otp:a", "1", Duration.ofMinutes(10));
+        codes.put("reset:t", "e", Duration.ofHours(1));
+        codes.put("otp-verified:v", "d", Duration.ofMinutes(15));
+        assertThat(redis.lastTtl.get(RedisVerificationCodeStore.redisKey("otp:a"))).isEqualTo(Duration.ofMinutes(10));
+        assertThat(redis.lastTtl.get(RedisVerificationCodeStore.redisKey("reset:t"))).isEqualTo(Duration.ofHours(1));
+        assertThat(redis.lastTtl.get(RedisVerificationCodeStore.redisKey("otp-verified:v")))
+                .isEqualTo(Duration.ofMinutes(15));
+    }
+
+    @Test
+    void noRawSecretsInStoredKeys() {
+        codes.put("reset:RAW-RESET-TOKEN", "victim@example.com", Duration.ofHours(1));
+        codes.put("otp:victim@example.com", "123456", Duration.ofMinutes(10));
+        codes.increment("otp-attempts:victim@example.com", Duration.ofMinutes(10));
+        String refresh = new RedisRefreshTokenStore(redis).create(UUID.randomUUID(), "victim@example.com",
+                Instant.now().plusSeconds(100));
+        assertThat(redis.data.keySet()).hasSize(4).allSatisfy(k -> {
+            assertThat(k).startsWith("budgetme:");
+            assertThat(k).doesNotContain("RAW-RESET-TOKEN").doesNotContain("victim").doesNotContain(refresh);
+        });
+    }
+
+    @Test
+    void incrementScriptWiring() {
+        codes.increment("otp-attempts:a", Duration.ofMinutes(10));
+        codes.increment("otp-attempts:a", Duration.ofMinutes(10));
+        String s = RedisVerificationCodeStore.INCREMENT_SCRIPT.getScriptAsString();
+        assertThat(s).contains("redis.call('INCR', KEYS[1])").contains("redis.call('PEXPIRE', KEYS[1], ARGV[1])")
+                .contains("if c == 1 then").contains("return c");
+        assertThat(s.split("PEXPIRE", -1)).hasSize(2); // exactly one PEXPIRE, guarded by creation check
+        assertThat(s.indexOf("if c == 1")).isLessThan(s.indexOf("PEXPIRE"));
+        assertThat(RedisVerificationCodeStore.INCREMENT_SCRIPT.getResultType()).isEqualTo(Long.class);
+        String k = RedisVerificationCodeStore.redisKey("otp-attempts:a");
+        assertThat(redis.scriptKeys).containsExactly(List.of(k), List.of(k));
+        assertThat(redis.scriptArgs).containsExactly(List.of("600000"), List.of("600000"));
+    }
+
+    @Test
+    void refreshKeyValueAndTtl() {
+        UUID id = UUID.randomUUID();
+        Instant exp = Instant.now().plus(Duration.ofDays(7));
+        String t = new RedisRefreshTokenStore(redis).create(id, "a@b.com", exp);
+        String k = "budgetme:refresh:" + RedisKeys.sha256Hex(t);
+        assertThat(redis.data.get(k).value()).isEqualTo(exp.getEpochSecond() + "|" + id + "|a@b.com");
+        assertThat(redis.lastTtl.get(k).toDays()).isBetween(6L, 7L);
+    }
+
+    @Test
+    void corruptRefreshValueIsRejectedNotThrown() {
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
+        redis.data.put(RedisRefreshTokenStore.redisKey("t"),
+                new FakeStringRedisTemplate.Cell("garbage", Long.MAX_VALUE));
+        assertThat(store.consume("t")).isEmpty();
+    }
+}

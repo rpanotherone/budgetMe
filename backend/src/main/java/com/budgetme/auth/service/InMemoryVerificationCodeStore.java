@@ -5,9 +5,11 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "budgetme.stores.type", havingValue = "memory")
 public class InMemoryVerificationCodeStore implements VerificationCodeStore {
 
     private final ConcurrentMap<String, Entry> entries = new ConcurrentHashMap<>();
@@ -39,6 +41,18 @@ public class InMemoryVerificationCodeStore implements VerificationCodeStore {
     @Override
     public void remove(String key) {
         entries.remove(key);
+    }
+
+    @Override
+    public long increment(String key, Duration ttl) {
+        Instant now = Instant.now();
+        Entry updated = entries.compute(key, (k, current) -> {
+            if (current == null || current.expiresAt().isBefore(now)) {
+                return new Entry("1", now.plus(ttl));
+            }
+            return new Entry(String.valueOf(Long.parseLong(current.value()) + 1), current.expiresAt());
+        });
+        return Long.parseLong(updated.value());
     }
 
     private record Entry(String value, Instant expiresAt) {

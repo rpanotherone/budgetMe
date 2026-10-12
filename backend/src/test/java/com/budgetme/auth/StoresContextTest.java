@@ -1,0 +1,302 @@
+package com.budgetme.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.budgetme.BudgetMeApplication;
+import com.budgetme.auth.service.InMemoryRefreshTokenStore;
+import com.budgetme.auth.service.InMemoryVerificationCodeStore;
+import com.budgetme.auth.service.RedisRefreshTokenStore;
+import com.budgetme.auth.service.RedisVerificationCodeStore;
+import com.budgetme.auth.service.RefreshTokenStore;
+import com.budgetme.auth.service.VerificationCodeStore;
+import com.budgetme.db.ScratchDb;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+
+/**
+ * Boots the REAL application against a scratch Postgres (never the owner's DB: spring.datasource.url is always
+ * passed explicitly) to verify store selection, fail-fast on bad config, the Redis-down 503 path and the
+ * register/login/refresh/logout + OTP lockout flows in memory mode. No Redis is required or contacted
+ * (the "down" tests point at a closed port).
+ */
+class StoresContextTest {
+
+    private static final int CLOSED_PORT = 6391;
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static ScratchDb db;
+
+    @BeforeAll
+    static void init() throws Exception {
+        assumeTrue(ScratchDb.available(), "No reachable Postgres - skipping");
+        db = ScratchDb.create();
+    }
+
+    @AfterAll
+    static void done() throws SQLException {
+        if (db != null) {
+            db.close();
+        }
+    }
+
+    private static ConfigurableApplicationContext boot(String... extra) {
+        String[] base = {
+            "--spring.datasource.url=" + db.url(),
+            "--spring.datasource.username=" + db.user(),
+            "--spring.datasource.password=" + db.password(),
+            "--server.port=0",
+            "--spring.main.banner-mode=off",
+            "--spring.jpa.show-sql=false",
+            "--spring.data.redis.port=" + CLOSED_PORT,
+            "--spring.data.redis.host=127.0.0.1",
+            "--spring.data.redis.timeout=500",
+        };
+        String[] all = new String[base.length + extra.length];
+        System.arraycopy(base, 0, all, 0, base.length);
+        System.arraycopy(extra, 0, all, base.length, extra.length);
+        return new SpringApplicationBuilder(BudgetMeApplication.class).web(WebApplicationType.SERVLET).run(all);
+    }
+
+    private static String port(ConfigurableApplicationContext ctx) {
+        return ctx.getEnvironment().getProperty("local.server.port");
+    }
+
+    private static HttpResponse<String> post(ConfigurableApplicationContext ctx, String path, Map<String, Object> body)
+            throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + "/api/v1" + path))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))).build();
+        return HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static JsonNode data(HttpResponse<String> r) throws Exception {
+        return JSON.readTree(r.body()).path("data");
+    }
+
+    private static long userCount(String email) throws SQLException {
+        try (Connection c = db.connect();
+                var ps = c.prepareStatement("select count(*) from users where lower(email)=lower(?)")) {
+            ps.setString(1, email);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    // ---- store selection -------------------------------------------------------------------------------------
+
+    @Test
+    void memoryTypeUsesMemoryBeansOnly() {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            assertThat(ctx.getBeansOfType(VerificationCodeStore.class).values())
+                    .singleElement().isInstanceOf(InMemoryVerificationCodeStore.class);
+            assertThat(ctx.getBeansOfType(RefreshTokenStore.class).values())
+                    .singleElement().isInstanceOf(InMemoryRefreshTokenStore.class);
+            assertThat(ctx.getBeansOfType(RedisVerificationCodeStore.class)).isEmpty();
+            assertThat(ctx.getBeansOfType(RedisRefreshTokenStore.class)).isEmpty();
+        }
+    }
+
+    @Test
+    void redisTypeUsesRedisBeansAndStartsWithoutRedis() {
+        try (var ctx = boot("--budgetme.stores.type=redis")) {
+            assertThat(ctx.getBean(VerificationCodeStore.class)).isInstanceOf(RedisVerificationCodeStore.class);
+            assertThat(ctx.getBean(RefreshTokenStore.class)).isInstanceOf(RedisRefreshTokenStore.class);
+            assertThat(ctx.getBeansOfType(InMemoryVerificationCodeStore.class)).isEmpty();
+            assertThat(ctx.getBeansOfType(InMemoryRefreshTokenStore.class)).isEmpty();
+        }
+    }
+
+    @Test
+    void defaultWhenUnsetIsRedis() {
+        // BUDGETME_STORES_TYPE is not set in the test env; application.yml default must be redis.
+        assumeTrue(System.getenv("BUDGETME_STORES_TYPE") == null);
+        try (var ctx = boot()) {
+            assertThat(ctx.getBean(VerificationCodeStore.class)).isInstanceOf(RedisVerificationCodeStore.class);
+        }
+    }
+
+    @Test
+    void invalidTypeFailsFast() {
+        for (String bad : new String[] {"banana", "redis ", "none", ""}) {
+            Throwable t = org.junit.jupiter.api.Assertions.assertThrows(Throwable.class,
+                    () -> boot("--budgetme.stores.type=" + bad).close(), "type='" + bad + "'");
+            String msg = rootChain(t);
+            System.out.println("[stores.type='" + bad + "'] -> " + msg);
+        }
+    }
+
+    private static String rootChain(Throwable t) {
+        StringBuilder sb = new StringBuilder();
+        for (Throwable c = t; c != null; c = c.getCause()) {
+            sb.append(c.getClass().getSimpleName()).append(": ").append(c.getMessage()).append(" <- ");
+        }
+        return sb.toString();
+    }
+
+    // ---- memory-mode flows -----------------------------------------------------------------------------------
+
+    @Test
+    void registerLoginRefreshRotationLogoutFlowInMemory() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "flow@example.com", "password", "Password123!",
+                    "fullName", "Flow User"));
+            assertThat(reg.statusCode()).isIn(200, 201);
+            String r1 = data(reg).path("refreshToken").asText();
+            assertThat(r1).isNotBlank();
+
+            var login = post(ctx, "/auth/login", Map.of("username", "flow@example.com", "password", "Password123!"));
+            assertThat(login.statusCode()).isEqualTo(200);
+            String r2 = data(login).path("refreshToken").asText();
+            assertThat(r2).isNotEqualTo(r1);
+
+            var ref = post(ctx, "/auth/refresh-token", Map.of("refreshToken", r2));
+            assertThat(ref.statusCode()).isEqualTo(200);
+            String r3 = data(ref).path("refreshToken").asText();
+            assertThat(r3).isNotBlank().isNotEqualTo(r2);
+
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", r2)).statusCode())
+                    .as("rotated token must be rejected").isEqualTo(401);
+
+            assertThat(post(ctx, "/auth/logout", Map.of("refreshToken", r3)).statusCode()).isIn(200, 204);
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", r3)).statusCode())
+                    .as("revoked token must be rejected").isEqualTo(401);
+            // the register-time token is still independent and valid
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", r1)).statusCode()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void otpLockoutUsesAtomicCounterInMemory() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true",
+                "--budgetme.security.otp-max-attempts=3")) {
+            String dest = "lock@example.com";
+            String otp = data(post(ctx, "/auth/otp/send", Map.of("destination", dest))).path("devOtp").asText();
+            if (otp.isEmpty()) {
+                // field name differs: find any 6-digit text value
+                String body = post(ctx, "/auth/otp/send", Map.of("destination", dest)).body();
+                var m = java.util.regex.Pattern.compile("\"(\\d{6})\"").matcher(body);
+                assertThat(m.find()).as("dev otp in response: " + body).isTrue();
+                otp = m.group(1);
+            }
+            String wrong = otp.equals("000000") ? "111111" : "000000";
+            for (int i = 0; i < 3; i++) {
+                assertThat(post(ctx, "/auth/otp/verify", Map.of("destination", dest, "otp", wrong)).statusCode())
+                        .isEqualTo(400);
+            }
+            // locked out: even the right code is now rejected
+            assertThat(post(ctx, "/auth/otp/verify", Map.of("destination", dest, "otp", otp)).statusCode())
+                    .isEqualTo(400);
+        }
+    }
+
+    @Test
+    void otpSuccessAndNoOtpInLogsInMemory() throws Exception {
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        logs.start();
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            root.addAppender(logs);
+            String body = post(ctx, "/auth/otp/send", Map.of("destination", "log@example.com")).body();
+            var m = java.util.regex.Pattern.compile("\"(\\d{6})\"").matcher(body);
+            assertThat(m.find()).isTrue();
+            String otp = m.group(1);
+            var v = post(ctx, "/auth/otp/verify", Map.of("destination", "log@example.com", "otp", otp));
+            assertThat(v.statusCode()).isEqualTo(200);
+            String all = logs.list.stream().map(ILoggingEvent::getFormattedMessage).collect(Collectors.joining("\n"));
+            assertThat(all).doesNotContain("\"" + otp + "\"").doesNotContain("otp=" + otp).doesNotContain(otp + ",");
+        } finally {
+            root.detachAppender(logs);
+        }
+    }
+
+    // ---- Redis down (closed port) -----------------------------------------------------------------------------
+
+    @Test
+    void redisDownGives503GenericNoLeaks() throws Exception {
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        logs.start();
+        // existing user created while in memory mode, so login/forgot have a real account to hit
+        try (var mem = boot("--budgetme.stores.type=memory")) {
+            assertThat(post(mem, "/auth/register", Map.of("email", "exists@example.com", "password", "Password123!",
+                    "fullName", "Exists")).statusCode()).isIn(200, 201);
+        }
+        String dest = "secret-dest@example.com";
+        try (var ctx = boot("--budgetme.stores.type=redis")) {
+            root.addAppender(logs);
+            record Call(String path, Map<String, Object> body, int expected) {
+            }
+            var calls = new Call[] {
+                new Call("/auth/otp/send", Map.of("destination", dest), 503),
+                new Call("/auth/otp/verify", Map.of("destination", dest, "otp", "123456"), 503),
+                new Call("/auth/login", Map.of("username", "exists@example.com", "password", "Password123!"), 503),
+                new Call("/auth/refresh-token", Map.of("refreshToken", "sometoken"), 503),
+                new Call("/auth/logout", Map.of("refreshToken", "sometoken"), 503),
+                new Call("/auth/password/reset", Map.of("resetToken", "tok", "newPassword", "Password123!"), 503),
+                new Call("/auth/password/forgot", Map.of("destination", "exists@example.com"), 200),
+            };
+            for (Call c : calls) {
+                var r = post(ctx, c.path(), c.body());
+                assertThat(r.statusCode()).as(c.path() + " -> " + r.body()).isEqualTo(c.expected());
+                if (c.expected() == 503) {
+                    assertGeneric(r.body());
+                } else {
+                    // forgot-password is best effort: identical generic 200 as for unknown accounts, no token
+                    assertThat(r.body()).doesNotContain("resetToken\":\"");
+                }
+            }
+            // Register: must roll back (user NOT left behind) because the token is issued inside the transaction.
+            var reg = post(ctx, "/auth/register", Map.of("email", "orphan@example.com", "password", "Password123!",
+                    "fullName", "Orphan"));
+            System.out.println("[redis down] register -> " + reg.statusCode() + " " + reg.body());
+            assertGeneric(reg.body());
+            System.out.println("[redis down] users row for orphan@example.com = " + userCount("orphan@example.com"));
+            assertThat(reg.statusCode()).isEqualTo(503);
+            assertThat(userCount("orphan@example.com")).as("register must roll back when token issuance fails")
+                    .isZero();
+            // Unknown account on forgot-password never touches Redis -> 200 (enumeration oracle during outage)
+            var unknown = post(ctx, "/auth/password/forgot", Map.of("destination", "nobody@example.com"));
+            System.out.println("[redis down] forgot(unknown) -> " + unknown.statusCode());
+            assertThat(unknown.statusCode()).isEqualTo(200);
+        } finally {
+            root.detachAppender(logs);
+        }
+        String all = logs.list.stream().map(e -> e.getFormattedMessage() + (e.getThrowableProxy() == null ? ""
+                : " THROWABLE:" + e.getThrowableProxy().getClassName())).collect(Collectors.joining("\n"));
+        assertThat(all).doesNotContain(dest).doesNotContain("123456");
+        assertThat(all).contains("Session store unavailable");
+        System.out.println("[redis down] log lines mentioning store: "
+                + logs.list.stream().filter(e -> e.getFormattedMessage().contains("Session store")).count());
+    }
+
+    private static void assertGeneric(String body) throws Exception {
+        JsonNode n = JSON.readTree(body);
+        assertThat(n.path("message").asText()).isEqualTo("Service temporarily unavailable. Please try again later.");
+        assertThat(body).doesNotContain("127.0.0.1").doesNotContain("localhost").doesNotContain(String.valueOf(CLOSED_PORT))
+                .doesNotContain("Exception").doesNotContain("at com.").doesNotContain("lettuce")
+                .doesNotContain("redis").doesNotContain("Redis").doesNotContain("Connection refused");
+    }
+}
