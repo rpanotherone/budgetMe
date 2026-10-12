@@ -11,7 +11,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ✅ | ✅ | ✅ | ✅ |
 | 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ✅ | ✅ | ✅ | ✅ |
 | 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ✅ | ✅ | ✅ | ✅ | compose not run — Docker unavailable |
-| 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ⬜ | ⬜ | ⬜ | ⬜ |
+| 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | 🟨 | ⬜ | ⬜ | ⬜ |
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ⬜ | ⬜ | ⬜ | ⬜ |
 | 1 | Groups (create, invite, roles, tenant isolation) | feature/groups | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -39,6 +39,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-12 | Money entries use one **Expense** table with `type` = INCOME or EXPENSE | Owner decision: income and expense are added and handled in the same table. |
 | 2026-10-12 | Password hashing: **BCrypt** | Already implemented; owner decision. |
 | 2026-10-12 | OTP attempt counter stays non-atomic (peek+put) for now | Single-instance in-memory store; worst case a few extra guesses in a race. Make atomic with Redis INCR in module 0.5 (Redis stores). |
+| 2026-10-13 | Redis stores (0.5): keys hashed (SHA-256), atomic OTP counter via Lua INCR+PEXPIRE, `budgetme.stores.type` default redis | Verified with mocks only; no local Redis available. Redis outage -> 503 via ApiExceptionHandler. |
 | 2026-10-12 | `/login` returns the same generic "Invalid username or password" for inactive and unknown users | Fixed in module 0.1 review (tiny, safe); no client depends on the old message. |
 | 2026-10-12 | Surefire fork crash left to module 0.6 | Tests run with `-DforkCount=0` until then. |
 | 2026-10-12 | Module 0.2: required prod settings validated by an `EnvironmentPostProcessor` (`SecretsValidator`, registered in META-INF/spring.factories), not a bean | Spring Boot binds an unresolved `${VAR}` as literal text, so a bean-level check ran too late (Hibernate dialect error). The post-processor runs before any bean/DataSource init, treats blank or `${...}` as missing, and lists every missing env var in one message. In-code default JWT secret removed; dev defaults live only in application-local.yml. |

@@ -22,7 +22,9 @@ The `local` profile (default) already points at those defaults (`application-loc
 
     cd backend && mvn spring-boot:run
 
-Redis is not consumed by the app yet (module 0.5).
+OTPs, OTP attempt counters, reset/verification tokens and refresh sessions are stored in Redis (`budgetme.stores.type=redis`, the default in every profile, including `local`). If Redis is down, auth endpoints return 503 (no silent fallback).
+No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, state lost on restart; never use outside local dev).
+Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts) and `budgetme:refresh:<sha256>`; tokens and destinations are hashed, TTLs are enforced by Redis.
 
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;

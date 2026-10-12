@@ -7,9 +7,11 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "budgetme.stores.type", havingValue = "memory")
 public class InMemoryRefreshTokenStore implements RefreshTokenStore {
 
     private final SecureRandom secureRandom = new SecureRandom();
