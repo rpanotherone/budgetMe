@@ -1,3 +1,4 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
@@ -308,14 +309,21 @@ class _ProfileContent extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () async {
-                await ref
-                    .read(authSessionControllerProvider.notifier)
-                    .updateProfile(
-                      fullName: nameController.text,
-                      phone: phoneController.text,
-                      preferredCurrency: currencyController.text,
-                      locale: localeController.text,
-                    );
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await ref
+                      .read(authSessionControllerProvider.notifier)
+                      .updateProfile(
+                        fullName: nameController.text,
+                        phone: phoneController.text,
+                        preferredCurrency: currencyController.text,
+                        locale: localeController.text,
+                      );
+                } catch (error) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(apiErrorMessage(error))),
+                  );
+                }
                 if (dialogContext.mounted) {
                   Navigator.of(dialogContext).pop();
                 }

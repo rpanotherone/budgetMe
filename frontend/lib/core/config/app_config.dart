@@ -1,4 +1,5 @@
 import 'package:budgetme/core/config/app_environment.dart';
+import 'package:flutter/foundation.dart';
 
 class AppConfig {
   const AppConfig({
@@ -14,10 +15,7 @@ class AppConfig {
       'APP_ENV',
       defaultValue: 'local',
     );
-    const String apiBaseUrl = String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'http://localhost:8080',
-    );
+    const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
     const int connectTimeoutMs = int.fromEnvironment(
       'API_CONNECT_TIMEOUT_MS',
       defaultValue: 15000,
@@ -26,18 +24,56 @@ class AppConfig {
       'API_RECEIVE_TIMEOUT_MS',
       defaultValue: 15000,
     );
-    const bool enableNetworkLogs = bool.fromEnvironment(
-      'ENABLE_NETWORK_LOGS',
-      defaultValue: true,
-    );
+    const String networkLogs = String.fromEnvironment('ENABLE_NETWORK_LOGS');
 
+    final environment = AppEnvironment.fromName(environmentName);
     return AppConfig(
-      environment: AppEnvironment.fromName(environmentName),
-      apiBaseUrl: apiBaseUrl,
+      environment: environment,
+      apiBaseUrl: resolveBaseUrl(
+        override: apiBaseUrl,
+        isAndroid: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+      ),
       connectTimeout: Duration(milliseconds: connectTimeoutMs),
       receiveTimeout: Duration(milliseconds: receiveTimeoutMs),
-      enableNetworkLogs: enableNetworkLogs,
+      enableNetworkLogs: resolveNetworkLogs(
+        override: networkLogs,
+        environment: environment,
+      ),
     );
+  }
+
+  static const String androidEmulatorBaseUrl = 'http://10.0.2.2:8080';
+  static const String defaultBaseUrl = 'http://localhost:8080';
+
+  /// An explicit `API_BASE_URL` always wins; otherwise the default depends on
+  /// the platform (the Android emulator reaches the host via 10.0.2.2).
+  static String resolveBaseUrl({
+    required String override,
+    required bool isAndroid,
+  }) {
+    if (override.trim().isNotEmpty) {
+      return override.trim();
+    }
+    return isAndroid ? androidEmulatorBaseUrl : defaultBaseUrl;
+  }
+
+  /// Network logs default to on only in the local environment, and are never
+  /// enabled in production, even if explicitly requested.
+  static bool resolveNetworkLogs({
+    required String override,
+    required AppEnvironment environment,
+  }) {
+    if (environment == AppEnvironment.prod) {
+      return false;
+    }
+    final value = override.trim().toLowerCase();
+    if (value == 'true') {
+      return true;
+    }
+    if (value == 'false') {
+      return false;
+    }
+    return environment == AppEnvironment.local;
   }
 
   final AppEnvironment environment;

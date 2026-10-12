@@ -1,27 +1,41 @@
 import 'package:budgetme/core/config/config_provider.dart';
+import 'package:budgetme/core/network/auth_interceptor.dart';
+import 'package:budgetme/core/network/redacting_log_interceptor.dart';
+import 'package:budgetme/core/security/token_store.dart';
+import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final Provider<Dio> dioProvider = Provider<Dio>((ref) {
   final config = ref.watch(appConfigProvider);
 
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: config.apiBaseUrl,
-      connectTimeout: config.connectTimeout,
-      receiveTimeout: config.receiveTimeout,
-      contentType: Headers.jsonContentType,
-      responseType: ResponseType.json,
+  BaseOptions options() => BaseOptions(
+        baseUrl: config.apiBaseUrl,
+        connectTimeout: config.connectTimeout,
+        receiveTimeout: config.receiveTimeout,
+        contentType: Headers.jsonContentType,
+        responseType: ResponseType.json,
+      );
+
+  final dio = Dio(options());
+  // Separate client for the refresh call so it never hits AuthInterceptor.
+  final refreshDio = Dio(options());
+
+  dio.interceptors.add(
+    AuthInterceptor(
+      dio: dio,
+      refreshDio: refreshDio,
+      tokens: ref.watch(tokenStoreProvider),
+      // Read lazily to avoid a provider cycle (session -> repo -> dio).
+      onSessionExpired: () => ref
+          .read(authSessionControllerProvider.notifier)
+          .handleSessionExpired(),
     ),
   );
 
   if (config.enableNetworkLogs) {
-    dio.interceptors.add(
-      LogInterceptor(
-        requestBody: true,
-        responseBody: true,
-      ),
-    );
+    dio.interceptors.add(RedactingLogInterceptor());
+    refreshDio.interceptors.add(RedactingLogInterceptor());
   }
 
   return dio;

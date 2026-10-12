@@ -1,10 +1,10 @@
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/security/token_keys.dart';
+import 'package:budgetme/core/network/api_response.dart';
+import 'package:budgetme/core/security/token_store.dart';
 import 'package:budgetme/features/auth/data/auth_models.dart';
 import 'package:budgetme/features/auth/data/auth_repository.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 final AsyncNotifierProvider<AuthSessionController, UserProfile?>
     authSessionControllerProvider =
@@ -12,19 +12,48 @@ final AsyncNotifierProvider<AuthSessionController, UserProfile?>
   AuthSessionController.new,
 );
 
+/// Holds the signed-in user. `AsyncLoading` only while the session is being
+/// restored at startup; `AsyncData(null)` means signed out.
+///
+/// Sign-in/up/profile calls report failures by throwing to the caller and
+/// leave this state untouched, so an error never leaks to other watchers.
 class AuthSessionController extends AsyncNotifier<UserProfile?> {
-  late final AuthRepository _repository;
-  late final FlutterSecureStorage _storage;
+  AuthRepository get _repository => ref.read(authRepositoryProvider);
+  TokenStore get _tokens => ref.read(tokenStoreProvider);
+  bool _restoring = false;
 
   @override
   Future<UserProfile?> build() async {
-    _repository = ref.watch(authRepositoryProvider);
-    _storage = ref.watch(secureStorageProvider);
-    final accessToken = await _storage.read(key: TokenKeys.accessToken);
-    if (accessToken == null || accessToken.isEmpty) {
+    _restoring = true;
+    try {
+      final access = await _tokens.readAccessToken();
+      final refresh = await _tokens.readRefreshToken();
+      if ((access == null || access.isEmpty) &&
+          (refresh == null || refresh.isEmpty)) {
+        return null;
+      }
+      // An expired/missing access token is handled by the auth interceptor
+      // (refresh once, retry); if that fails it clears the tokens.
+      return await _repository.currentUser();
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      // A first-attempt 401 means the interceptor's refresh either already
+      // expired the session (tokens cleared) or failed transiently (network,
+      // 5xx) - then keep the tokens. A 401 after a successful refresh and
+      // retry, or a 403, is a definitive rejection.
+      final retried = e.requestOptions.extra['auth_retried'] == true;
+      if ((status == 401 && retried) || status == 403) {
+        await _tokens.clear();
+      }
+      // On a network error tokens are kept so the next launch can restore.
       return null;
+    } on ApiFormatException {
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      _restoring = false;
     }
-    return _repository.currentUser(accessToken);
   }
 
   Future<void> register({
@@ -33,74 +62,64 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
     required String fullName,
     String? phone,
   }) async {
-    state = const AsyncLoading<UserProfile?>();
-    state = await AsyncValue.guard(() async {
-      final tokens = await _repository.register(
-        email: email,
-        password: password,
-        fullName: fullName,
-        phone: phone,
-      );
-      return _persistAndLoad(tokens);
-    });
+    final tokens = await _repository.register(
+      email: email,
+      password: password,
+      fullName: fullName,
+      phone: phone,
+    );
+    state = AsyncData<UserProfile?>(await _persistAndLoad(tokens));
   }
 
   Future<void> login({
     required String username,
     required String password,
   }) async {
-    state = const AsyncLoading<UserProfile?>();
-    state = await AsyncValue.guard(() async {
-      final tokens = await _repository.login(
-        username: username,
-        password: password,
-      );
-      return _persistAndLoad(tokens);
-    });
+    final tokens = await _repository.login(
+      username: username,
+      password: password,
+    );
+    state = AsyncData<UserProfile?>(await _persistAndLoad(tokens));
   }
 
-  Future<void> refresh() async {
-    final refreshToken = await _storage.read(key: TokenKeys.refreshToken);
-    if (refreshToken == null || refreshToken.isEmpty) {
-      return;
-    }
-
-    state = await AsyncValue.guard(() async {
-      final tokens = await _repository.refreshToken(refreshToken);
-      return _persistAndLoad(tokens);
-    });
-  }
-
+  /// Returns false when the OTP verified but no account session is issued.
   Future<bool> loginWithOtp({
     required String destination,
     required String otp,
   }) async {
-    state = const AsyncLoading<UserProfile?>();
-    final result = await AsyncValue.guard(() async {
-      final response = await _repository.verifyOtp(
-        destination: destination,
-        otp: otp,
-      );
-      final tokens = response.tokens;
-      if (tokens == null) {
-        return null;
-      }
-      return _persistAndLoad(tokens);
-    });
-    state = result;
-    return result.valueOrNull != null;
+    final response = await _repository.verifyOtp(
+      destination: destination,
+      otp: otp,
+    );
+    final tokens = response.tokens;
+    if (tokens == null) {
+      return false;
+    }
+    state = AsyncData<UserProfile?>(await _persistAndLoad(tokens));
+    return true;
   }
 
+  /// Best-effort server logout; local tokens and session are always cleared.
   Future<void> logout() async {
-    final refreshToken = await _storage.read(key: TokenKeys.refreshToken);
-    if (refreshToken != null && refreshToken.isNotEmpty) {
-      await _repository.logout(refreshToken);
+    try {
+      final refreshToken = await _tokens.readRefreshToken();
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _repository.logout(refreshToken);
+      }
+    } catch (_) {
+      // Ignore: the local session must end regardless.
+    } finally {
+      await _tokens.clear();
+      state = const AsyncData<UserProfile?>(null);
     }
-    await _storage.delete(key: TokenKeys.accessToken);
-    await _storage.delete(key: TokenKeys.refreshToken);
-    await _storage.delete(key: TokenKeys.tokenExpiry);
-    await _storage.delete(key: TokenKeys.userId);
-    state = const AsyncData<UserProfile?>(null);
+  }
+
+  /// Called by the auth interceptor after a failed refresh.
+  Future<void> handleSessionExpired() async {
+    await _tokens.clear();
+    if (!_restoring) {
+      state = const AsyncData<UserProfile?>(null);
+    }
   }
 
   Future<void> updateProfile({
@@ -109,39 +128,28 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
     String? preferredCurrency,
     String? locale,
   }) async {
-    final accessToken = await _storage.read(key: TokenKeys.accessToken);
-    if (accessToken == null || accessToken.isEmpty) {
-      state = AsyncError<UserProfile?>(
-        StateError('Login is required'),
-        StackTrace.current,
-      );
-      return;
-    }
-
-    state = await AsyncValue.guard(() {
-      return _repository.updateCurrentUser(
-        accessToken: accessToken,
-        fullName: fullName,
-        phone: phone,
-        preferredCurrency: preferredCurrency,
-        locale: locale,
-      );
-    });
+    final user = await _repository.updateCurrentUser(
+      fullName: fullName,
+      phone: phone,
+      preferredCurrency: preferredCurrency,
+      locale: locale,
+    );
+    state = AsyncData<UserProfile?>(user);
   }
 
   Future<UserProfile> _persistAndLoad(AuthTokenResponse tokens) async {
-    await _storage.write(key: TokenKeys.accessToken, value: tokens.accessToken);
-    await _storage.write(
-      key: TokenKeys.refreshToken,
-      value: tokens.refreshToken,
+    await _tokens.saveTokens(
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
     );
-    await _storage.write(
-      key: TokenKeys.tokenExpiry,
-      value: tokens.accessTokenExpiresAt.toIso8601String(),
-    );
-
-    final user = await _repository.currentUser(tokens.accessToken);
-    await _storage.write(key: TokenKeys.userId, value: user.id);
-    return user;
+    try {
+      final user = await _repository.currentUser();
+      await _tokens.saveUserId(user.id);
+      return user;
+    } catch (_) {
+      await _tokens.clear();
+      rethrow;
+    }
   }
 }

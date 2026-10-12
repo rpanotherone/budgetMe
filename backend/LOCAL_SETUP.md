@@ -43,9 +43,8 @@ they never touch `budgetMe_0.0.1`. Override with `BUDGETME_TEST_PG_URL` (server 
 when that server is unreachable.
 
 ## Flutter app -> backend
-`AppConfig` defaults `API_BASE_URL` to `http://localhost:8080` (iOS simulator, desktop, web). The Android
-emulator cannot reach host `localhost`; use the host alias:
+`AppConfig` picks the default `API_BASE_URL` per platform: Android -> `http://10.0.2.2:8080` (emulator host alias),
+everything else (iOS simulator, desktop, web) -> `http://localhost:8080`. `--dart-define=API_BASE_URL=...` always wins:
 
-    flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
-
+    flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8080
 A physical device needs your machine's LAN IP, and the backend CORS/bind settings may need adjusting.

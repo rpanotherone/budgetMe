@@ -1,4 +1,5 @@
 import 'package:budgetme/core/network/api_endpoints.dart';
+import 'package:budgetme/core/network/api_response.dart';
 import 'package:budgetme/core/network/dio_provider.dart';
 import 'package:budgetme/features/auth/data/auth_models.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
@@ -32,7 +33,7 @@ class AuthRepository {
         'locale': 'en-IN',
       },
     );
-    return AuthTokenResponse.fromJson(_data(response));
+    return parseData(response.data, AuthTokenResponse.fromJson);
   }
 
   Future<AuthTokenResponse> login({
@@ -46,7 +47,7 @@ class AuthRepository {
         'password': password,
       },
     );
-    return AuthTokenResponse.fromJson(_data(response));
+    return parseData(response.data, AuthTokenResponse.fromJson);
   }
 
   Future<OtpSendResponse> sendOtp(String destination) async {
@@ -54,7 +55,7 @@ class AuthRepository {
       ApiEndpoints.authOtpSend,
       data: <String, dynamic>{'destination': destination},
     );
-    return OtpSendResponse.fromJson(_data(response));
+    return parseData(response.data, OtpSendResponse.fromJson);
   }
 
   Future<OtpVerifyResponse> verifyOtp({
@@ -68,7 +69,7 @@ class AuthRepository {
         'otp': otp,
       },
     );
-    return OtpVerifyResponse.fromJson(_data(response));
+    return parseData(response.data, OtpVerifyResponse.fromJson);
   }
 
   Future<String?> forgotPassword(String destination) async {
@@ -76,7 +77,8 @@ class AuthRepository {
       ApiEndpoints.authPasswordForgot,
       data: <String, dynamic>{'destination': destination},
     );
-    return _data(response)['devResetToken'] as String?;
+    return parseData(response.data,
+        (Map<String, dynamic> j) => j['devResetToken'] as String?);
   }
 
   Future<void> resetPassword({
@@ -97,7 +99,7 @@ class AuthRepository {
       ApiEndpoints.authRefreshToken,
       data: <String, dynamic>{'refreshToken': refreshToken},
     );
-    return AuthTokenResponse.fromJson(_data(response));
+    return parseData(response.data, AuthTokenResponse.fromJson);
   }
 
   Future<void> logout(String refreshToken) {
@@ -107,18 +109,14 @@ class AuthRepository {
     );
   }
 
-  Future<UserProfile> currentUser(String accessToken) async {
+  Future<UserProfile> currentUser() async {
     final response = await _dio.get<Map<String, dynamic>>(
       ApiEndpoints.currentUser,
-      options: Options(headers: <String, dynamic>{
-        'Authorization': 'Bearer $accessToken',
-      }),
     );
-    return UserProfile.fromJson(_data(response));
+    return parseData(response.data, UserProfile.fromJson);
   }
 
   Future<UserProfile> updateCurrentUser({
-    required String accessToken,
     String? fullName,
     String? phone,
     String? preferredCurrency,
@@ -132,14 +130,7 @@ class AuthRepository {
         'preferredCurrency': preferredCurrency,
         'locale': locale,
       },
-      options: Options(headers: <String, dynamic>{
-        'Authorization': 'Bearer $accessToken',
-      }),
     );
-    return UserProfile.fromJson(_data(response));
-  }
-
-  Map<String, dynamic> _data(Response<Map<String, dynamic>> response) {
-    return response.data?['data'] as Map<String, dynamic>;
+    return parseData(response.data, UserProfile.fromJson);
   }
 }

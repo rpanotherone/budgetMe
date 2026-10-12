@@ -1,7 +1,10 @@
 import 'package:budgetme/app/budgetme_app.dart';
 import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
+import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/auth_fakes.dart';
 
 class _InMemoryOnboardingStorage implements OnboardingStorage {
   bool seen = false;
@@ -20,6 +23,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          secureStorageProvider.overrideWithValue(FakeSecureStorage()),
           onboardingStorageProvider
               .overrideWithValue(_InMemoryOnboardingStorage()),
         ],
@@ -27,6 +31,7 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
     expect(find.text('Plan smarter,\nspend better'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
 
