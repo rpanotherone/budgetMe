@@ -40,6 +40,7 @@ Run the compose Postgres on another port and point the app (and tests) at it exp
 
     # tests (server URL incl. the maintenance DB)
     BUDGETME_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres
+The examples above are bash style. Equivalent forms for the shell that starts the app / tests:    # PowerShell    $env:DB_URL="jdbc:postgresql://localhost:5433/budgetMe_0.0.1"    $env:BUDGETME_TEST_PG_URL="jdbc:postgresql://localhost:5433/postgres"    $env:BUDGETME_TEST_REQUIRE_PG="true"    $env:SERVER_PORT="8082"    $env:BUDGETME_STORES_TYPE="memory"    :: cmd.exe    set DB_URL=jdbc:postgresql://localhost:5433/budgetMe_0.0.1    set BUDGETME_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres    set BUDGETME_TEST_REQUIRE_PG=true    set SERVER_PORT=8082    set BUDGETME_STORES_TYPE=memory(bash: `export DB_URL=...`). Variables set this way last for that terminal session only; `docker compose` reads `DB_PORT` etc. from the root `.env` or from the shell the same way.Compose uses fixed container names (`budgetme-postgres`, `budgetme-redis`), so a second stack started with another project name(`docker compose -p other up`) conflicts with the first; stop one stack or remove the names first.
 
 Similarly, if something else uses 8080 set `SERVER_PORT` (e.g. `SERVER_PORT=8082`) for the app and point the Flutter app
 at it (`--dart-define=API_BASE_URL=http://localhost:8082`).
@@ -59,7 +60,8 @@ No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, sta
 - Redis data persists across `docker compose down` (named volume + AOF). Only `docker compose down -v` clears it (OTPs,
   reset tokens and refresh sessions included).
 - If Redis is down, auth endpoints return **503** with a generic message. This is intentional (no silent fallback to
-  memory); the app needs no restart, it recovers on its own once Redis is reachable again.
+  memory); the app needs no restart and recovers on its own once Redis is reachable again. After a long outage the
+  Redis client's reconnect backoff means recovery can take roughly 30-60 s after Redis is back.
 
 ### What is stored in Redis (keys and values)
 Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts) and `budgetme:refresh:<sha256>`. The part after the
@@ -68,7 +70,7 @@ Values:
 
 | Entry | Value |
 |---|---|
-| `otp` | SHA-256 of `(JWT secret, destination, code)` — never the 6 digits. Compared in constant time. Changing `JWT_SECRET` invalidates outstanding OTPs (10 min TTL). |
+| `otp` | HMAC-SHA256 (key derived from the JWT secret) over `(destination, code)` — never the 6 digits. Compared in constant time. Changing `JWT_SECRET` invalidates outstanding OTPs (10 min TTL). |
 | `otp-attempts` | integer counter |
 | `reset` | the user id (UUID), not the email |
 | `refresh` | `expiresAtEpoch\|userId`, not the email |
