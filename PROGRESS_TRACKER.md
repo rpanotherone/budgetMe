@@ -9,7 +9,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 |---|--------|--------|-----|------|------------|--------|
 | 0.1 | Auth security fixes (OTP/reset token leak, enumeration, OTP attempt limit) | feature/p0-auth-security | ✅ | ✅ | ✅ | ✅ |
 | 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ✅ | ✅ | ✅ | ✅ |
-| 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ⬜ | ⬜ | ⬜ | ⬜ |
+| 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ✅ | ✅ | ✅ | ✅ |
 | 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -42,3 +42,9 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-12 | `/login` returns the same generic "Invalid username or password" for inactive and unknown users | Fixed in module 0.1 review (tiny, safe); no client depends on the old message. |
 | 2026-10-12 | Surefire fork crash left to module 0.6 | Tests run with `-DforkCount=0` until then. |
 | 2026-10-12 | Module 0.2: required prod settings validated by an `EnvironmentPostProcessor` (`SecretsValidator`, registered in META-INF/spring.factories), not a bean | Spring Boot binds an unresolved `${VAR}` as literal text, so a bean-level check ran too late (Hibernate dialect error). The post-processor runs before any bean/DataSource init, treats blank or `${...}` as missing, and lists every missing env var in one message. In-code default JWT secret removed; dev defaults live only in application-local.yml. |
+| 2026-10-13 | Module 0.3 (a): baseline version 1, `baseline-on-migrate` only in `application-local.yml` | Non-local environments refuse a non-empty schema with no history (safe). Locally a hand-built DB is adopted as V1, then V2+ run and Hibernate `validate` reports any drift; if it doesn't match, drop and recreate the local DB (Flyway then builds it). |
+| 2026-10-13 | 0.3 (b): native PG enum types kept | Entities map enums with `PostgreSQLEnumJdbcType`, so varchar is not an option. Cost: `ALTER TYPE ADD VALUE` is fine, but removing/renaming values needs a type swap migration (create new type, `ALTER COLUMN ... USING`, drop old) and `ADD VALUE` cannot be used in the same transaction as its first use. |
+| 2026-10-13 | 0.3 (c): V2 adds unique index `uq_users_email_lower` on `lower(email)` | Lookups are `findByEmailIgnoreCase` and the service already lower-cases on register; the DB now enforces it. V2 fails if existing rows differ only by case (merge them first). Tested. |
+| 2026-10-13 | 0.3 (d): no extra CHECK constraints / ON DELETE rules / NOT NULL on status columns now | Deferred to the owning feature module (groups, budgets, loans, notifications...) so rules match real delete/lifecycle semantics. Status columns stay nullable-with-default to match current entities. |
+| 2026-10-13 | 0.3 (e): `transactions` table/entity left as is | Module 5 will rename/replace it with the single Expense table (type INCOME/EXPENSE) via a new migration. Not redesigned in P0. |
+| 2026-10-13 | 0.3 (f): DB tests skip when Postgres is unreachable | Guard only connects to the `postgres` maintenance DB and creates/drops `budgetme_tester_*` (drop refuses other names); never touches `budgetMe_0.0.1`. |
