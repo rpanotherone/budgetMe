@@ -28,6 +28,11 @@ public class RedisVerificationCodeStore implements VerificationCodeStore {
                     + "return c",
             Long.class);
 
+    // Compare-and-delete in one atomic step.
+    static final DefaultRedisScript<Long> DELETE_IF_EQUALS_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+            Long.class);
+
     private final StringRedisTemplate redis;
 
     public RedisVerificationCodeStore(StringRedisTemplate redis) {
@@ -63,6 +68,11 @@ public class RedisVerificationCodeStore implements VerificationCodeStore {
     @Override
     public void remove(String key) {
         redis.delete(redisKey(key));
+    }
+
+    @Override
+    public void removeIfEquals(String key, String expectedValue) {
+        redis.execute(DELETE_IF_EQUALS_SCRIPT, List.of(redisKey(key)), expectedValue);
     }
 
     @Override

@@ -44,8 +44,11 @@ public final class ScratchDb implements AutoCloseable {
     }
 
     public static ScratchDb create() throws SQLException {
-        String name = "budgetme_tester_" + ProcessHandle.current().pid() + "_" + SEQ.incrementAndGet();
+        // Random suffix: a leftover DB from a killed JVM plus PID reuse can no longer collide; drop-if-exists as a belt.
+        String name = "budgetme_tester_" + ProcessHandle.current().pid() + "_" + SEQ.incrementAndGet() + "_"
+                + Long.toString(System.nanoTime() & 0xffffffffL, 36);
         try (Connection c = DriverManager.getConnection(ADMIN_URL, USER, PASSWORD); Statement s = c.createStatement()) {
+            s.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)"); // name is always budgetme_tester_*
             s.execute("CREATE DATABASE " + name);
         }
         return new ScratchDb(name);

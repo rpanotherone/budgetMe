@@ -94,6 +94,14 @@ class FakeStringRedisTemplate extends StringRedisTemplate {
         scriptsRun.add(s);
         scriptKeys.add(new ArrayList<>(keys));
         scriptArgs.add(List.of(args));
+        if (s.contains("redis.call('GET', KEYS[1]) == ARGV[1]") && s.contains("redis.call('DEL', KEYS[1])")) {
+            Cell cur = live(keys.get(0));
+            if (cur != null && cur.value().equals(args[0])) {
+                data.remove(keys.get(0));
+                return (T) Long.valueOf(1);
+            }
+            return (T) Long.valueOf(0);
+        }
         if (!s.contains("INCR") || !s.contains("PEXPIRE")) {
             throw new UnsupportedOperationException("unknown script");
         }

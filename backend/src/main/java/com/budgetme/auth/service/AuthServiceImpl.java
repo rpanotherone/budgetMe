@@ -29,6 +29,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.UUID;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -124,14 +126,14 @@ public class AuthServiceImpl implements AuthService {
         int max = properties.getSecurity().getOtpMaxAttempts();
         long attempts = verificationCodeStore.increment(OTP_ATTEMPTS_PREFIX + destination, OTP_TTL);
         if (attempts > max) {
-            lockOut(destination);
+            lockOut(destination, expectedDigest);
             throw new BadRequestException(invalid);
         }
 
         String guessDigest = otpDigest(destination, request.otp().trim());
         if (!digestsEqual(expectedDigest, guessDigest)) {
             if (attempts >= max) {
-                lockOut(destination);
+                lockOut(destination, expectedDigest);
             }
             throw new BadRequestException(invalid);
         }
@@ -152,15 +154,29 @@ public class AuthServiceImpl implements AuthService {
         return new OtpVerifyResponse(true, verificationToken, tokens);
     }
 
-    private void lockOut(String destination) {
+    private void lockOut(String destination, String expiredDigest) {
         // Burn the OTP but KEEP the attempts counter (it expires on its own and sendOtp clears it): requests still in
         // flight keep getting counts above the limit instead of restarting at 1, so no further guess is ever compared.
-        verificationCodeStore.remove(OTP_PREFIX + destination);
+        // Delete only the OTP that was actually compared: a fresh OTP issued by a resend in the meantime survives.
+        verificationCodeStore.removeIfEquals(OTP_PREFIX + destination, expiredDigest);
     }
 
     private String otpDigest(String destination, String code) {
-        // Keyed with the JWT secret so a leaked Redis dump cannot be brute-forced offline without it.
-        return RedisKeys.sha256Hex("otp|" + properties.getSecurity().getJwt().getSecret() + "|" + destination + "|" + code);
+        // HMAC-SHA256 keyed from the JWT secret, so a leaked Redis dump cannot be brute-forced offline without it.
+        // The key is itself a hash of the secret, so an empty secret (tests) still yields a valid non-empty key.
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
+                    MessageDigest.getInstance("SHA-256").digest(
+                            ("budgetme-otp-v1|" + properties.getSecurity().getJwt().getSecret())
+                                    .getBytes(StandardCharsets.UTF_8)),
+                    "HmacSHA256"));
+            // length-prefixed destination: unambiguous even if the guess contains separator characters
+            byte[] digest = mac.doFinal((destination.length() + ":" + destination + code).getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static boolean digestsEqual(String a, String b) {

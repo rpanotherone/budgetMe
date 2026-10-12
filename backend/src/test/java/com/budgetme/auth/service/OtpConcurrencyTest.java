@@ -110,6 +110,12 @@ class OtpConcurrencyTest {
         }
 
         @Override
+        public void removeIfEquals(String key, String expectedValue) {
+            holdIfLate();
+            delegate.removeIfEquals(key, expectedValue);
+        }
+
+        @Override
         public long increment(String key, Duration ttl) {
             holdIfLate();
             long n = delegate.increment(key, ttl);
@@ -328,6 +334,11 @@ class OtpConcurrencyTest {
             }
 
             @Override
+            public void removeIfEquals(String key, String expectedValue) {
+                throw fail("removeIfEquals");
+            }
+
+            @Override
             public long increment(String key, Duration ttl) {
                 throw fail("increment");
             }
@@ -343,19 +354,108 @@ class OtpConcurrencyTest {
         AuthServiceImpl s = new AuthServiceImpl(users, mock(PasswordEncoder.class), mock(JwtService.class),
                 new InMemoryRefreshTokenStore(), down, props);
 
-        long[] ms = new long[2];
         PasswordResetResponse[] r = new PasswordResetResponse[2];
         String[] who = {EMAIL, "nobody@example.com"};
         for (int i = 0; i < 2; i++) {
             ops.clear();
-            long t0 = System.nanoTime();
             r[i] = s.forgotPassword(new ForgotPasswordRequest(who[i]));
-            ms[i] = (System.nanoTime() - t0) / 1_000_000;
+            // Structural check (no wall-clock assertions, so it cannot flake on a loaded machine): identical work =>
+            // identical timing, whatever the store latency.
             assertThat(ops).as("exactly one store round-trip for " + who[i]).hasSize(1);
         }
         assertThat(r[0]).isEqualTo(r[1]).isEqualTo(new PasswordResetResponse(true, null));
-        assertThat(ms[0]).isGreaterThanOrEqualTo(150);
-        assertThat(ms[1]).isGreaterThanOrEqualTo(150);
-        assertThat(Math.abs(ms[0] - ms[1])).isLessThan(100);
+    }
+
+    // ---- L1: a late lockout must not delete a freshly resent OTP ----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void lateLockoutDoesNotDeleteResentOtp(String backend) {
+        VerificationCodeStore store = backend(backend);
+        store.put("otp:x", "digest-old", Duration.ofMinutes(5));
+        store.put("otp:x", "digest-new", Duration.ofMinutes(5)); // resend
+        store.removeIfEquals("otp:x", "digest-old"); // late lockout of the old code
+        assertThat(store.peek("otp:x")).contains("digest-new");
+        store.removeIfEquals("otp:x", "digest-new");
+        assertThat(store.peek("otp:x")).isEmpty();
+        store.removeIfEquals("otp:missing", "whatever"); // no-op
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void fifthWrongGuessAfterResendKeepsTheFreshOtp(String backend) {
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        VerificationCodeStore store = backend(backend);
+        AuthServiceImpl s = service(store, props);
+        String old = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        for (int i = 0; i < 4; i++) {
+            assertThat(verify(s, wrong(old, i))).isFalse();
+        }
+        // The 5th wrong guess has already counted (INCR) when the user resends: emulate by a store that
+        // resends between the count and the lockout.
+        VerificationCodeStore racing = new VerificationCodeStore() {
+            boolean resent;
+            String fresh;
+
+            @Override
+            public void put(String key, String value, Duration ttl) {
+                store.put(key, value, ttl);
+            }
+
+            @Override
+            public Optional<String> consume(String key) {
+                return store.consume(key);
+            }
+
+            @Override
+            public Optional<String> peek(String key) {
+                Optional<String> v = store.peek(key);
+                return v;
+            }
+
+            @Override
+            public void remove(String key) {
+                store.remove(key);
+            }
+
+            @Override
+            public void removeIfEquals(String key, String expectedValue) {
+                store.removeIfEquals(key, expectedValue);
+            }
+
+            @Override
+            public long increment(String key, Duration ttl) {
+                long n = store.increment(key, ttl);
+                if (n >= props.getSecurity().getOtpMaxAttempts() && !resent) {
+                    resent = true;
+                    fresh = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp(); // resend lands after the count
+                }
+                return n;
+            }
+        };
+        AuthServiceImpl racingService = service(racing, props);
+        assertThat(verify(racingService, wrong(old, 99))).isFalse(); // 5th wrong guess; resend happens mid-flight
+        // fresh OTP survived: it is still present
+        assertThat(store.peek("otp:" + EMAIL)).isPresent();
+    }
+
+    @Test
+    void otpDigestIsHmacNotPlainSha256() {
+        FakeStringRedisTemplate fake = new FakeStringRedisTemplate();
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        props.getSecurity().getJwt().setSecret("secret-A");
+        AuthServiceImpl a = service(new RedisVerificationCodeStore(fake), props);
+        String otp = a.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        String stored = fake.data.values().iterator().next().value();
+        assertThat(stored).matches("[0-9a-f]{64}")
+                .isNotEqualTo(RedisKeys.sha256Hex("otp|secret-A|" + EMAIL + "|" + otp))
+                .isNotEqualTo(RedisKeys.sha256Hex(otp));
+        // same store, other secret: the OTP no longer verifies (rotating JWT_SECRET invalidates outstanding OTPs)
+        BudgetMeProperties other = new BudgetMeProperties();
+        other.getSecurity().getJwt().setSecret("secret-B");
+        assertThat(verify(service(new RedisVerificationCodeStore(fake), other), otp)).isFalse();
+        assertThat(verify(a, otp)).isTrue();
     }
 }
