@@ -3,6 +3,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/budgetMe_0.0.1}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:root}
+  flyway:
+    # Local only: adopt hand-created schemas as V1 (skip it); empty DBs still run V1.
+    baseline-on-migrate: true
+    baseline-version: 1
   jpa:
     show-sql: true
 
