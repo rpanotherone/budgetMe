@@ -8,7 +8,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | # | Module | Branch | Dev | Test | CTO review | Merged |
 |---|--------|--------|-----|------|------------|--------|
 | 0.1 | Auth security fixes (OTP/reset token leak, enumeration, OTP attempt limit) | feature/p0-auth-security | ✅ | ✅ | ✅ | ✅ |
-| 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ⬜ | ⬜ | ⬜ | ⬜ |
+| 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ✅ | ✅ | ✅ | ✅ |
 | 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -41,3 +41,4 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-12 | OTP attempt counter stays non-atomic (peek+put) for now | Single-instance in-memory store; worst case a few extra guesses in a race. Make atomic with Redis INCR in module 0.5 (Redis stores). |
 | 2026-10-12 | `/login` returns the same generic "Invalid username or password" for inactive and unknown users | Fixed in module 0.1 review (tiny, safe); no client depends on the old message. |
 | 2026-10-12 | Surefire fork crash left to module 0.6 | Tests run with `-DforkCount=0` until then. |
+| 2026-10-12 | Module 0.2: required prod settings validated by an `EnvironmentPostProcessor` (`SecretsValidator`, registered in META-INF/spring.factories), not a bean | Spring Boot binds an unresolved `${VAR}` as literal text, so a bean-level check ran too late (Hibernate dialect error). The post-processor runs before any bean/DataSource init, treats blank or `${...}` as missing, and lists every missing env var in one message. In-code default JWT secret removed; dev defaults live only in application-local.yml. |

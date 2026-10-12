@@ -103,7 +103,7 @@ public class BudgetMeProperties {
 
     public static class Jwt {
         private String issuer = "budgetme";
-        private String secret = "budgetme-local-dev-secret-change-me";
+        private String secret = "";
         private int accessTokenTtlMinutes = 15;
         private int refreshTokenTtlDays = 30;
 
