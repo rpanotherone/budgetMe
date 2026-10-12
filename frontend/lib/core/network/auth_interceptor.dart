@@ -121,8 +121,10 @@ class AuthInterceptor extends Interceptor {
       );
       return access;
     } on DioException catch (e) {
-      // Only a server rejection ends the session; a network blip does not.
-      if (e.response != null) {
+      // Only an explicit rejection ends the session; a network blip or a
+      // transient 5xx (gateway, deploy) does not.
+      final status = e.response?.statusCode;
+      if (status == 400 || status == 401 || status == 403) {
         await _expire();
       }
       return null;

@@ -17,8 +17,26 @@ const Set<String> _sensitiveKeys = <String>{
 
 const String redactedValue = '***REDACTED***';
 
+final RegExp _kvPattern = RegExp(
+  r'(authorization|password|newpassword|token|accesstoken|refreshtoken|'
+  r'verificationtoken|resettoken|otp|devotp|devresettoken)'
+  r'(["\x27]?\s*[=:]\s*)("[^"]*"|[^&\s,}]*)',
+  caseSensitive: false,
+);
+
+/// Masks sensitive values inside JSON, form-encoded or other text bodies.
+String _redactString(String text) {
+  return text.replaceAllMapped(
+    _kvPattern,
+    (Match m) => "${m[1]}${m[2]}$redactedValue",
+  );
+}
+
 /// Returns a deep copy of [value] with sensitive fields masked.
 Object? redactSensitive(Object? value) {
+  if (value is String) {
+    return _redactString(value);
+  }
   if (value is Map) {
     return <String, Object?>{
       for (final entry in value.entries)
