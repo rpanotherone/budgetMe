@@ -277,7 +277,7 @@ class StoresContextTest {
             assertThat(reg.statusCode()).isEqualTo(503);
             assertThat(userCount("orphan@example.com")).as("register must roll back when token issuance fails")
                     .isZero();
-            // Unknown account on forgot-password never touches Redis -> 200 (enumeration oracle during outage)
+            // Unknown account: same 200 as the existing one (and the same store round-trip, see timing test)
             var unknown = post(ctx, "/auth/password/forgot", Map.of("destination", "nobody@example.com"));
             System.out.println("[redis down] forgot(unknown) -> " + unknown.statusCode());
             assertThat(unknown.statusCode()).isEqualTo(200);
@@ -298,5 +298,61 @@ class StoresContextTest {
         assertThat(body).doesNotContain("127.0.0.1").doesNotContain("localhost").doesNotContain(String.valueOf(CLOSED_PORT))
                 .doesNotContain("Exception").doesNotContain("at com.").doesNotContain("lettuce")
                 .doesNotContain("redis").doesNotContain("Redis").doesNotContain("Connection refused");
+    }
+
+    @Test
+    void forgotPasswordTimingDoesNotRevealAccountDuringRedisOutage() throws Exception {
+        try (var mem = boot("--budgetme.stores.type=memory")) {
+            assertThat(post(mem, "/auth/register", Map.of("email", "timing@example.com", "password", "Password123!",
+                    "fullName", "Timing")).statusCode()).isIn(200, 201);
+        }
+        try (var ctx = boot("--budgetme.stores.type=redis")) {
+            long existing = 0;
+            long unknown = 0;
+            String bodyExisting = null;
+            String bodyUnknown = null;
+            post(ctx, "/auth/password/forgot", Map.of("destination", "warmup@example.com")); // JIT / pool warm-up
+            for (int i = 0; i < 3; i++) {
+                long t0 = System.nanoTime();
+                var a = post(ctx, "/auth/password/forgot", Map.of("destination", "timing@example.com"));
+                existing += System.nanoTime() - t0;
+                t0 = System.nanoTime();
+                var b = post(ctx, "/auth/password/forgot", Map.of("destination", "nobody" + i + "@example.com"));
+                unknown += System.nanoTime() - t0;
+                assertThat(a.statusCode()).isEqualTo(200);
+                assertThat(b.statusCode()).isEqualTo(200);
+                bodyExisting = a.body();
+                bodyUnknown = b.body();
+            }
+            long diffMs = Math.abs(existing - unknown) / 3 / 1_000_000;
+            System.out.println("[redis down] forgot avg existing=" + existing / 3_000_000 + "ms unknown="
+                    + unknown / 3_000_000 + "ms");
+            assertThat(diffMs).as("average timing difference between existing and unknown account (ms)")
+                    .isLessThan(400);
+            assertThat(JSON.readTree(bodyExisting).path("data")).isEqualTo(JSON.readTree(bodyUnknown).path("data"));
+        }
+    }
+
+    // ---- actuator health probes -------------------------------------------------------------------------------
+
+    private static HttpResponse<String> get(ConfigurableApplicationContext ctx, String path) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + path)).GET().build();
+        return HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void healthProbesArePublicOtherActuatorAndApiStayProtected() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            for (String p : new String[] {"/actuator/health/liveness", "/actuator/health/readiness"}) {
+                var r = get(ctx, p);
+                assertThat(r.statusCode()).as(p + " -> " + r.body()).isEqualTo(200);
+                assertThat(JSON.readTree(r.body()).path("status").asText()).isEqualTo("UP");
+                assertThat(r.body()).doesNotContain("components").doesNotContain("details");
+            }
+            assertThat(get(ctx, "/actuator/info").statusCode()).isEqualTo(200);
+            for (String p : new String[] {"/actuator/env", "/actuator/beans", "/actuator/metrics", "/api/v1/users/me"}) {
+                assertThat(get(ctx, p).statusCode()).as(p).isIn(401, 403);
+            }
+        }
     }
 }

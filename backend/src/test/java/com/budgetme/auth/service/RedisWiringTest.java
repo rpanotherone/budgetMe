@@ -63,7 +63,7 @@ class RedisWiringTest {
         codes.put("reset:RAW-RESET-TOKEN", "victim@example.com", Duration.ofHours(1));
         codes.put("otp:victim@example.com", "123456", Duration.ofMinutes(10));
         codes.increment("otp-attempts:victim@example.com", Duration.ofMinutes(10));
-        String refresh = new RedisRefreshTokenStore(redis).create(UUID.randomUUID(), "victim@example.com",
+        String refresh = new RedisRefreshTokenStore(redis).create(UUID.randomUUID(),
                 Instant.now().plusSeconds(100));
         assertThat(redis.data.keySet()).hasSize(4).allSatisfy(k -> {
             assertThat(k).startsWith("budgetme:");
@@ -90,9 +90,9 @@ class RedisWiringTest {
     void refreshKeyValueAndTtl() {
         UUID id = UUID.randomUUID();
         Instant exp = Instant.now().plus(Duration.ofDays(7));
-        String t = new RedisRefreshTokenStore(redis).create(id, "a@b.com", exp);
+        String t = new RedisRefreshTokenStore(redis).create(id, exp);
         String k = "budgetme:refresh:" + RedisKeys.sha256Hex(t);
-        assertThat(redis.data.get(k).value()).isEqualTo(exp.getEpochSecond() + "|" + id + "|a@b.com");
+        assertThat(redis.data.get(k).value()).isEqualTo(exp.getEpochSecond() + "|" + id);
         assertThat(redis.lastTtl.get(k).toDays()).isBetween(6L, 7L);
     }
 

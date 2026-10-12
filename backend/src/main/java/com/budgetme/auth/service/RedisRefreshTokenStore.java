@@ -12,8 +12,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Redis-backed refresh sessions. Key: {@code budgetme:refresh:<sha256(token)>} (raw token never stored), value:
- * {@code expiresAtEpochSeconds|userId|email} (email last, split with limit 3, so a pipe in the email is safe), TTL = time until the session expires. Rotation/logout semantics match the
- * in-memory store: consume is an atomic GETDEL (one-time use), revoke deletes.
+ * {@code expiresAtEpochSeconds|userId} (no email/PII), TTL = time until the session expires. Values written by older
+ * builds ({@code epoch|userId|email}) no longer parse and fail closed (401, the user logs in again). Rotation/logout
+ * semantics match the in-memory store: consume is an atomic GETDEL (one-time use), revoke deletes.
  */
 @Component
 @ConditionalOnProperty(name = "budgetme.stores.type", havingValue = "redis", matchIfMissing = true)
@@ -33,13 +34,13 @@ public class RedisRefreshTokenStore implements RefreshTokenStore {
     }
 
     @Override
-    public String create(UUID userId, String email, Instant expiresAt) {
+    public String create(UUID userId, Instant expiresAt) {
         byte[] bytes = new byte[48];
         secureRandom.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         Duration ttl = Duration.between(Instant.now(), expiresAt);
         if (!ttl.isNegative() && !ttl.isZero()) {
-            redis.opsForValue().set(redisKey(token), expiresAt.getEpochSecond() + "|" + userId + "|" + email, ttl);
+            redis.opsForValue().set(redisKey(token), expiresAt.getEpochSecond() + "|" + userId, ttl);
         }
         return token;
     }
@@ -52,15 +53,15 @@ public class RedisRefreshTokenStore implements RefreshTokenStore {
         }
         // Corrupt value: fail closed (invalid session -> 401), never an exception.
         try {
-            String[] parts = value.split("\\|", 3);
-            if (parts.length != 3) {
+            String[] parts = value.split("\\|", -1);
+            if (parts.length != 2) {
                 return Optional.empty();
             }
             Instant expiresAt = Instant.ofEpochSecond(Long.parseLong(parts[0]));
             if (expiresAt.isBefore(Instant.now())) {
                 return Optional.empty();
             }
-            return Optional.of(new RefreshTokenSession(UUID.fromString(parts[1]), parts[2], expiresAt));
+            return Optional.of(new RefreshTokenSession(UUID.fromString(parts[1]), expiresAt));
         } catch (RuntimeException corrupt) {
             return Optional.empty();
         }

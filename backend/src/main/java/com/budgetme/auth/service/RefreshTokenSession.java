@@ -5,7 +5,6 @@ import java.util.UUID;
 
 public record RefreshTokenSession(
         UUID userId,
-        String email,
         Instant expiresAt
 ) {
 }

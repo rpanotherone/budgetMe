@@ -41,6 +41,7 @@ class AuthServiceImplSecurityTest {
 
     private static final String EMAIL = "user@example.com";
     private static final String PHONE = "+911234567890";
+    private static final java.util.UUID USER_ID = java.util.UUID.fromString("11111111-2222-3333-4444-555555555555");
 
     @Mock
     private UserRepository userRepository;
@@ -64,6 +65,7 @@ class AuthServiceImplSecurityTest {
 
     private User user(UserStatus status) {
         User u = new User();
+        u.setId(USER_ID);
         u.setEmail(EMAIL);
         u.setPhone(PHONE);
         u.setPasswordHash("hash");
@@ -75,6 +77,7 @@ class AuthServiceImplSecurityTest {
         User u = user(UserStatus.ACTIVE);
         lenient().when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(u));
         lenient().when(userRepository.findByPhone(PHONE)).thenReturn(Optional.of(u));
+        lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(u));
     }
 
     private String sendOtp(String destination) {
@@ -113,15 +116,15 @@ class AuthServiceImplSecurityTest {
         properties.getSecurity().setExposeDevCodes(true);
         OtpSendResponse r = service.sendOtp(new OtpSendRequest(EMAIL));
         assertThat(r.devOtp()).matches("\\d{6}");
-        assertThat(codeStore.peek("otp:" + EMAIL)).contains(r.devOtp());
+        assertThat(codeStore.peek("otp:" + EMAIL)).isPresent().get().asString().matches("[0-9a-f]{64}").isNotEqualTo(r.devOtp());
     }
 
     @Test
-    void otpStoredEvenWhenFlagOffSoCorrectCodeStillWorks() {
+    void otpStoredAsHashEvenWhenFlagOff() {
         existingActiveUser();
         service.sendOtp(new OtpSendRequest(EMAIL));
         String stored = codeStore.peek("otp:" + EMAIL).orElseThrow();
-        assertThat(service.verifyOtp(new OtpVerifyRequest(EMAIL, stored)).verified()).isTrue();
+        assertThat(stored).matches("[0-9a-f]{64}");
     }
 
     @Test
@@ -304,7 +307,7 @@ class AuthServiceImplSecurityTest {
             assertWrong(EMAIL, wrongCode(emailOtp));
         }
         assertWrong(EMAIL, emailOtp);
-        assertThat(codeStore.peek("otp:" + PHONE)).contains(phoneOtp);
+        assertThat(codeStore.peek("otp:" + PHONE)).isPresent();
         assertThat(service.verifyOtp(new OtpVerifyRequest(PHONE, phoneOtp)).verified()).isTrue();
     }
 
@@ -361,7 +364,11 @@ class AuthServiceImplSecurityTest {
     void registerRefreshLogoutFlow() {
         when(userRepository.existsByEmailIgnoreCase(EMAIL)).thenReturn(false);
         when(passwordEncoder.encode("pw12345678")).thenReturn("hash");
-        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> {
+            User saved = i.getArgument(0);
+            saved.setId(USER_ID);
+            return saved;
+        });
 
         var tokens = service.register(new RegisterRequest(EMAIL, null, "pw12345678", " Full Name ", null, null));
         assertThat(tokens.accessToken()).isEqualTo("access-jwt");

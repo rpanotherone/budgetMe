@@ -6,7 +6,7 @@ import java.util.UUID;
 
 public interface RefreshTokenStore {
 
-    String create(UUID userId, String email, Instant expiresAt);
+    String create(UUID userId, Instant expiresAt);
 
     Optional<RefreshTokenSession> consume(String refreshToken);
 

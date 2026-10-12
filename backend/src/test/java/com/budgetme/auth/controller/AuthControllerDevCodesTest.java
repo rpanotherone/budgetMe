@@ -55,12 +55,14 @@ class AuthControllerDevCodesTest {
         lenient().when(jwtService.createAccessToken(any())).thenReturn("access-jwt");
         lenient().when(jwtService.accessTokenExpiresAt()).thenReturn(Instant.now().plusSeconds(900));
         User active = new User();
+        active.setId(java.util.UUID.randomUUID());
         active.setEmail("user@example.com");
         active.setPasswordHash("hash");
         active.setStatus(UserStatus.ACTIVE);
         lenient().when(userRepository.findByEmailIgnoreCase("user@example.com")).thenReturn(Optional.of(active));
         lenient().when(userRepository.findByEmailIgnoreCase("ghost@example.com")).thenReturn(Optional.empty());
         User inactive = new User();
+        inactive.setId(java.util.UUID.randomUUID());
         inactive.setEmail("off@example.com");
         inactive.setStatus(UserStatus.INACTIVE);
         lenient().when(userRepository.findByEmailIgnoreCase("off@example.com")).thenReturn(Optional.of(inactive));

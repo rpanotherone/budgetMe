@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 /**
  * Redis-backed store. Logical keys look like {@code otp:<destination>} / {@code reset:<token>}; the part after the
  * first colon is SHA-256 hashed, so neither raw reset/verification tokens nor emails/phone numbers appear as Redis
- * keys: {@code budgetme:vc:<type>:<sha256>}. OTP values are stored as plaintext (6 digits, max 10 min TTL; hashing
- * would add no real protection against brute force and the service compares them directly).
+ * keys: {@code budgetme:vc:<type>:<sha256>}. Values are whatever the caller stores: AuthServiceImpl stores a keyed
+ * hash for OTPs, a user id for reset tokens, and the destination only for otp-verified.
  * Redis failures propagate (no silent fallback to memory).
  */
 @Component

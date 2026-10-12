@@ -103,7 +103,8 @@ public class AuthServiceImpl implements AuthService {
     public OtpSendResponse sendOtp(OtpSendRequest request) {
         String destination = normalizeDestination(request.destination());
         String otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
-        verificationCodeStore.put(OTP_PREFIX + destination, otp, OTP_TTL);
+        // Only a keyed hash of (destination, code) is stored; the plaintext code never reaches the store.
+        verificationCodeStore.put(OTP_PREFIX + destination, otpDigest(destination, otp), OTP_TTL);
         verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
 
         return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), exposeDevCodes() ? otp : null);
@@ -112,26 +113,38 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public OtpVerifyResponse verifyOtp(OtpVerifyRequest request) {
         String destination = normalizeDestination(request.destination());
-        String expectedOtp = verificationCodeStore.peek(OTP_PREFIX + destination)
-                .orElseThrow(() -> new BadRequestException("OTP is invalid or expired"));
+        String invalid = "OTP is invalid or expired";
+        String expectedDigest = verificationCodeStore.peek(OTP_PREFIX + destination)
+                .orElseThrow(() -> new BadRequestException(invalid));
 
-        if (!MessageDigest.isEqual(
-                expectedOtp.getBytes(StandardCharsets.UTF_8),
-                request.otp().trim().getBytes(StandardCharsets.UTF_8))) {
-            // Atomic INCR: concurrent wrong guesses each get a distinct count, so the limit cannot be exceeded.
-            // Counter TTL = OTP_TTL from the first failure (fixed window); it may outlive the OTP by the time elapsed
-            // before that first failure, but sendOtp/success/lockout always clear it, so a stale one is harmless.
-            long attempts = verificationCodeStore.increment(OTP_ATTEMPTS_PREFIX + destination, OTP_TTL);
-            if (attempts >= properties.getSecurity().getOtpMaxAttempts()) {
-                verificationCodeStore.remove(OTP_PREFIX + destination);
-                verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
-            }
-            throw new BadRequestException("OTP is invalid or expired");
+        // Count the attempt BEFORE evaluating the guess. INCR is atomic, so concurrent requests get distinct counts and
+        // at most otpMaxAttempts guesses are ever compared, even for requests that were already in flight when the
+        // limit was reached. The counter lives OTP_TTL from the first attempt (fixed window); sendOtp/success/lockout
+        // clear it.
+        int max = properties.getSecurity().getOtpMaxAttempts();
+        long attempts = verificationCodeStore.increment(OTP_ATTEMPTS_PREFIX + destination, OTP_TTL);
+        if (attempts > max) {
+            lockOut(destination);
+            throw new BadRequestException(invalid);
         }
-        verificationCodeStore.remove(OTP_PREFIX + destination);
+
+        String guessDigest = otpDigest(destination, request.otp().trim());
+        if (!digestsEqual(expectedDigest, guessDigest)) {
+            if (attempts >= max) {
+                lockOut(destination);
+            }
+            throw new BadRequestException(invalid);
+        }
+        // Single-use: exactly one concurrent verifier wins the atomic consume (GETDEL / atomic remove). Re-compare the
+        // consumed value so a code replaced by a resend in the meantime cannot be spent with the old guess.
+        String consumed = verificationCodeStore.consume(OTP_PREFIX + destination).orElse(null);
+        if (consumed == null || !digestsEqual(consumed, guessDigest)) {
+            throw new BadRequestException(invalid);
+        }
         verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
 
         String verificationToken = UUID.randomUUID().toString();
+        // The destination is kept here on purpose: the token proves "this destination was verified" for a later step.
         verificationCodeStore.put(OTP_VERIFICATION_PREFIX + verificationToken, destination, Duration.ofMinutes(15));
         AuthTokenResponse tokens = findOptionalByUsername(destination)
                 .map(this::createTokenResponse)
@@ -139,35 +152,60 @@ public class AuthServiceImpl implements AuthService {
         return new OtpVerifyResponse(true, verificationToken, tokens);
     }
 
+    private void lockOut(String destination) {
+        // Burn the OTP but KEEP the attempts counter (it expires on its own and sendOtp clears it): requests still in
+        // flight keep getting counts above the limit instead of restarting at 1, so no further guess is ever compared.
+        verificationCodeStore.remove(OTP_PREFIX + destination);
+    }
+
+    private String otpDigest(String destination, String code) {
+        // Keyed with the JWT secret so a leaked Redis dump cannot be brute-forced offline without it.
+        return RedisKeys.sha256Hex("otp|" + properties.getSecurity().getJwt().getSecret() + "|" + destination + "|" + code);
+    }
+
+    private static boolean digestsEqual(String a, String b) {
+        return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+    }
+
     @Override
     public PasswordResetResponse forgotPassword(ForgotPasswordRequest request) {
         String destination = normalizeDestination(request.destination());
-        // Always return the same generic response so account existence is not revealed.
-        String resetToken = findOptionalByUsername(destination)
+        // Always return the same generic response so account existence is not revealed. Every request (known, unknown
+        // or inactive account) performs exactly one store write/delete, so response time does not depend on whether the
+        // account exists, not even while the store is down (a timeout then delays both cases equally).
+        String token = UUID.randomUUID().toString();
+        User eligible = findOptionalByUsername(destination)
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
-                .map(user -> {
-                    String token = UUID.randomUUID().toString();
-                    try {
-                        verificationCodeStore.put(RESET_PREFIX + token, user.getEmail(), RESET_TOKEN_TTL);
-                    } catch (org.springframework.data.redis.RedisConnectionFailureException
-                             | org.springframework.dao.QueryTimeoutException e) {
-                        // Best effort: same response as unknown account (no enumeration oracle during an outage).
-                        org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error(
-                                "Session store unavailable while issuing reset token: {}", e.getClass().getSimpleName());
-                        return null;
-                    }
-                    return token;
-                })
                 .orElse(null);
-        return new PasswordResetResponse(true, exposeDevCodes() ? resetToken : null);
+        boolean stored = false;
+        try {
+            if (eligible != null) {
+                verificationCodeStore.put(RESET_PREFIX + token, eligible.getId().toString(), RESET_TOKEN_TTL);
+                stored = true;
+            } else {
+                verificationCodeStore.remove(RESET_PREFIX + token); // decoy op on a random key
+            }
+        } catch (org.springframework.data.redis.RedisConnectionFailureException
+                 | org.springframework.dao.QueryTimeoutException e) {
+            org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error(
+                    "Session store unavailable while handling forgot-password: {}", e.getClass().getSimpleName());
+        }
+        return new PasswordResetResponse(true, exposeDevCodes() && stored ? token : null);
     }
 
     @Override
     @Transactional
     public PasswordResetResponse resetPassword(ResetPasswordRequest request) {
-        String email = verificationCodeStore.consume(RESET_PREFIX + request.resetToken().trim())
+        String userId = verificationCodeStore.consume(RESET_PREFIX + request.resetToken().trim())
                 .orElseThrow(() -> new BadRequestException("Password reset token is invalid or expired"));
-        User user = userRepository.findByEmailIgnoreCase(email)
+        UUID id;
+        try {
+            id = UUID.fromString(userId);
+        } catch (IllegalArgumentException legacyOrCorrupt) {
+            // Old-format (raw email) or corrupt value: fail closed as an invalid token, never a 500.
+            throw new BadRequestException("Password reset token is invalid or expired");
+        }
+        User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User was not found"));
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
@@ -179,7 +217,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthTokenResponse refreshToken(RefreshTokenRequest request) {
         RefreshTokenSession session = refreshTokenStore.consume(request.refreshToken().trim())
                 .orElseThrow(() -> new UnauthorizedException("Refresh token is invalid or expired"));
-        User user = userRepository.findByEmailIgnoreCase(session.email())
+        User user = userRepository.findById(session.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User was not found"));
         return createTokenResponse(user);
     }
@@ -195,7 +233,7 @@ public class AuthServiceImpl implements AuthService {
                 .plus(properties.getSecurity().getJwt().getRefreshTokenTtlDays(), ChronoUnit.DAYS);
         return new AuthTokenResponse(
                 jwtService.createAccessToken(user),
-                refreshTokenStore.create(user.getId(), user.getEmail(), refreshTokenExpiresAt),
+                refreshTokenStore.create(user.getId(), refreshTokenExpiresAt),
                 "Bearer",
                 accessTokenExpiresAt);
     }

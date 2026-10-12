@@ -33,8 +33,9 @@ public final class ScratchDb implements AutoCloseable {
         try (Connection c = DriverManager.getConnection(ADMIN_URL, USER, PASSWORD)) {
             return c.isValid(2);
         } catch (SQLException e) {
-            // CI guard: set BUDGETME_TEST_REQUIRE_PG=true to FAIL instead of silently skipping DB tests.
-            if ("true".equalsIgnoreCase(env("BUDGETME_TEST_REQUIRE_PG", "false"))) {
+            // CI guard: set env BUDGETME_TEST_REQUIRE_PG=true (or -Dbudgetme.test.requirePg=true) to FAIL instead of
+            // silently skipping DB tests.
+            if ("true".equalsIgnoreCase(env("BUDGETME_TEST_REQUIRE_PG", System.getProperty("budgetme.test.requirePg", "false")))) {
                 throw new IllegalStateException(
                         "BUDGETME_TEST_REQUIRE_PG=true but Postgres is unreachable at " + ADMIN_URL, e);
             }

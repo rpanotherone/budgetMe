@@ -32,10 +32,9 @@ abstract class RefreshTokenStoreContractTest {
     void consumeReturnsSessionOnceThenEmpty() {
         UUID id = UUID.randomUUID();
         Instant exp = in(Duration.ofDays(1));
-        String t = store.create(id, "a@b.com", exp);
+        String t = store.create(id, exp);
         var s = store.consume(t).orElseThrow();
         assertThat(s.userId()).isEqualTo(id);
-        assertThat(s.email()).isEqualTo("a@b.com");
         assertThat(s.expiresAt().getEpochSecond()).isEqualTo(exp.getEpochSecond());
         assertThat(store.consume(t)).isEmpty(); // rotation: old token rejected
     }
@@ -44,7 +43,7 @@ abstract class RefreshTokenStoreContractTest {
     void tokensAreUniqueAndLongEnough() {
         var seen = new HashSet<String>();
         for (int i = 0; i < 200; i++) {
-            String t = store.create(UUID.randomUUID(), "a@b.com", in(Duration.ofDays(1)));
+            String t = store.create(UUID.randomUUID(), in(Duration.ofDays(1)));
             assertThat(t).hasSizeGreaterThanOrEqualTo(64).matches("[A-Za-z0-9_-]+");
             assertThat(seen.add(t)).isTrue();
         }
@@ -52,7 +51,7 @@ abstract class RefreshTokenStoreContractTest {
 
     @Test
     void revokeInvalidatesAndIsIdempotent() {
-        String t = store.create(UUID.randomUUID(), "a@b.com", in(Duration.ofDays(1)));
+        String t = store.create(UUID.randomUUID(), in(Duration.ofDays(1)));
         store.revoke(t);
         store.revoke(t);
         assertThat(store.consume(t)).isEmpty();
@@ -60,8 +59,8 @@ abstract class RefreshTokenStoreContractTest {
 
     @Test
     void revokeOneLeavesOthers() {
-        String t1 = store.create(UUID.randomUUID(), "a@b.com", in(Duration.ofDays(1)));
-        String t2 = store.create(UUID.randomUUID(), "a@b.com", in(Duration.ofDays(1)));
+        String t1 = store.create(UUID.randomUUID(), in(Duration.ofDays(1)));
+        String t2 = store.create(UUID.randomUUID(), in(Duration.ofDays(1)));
         store.revoke(t1);
         assertThat(store.consume(t2)).isPresent();
     }
@@ -74,20 +73,20 @@ abstract class RefreshTokenStoreContractTest {
 
     @Test
     void alreadyExpiredSessionIsNeverUsable() {
-        String t = store.create(UUID.randomUUID(), "a@b.com", Instant.now().minusSeconds(10));
+        String t = store.create(UUID.randomUUID(), Instant.now().minusSeconds(10));
         assertThat(store.consume(t)).isEmpty();
     }
 
     @Test
     void sessionExpiresAfterTtl() throws Exception {
-        String t = store.create(UUID.randomUUID(), "a@b.com", Instant.now().plusMillis(1200));
+        String t = store.create(UUID.randomUUID(), Instant.now().plusMillis(1200));
         Thread.sleep(2300);
         assertThat(store.consume(t)).isEmpty();
     }
 
     @Test
     void concurrentConsumeYieldsExactlyOneWinner() throws Exception {
-        String t = store.create(UUID.randomUUID(), "a@b.com", in(Duration.ofDays(1)));
+        String t = store.create(UUID.randomUUID(), in(Duration.ofDays(1)));
         var pool = Executors.newFixedThreadPool(16);
         var fs = new ArrayList<Future<Boolean>>();
         for (int i = 0; i < 64; i++) {
