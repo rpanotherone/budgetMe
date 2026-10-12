@@ -1,0 +1,44 @@
+# Local setup
+
+## Prerequisites
+- JDK 21, Maven, Docker with Compose v2 (`docker compose`), Flutter SDK (for the app).
+
+## Start infrastructure
+From the repo root:
+
+    docker compose up -d
+    docker compose ps        # both services should be "healthy"
+
+Starts Postgres 16 (`127.0.0.1:5432`) and Redis 7 (`127.0.0.1:6379`), localhost-only, with named volumes
+`postgres_data` / `redis_data`. Dev-only credentials default to the `local` profile values
+(DB `budgetMe_0.0.1`, user `postgres`, password `root`; Redis no password). Override with `DB_NAME`,
+`DB_USERNAME`, `DB_PASSWORD`, `DB_PORT`, `REDIS_PORT`, `REDIS_PASSWORD` in a root `.env` (git-ignored); if you
+change them, set the same `DB_*`/`REDIS_*` env vars for the app (see `backend/.env.example`).
+
+## Run the backend
+The `local` profile (default) already points at those defaults (`application-local.yml`: `DB_URL`,
+`DB_USERNAME`, `DB_PASSWORD`; Redis `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASSWORD` in `application.yml`).
+
+    cd backend && mvn spring-boot:run
+
+Redis is not consumed by the app yet (module 0.5).
+
+## Schema / Flyway
+On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
+Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.
+
+## Reset the database
+    docker compose down -v   # removes containers AND volumes (all data lost)
+    docker compose up -d
+
+## Tests
+    cd backend && mvn -q test -DforkCount=0
+DB-backed tests are skipped when no scratch Postgres is available.
+
+## Flutter app -> backend
+`AppConfig` defaults `API_BASE_URL` to `http://localhost:8080` (iOS simulator, desktop, web). The Android
+emulator cannot reach host `localhost`; use the host alias:
+
+    flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+
+A physical device needs your machine's LAN IP, and the backend CORS/bind settings may need adjusting.
