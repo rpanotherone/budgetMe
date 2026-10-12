@@ -31,7 +31,7 @@ class SecurityPropertiesBindingTest {
 
     @Test
     void baseConfigDefaultsAreSecure() throws Exception {
-        BudgetMeProperties p = bind("application.yml", Map.of());
+        BudgetMeProperties p = bind("application.yml", Map.of("JWT_SECRET", "x", "CORS_ALLOWED_ORIGINS", "https://a.example"));
         assertThat(p.getSecurity().isExposeDevCodes()).isFalse();
         assertThat(p.getSecurity().getOtpMaxAttempts()).isEqualTo(5);
     }
@@ -45,7 +45,7 @@ class SecurityPropertiesBindingTest {
     @Test
     void envOverridesAreHonoured() throws Exception {
         BudgetMeProperties p = bind("application.yml",
-                Map.of("EXPOSE_DEV_CODES", "true", "OTP_MAX_ATTEMPTS", "3"));
+                Map.of("EXPOSE_DEV_CODES", "true", "OTP_MAX_ATTEMPTS", "3", "JWT_SECRET", "x", "CORS_ALLOWED_ORIGINS", "https://a.example"));
         assertThat(p.getSecurity().isExposeDevCodes()).isTrue();
         assertThat(p.getSecurity().getOtpMaxAttempts()).isEqualTo(3);
     }
