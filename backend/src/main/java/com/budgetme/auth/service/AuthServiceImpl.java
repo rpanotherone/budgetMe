@@ -90,10 +90,9 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     public AuthTokenResponse login(LoginRequest request) {
         User user = findByUsername(request.username());
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("User account is not active");
-        }
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        // Same generic error for inactive accounts and wrong passwords (no status disclosure).
+        if (user.getStatus() != UserStatus.ACTIVE
+                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new UnauthorizedException("Invalid username or password");
         }
 

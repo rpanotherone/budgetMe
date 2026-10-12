@@ -7,7 +7,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 
 | # | Module | Branch | Dev | Test | CTO review | Merged |
 |---|--------|--------|-----|------|------------|--------|
-| 0.1 | Auth security fixes (OTP/reset token leak, enumeration, OTP attempt limit) | feature/p0-auth-security | ⬜ | ⬜ | ⬜ | ⬜ |
+| 0.1 | Auth security fixes (OTP/reset token leak, enumeration, OTP attempt limit) | feature/p0-auth-security | ✅ | ✅ | ✅ | ✅ |
 | 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -38,3 +38,6 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-12 | Product name: **BudgetMe** | Matches code, packages and tracker. Design docs/UI files saying "BudgetPro" are to be treated as BudgetMe. |
 | 2026-10-12 | Money entries use one **Expense** table with `type` = INCOME or EXPENSE | Owner decision: income and expense are added and handled in the same table. |
 | 2026-10-12 | Password hashing: **BCrypt** | Already implemented; owner decision. |
+| 2026-10-12 | OTP attempt counter stays non-atomic (peek+put) for now | Single-instance in-memory store; worst case a few extra guesses in a race. Make atomic with Redis INCR in module 0.5 (Redis stores). |
+| 2026-10-12 | `/login` returns the same generic "Invalid username or password" for inactive and unknown users | Fixed in module 0.1 review (tiny, safe); no client depends on the old message. |
+| 2026-10-12 | Surefire fork crash left to module 0.6 | Tests run with `-DforkCount=0` until then. |
