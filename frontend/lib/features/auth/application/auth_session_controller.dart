@@ -37,7 +37,12 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
       return await _repository.currentUser();
     } on DioException catch (e) {
       final status = e.response?.statusCode;
-      if (status == 401 || status == 403) {
+      // A first-attempt 401 means the interceptor's refresh either already
+      // expired the session (tokens cleared) or failed transiently (network,
+      // 5xx) - then keep the tokens. A 401 after a successful refresh and
+      // retry, or a 403, is a definitive rejection.
+      final retried = e.requestOptions.extra['auth_retried'] == true;
+      if ((status == 401 && retried) || status == 403) {
         await _tokens.clear();
       }
       // On a network error tokens are kept so the next launch can restore.

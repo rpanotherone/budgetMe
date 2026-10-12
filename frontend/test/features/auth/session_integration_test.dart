@@ -82,8 +82,8 @@ void main() {
   test('startup with no tokens makes no network call', () async {
     final r = _Rig(<String, String>{});
     addTearDown(r.container.dispose);
-    expect(await r.container.read(authSessionControllerProvider.future),
-        isNull);
+    expect(
+        await r.container.read(authSessionControllerProvider.future), isNull);
     expect(r.calls, isEmpty);
   });
 
@@ -106,8 +106,8 @@ void main() {
       TokenKeys.refreshToken: 'r1',
     }, server: _Server.revoked);
     addTearDown(r.container.dispose);
-    expect(await r.container.read(authSessionControllerProvider.future),
-        isNull);
+    expect(
+        await r.container.read(authSessionControllerProvider.future), isNull);
     expect(r.storage.values, isEmpty);
     expect(r.container.read(authSessionControllerProvider).hasError, isFalse);
   });
@@ -118,8 +118,8 @@ void main() {
       TokenKeys.refreshToken: 'r1',
     }, server: _Server.offline);
     addTearDown(r.container.dispose);
-    expect(await r.container.read(authSessionControllerProvider.future),
-        isNull);
+    expect(
+        await r.container.read(authSessionControllerProvider.future), isNull);
     expect(r.storage.values[TokenKeys.accessToken], 'expired');
     expect(r.storage.values[TokenKeys.refreshToken], 'r1');
   });
@@ -130,8 +130,8 @@ void main() {
     addTearDown(r.container.dispose);
     await r.container.read(authSessionControllerProvider.future);
     final ctl = r.container.read(authSessionControllerProvider.notifier);
-    await expectLater(ctl.login(username: 'u', password: 'p'),
-        throwsA(isA<DioException>()));
+    await expectLater(
+        ctl.login(username: 'u', password: 'p'), throwsA(isA<DioException>()));
     final s = r.container.read(authSessionControllerProvider);
     expect(s, isA<AsyncData<Object?>>());
     expect(s.valueOrNull, isNull);
@@ -153,8 +153,7 @@ void main() {
     expect(s.valueOrNull, isNull);
   });
 
-  test('logout with backend failing still clears tokens and session',
-      () async {
+  test('logout with backend failing still clears tokens and session', () async {
     final r = _Rig(<String, String>{
       TokenKeys.accessToken: 'fresh',
       TokenKeys.refreshToken: 'r1',
@@ -165,7 +164,6 @@ void main() {
     await r.container.read(authSessionControllerProvider.notifier).logout();
     expect(r.calls, contains(ApiEndpoints.authLogout));
     expect(r.storage.values, isEmpty);
-    expect(r.container.read(authSessionControllerProvider).valueOrNull,
-        isNull);
+    expect(r.container.read(authSessionControllerProvider).valueOrNull, isNull);
   });
 }

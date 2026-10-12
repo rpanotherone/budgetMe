@@ -100,12 +100,12 @@ class AuthInterceptor extends Interceptor {
 
   /// Returns the new access token, or null if the refresh did not succeed.
   Future<String?> _refresh() async {
-    final refreshToken = await _tokens.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      await _expire();
-      return null;
-    }
     try {
+      final refreshToken = await _tokens.readRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) {
+        await _expire();
+        return null;
+      }
       final response = await _refreshDio.post<Map<String, dynamic>>(
         ApiEndpoints.authRefreshToken,
         data: <String, dynamic>{'refreshToken': refreshToken},
@@ -129,13 +129,20 @@ class AuthInterceptor extends Interceptor {
       }
       return null;
     } catch (_) {
+      // Malformed refresh response or storage failure: end the session.
       await _expire();
       return null;
     }
   }
 
   Future<void> _expire() async {
-    await _tokens.clear();
-    await _onSessionExpired();
+    try {
+      await _tokens.clear();
+    } catch (_) {
+      // Storage failure must not break the request pipeline.
+    }
+    try {
+      await _onSessionExpired();
+    } catch (_) {}
   }
 }

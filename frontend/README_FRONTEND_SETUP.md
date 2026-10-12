@@ -38,7 +38,7 @@ flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://YOUR_M
 ## Configuration Keys
 
 ```text
-APP_ENV=local | dev | staging | prod
+APP_ENV=local | dev | staging | prod  (unset = local; any unknown value is treated as prod, logs off)
 API_BASE_URL=   (optional; default http://10.0.2.2:8080 on Android, http://localhost:8080 elsewhere)
 API_CONNECT_TIMEOUT_MS=15000
 API_RECEIVE_TIMEOUT_MS=15000

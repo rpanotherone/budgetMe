@@ -84,8 +84,11 @@ class _Onboarding implements OnboardingStorage {
   Future<void> markSeen() async => seen = true;
 }
 
-DioException _dioError(int? status) => DioException(
-      requestOptions: RequestOptions(path: '/x'),
+DioException _dioError(int? status, {bool retried = false}) => DioException(
+      requestOptions: RequestOptions(
+        path: '/x',
+        extra: <String, dynamic>{'auth_retried': retried},
+      ),
       response: status == null
           ? null
           : Response<dynamic>(
@@ -166,8 +169,17 @@ void main() {
       expect(await c.read(authSessionControllerProvider.future), _user);
     });
 
-    test('rejected session (401 after refresh) clears tokens', () async {
+    test('first-attempt 401 (refresh failed transiently) keeps tokens',
+        () async {
       final repo = _Repo()..currentUserError = _dioError(401);
+      final storage = FakeSecureStorage(_tokens);
+      final c = _container(repo, storage);
+      expect(await c.read(authSessionControllerProvider.future), isNull);
+      expect(storage.values, isNotEmpty);
+    });
+
+    test('rejected session (401 after refresh) clears tokens', () async {
+      final repo = _Repo()..currentUserError = _dioError(401, retried: true);
       final storage = FakeSecureStorage(_tokens);
       final c = _container(repo, storage);
       expect(await c.read(authSessionControllerProvider.future), isNull);

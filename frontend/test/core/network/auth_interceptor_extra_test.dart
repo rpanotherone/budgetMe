@@ -182,8 +182,7 @@ void main() {
           reason: p);
       expect(e.refreshCalls, 0, reason: p);
       expect(e.expired, 0, reason: p);
-      expect(
-          e.adapter.requests.single.headers.containsKey('Authorization'),
+      expect(e.adapter.requests.single.headers.containsKey('Authorization'),
           isFalse,
           reason: p);
     }
@@ -194,8 +193,8 @@ void main() {
     for (final p in <String>['/boom', '/forbidden']) {
       await expectLater(
         e.dio.get<dynamic>(p),
-        throwsA(isA<DioException>().having((x) => x.response?.statusCode,
-            'status', p == '/boom' ? 500 : 403)),
+        throwsA(isA<DioException>().having(
+            (x) => x.response?.statusCode, 'status', p == '/boom' ? 500 : 403)),
       );
     }
     expect(e.refreshCalls, 0);

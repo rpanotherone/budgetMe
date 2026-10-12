@@ -42,18 +42,25 @@ void main() {
     });
   });
 
-  test('fromName maps known names; unknown falls back to local', () {
+  test('fromName maps known names; unknown fails closed to prod', () {
     for (final e in AppEnvironment.values) {
       expect(AppEnvironment.fromName(e.name), e);
     }
-    expect(AppEnvironment.fromName('production'), AppEnvironment.local);
+    expect(AppEnvironment.fromName('production'), AppEnvironment.prod);
+    expect(AppEnvironment.fromName('prd'), AppEnvironment.prod);
+    expect(
+      AppConfig.resolveNetworkLogs(
+        override: '',
+        environment: AppEnvironment.fromName('prd'),
+      ),
+      isFalse,
+    );
   });
 
   test('base URL: whitespace override ignored, override trimmed', () {
     expect(AppConfig.resolveBaseUrl(override: '  ', isAndroid: true),
         AppConfig.androidEmulatorBaseUrl);
-    expect(
-        AppConfig.resolveBaseUrl(override: ' http://h:1 ', isAndroid: false),
+    expect(AppConfig.resolveBaseUrl(override: ' http://h:1 ', isAndroid: false),
         'http://h:1');
   });
 

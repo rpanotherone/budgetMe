@@ -13,7 +13,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ✅ | ✅ | ✅ | ✅ | compose not run — Docker unavailable |
 | 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ✅ | ✅ | ✅ | ✅ | Redis paths (Lua, GETDEL, TTLs) verified with mocks/fake only - no Redis available |
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ✅ | ✅ | ✅ | ✅ |
-| 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ⬜ | ⬜ | ⬜ | ⬜ |
+| 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ✅ | ✅ | ✅ | ✅ |
 | 1 | Groups (create, invite, roles, tenant isolation) | feature/groups | ⬜ | ⬜ | ⬜ | ⬜ |
 | 2 | Categories (tree, icons, system defaults) | feature/categories | ⬜ | ⬜ | ⬜ | ⬜ |
 | 3 | Plans | feature/plans | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -31,6 +31,8 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 15 | AI insights | feature/ai-insights | ⬜ | ⬜ | ⬜ | ⬜ |
 | 16 | SMS/WhatsApp OTP, icon manager, configurable widgets | feature/extras | ⬜ | ⬜ | ⬜ | ⬜ |
 | 17 | Production readiness (rate limit, audit, Swagger, Dockerfile, CI, coverage) | feature/prod-readiness | ⬜ | ⬜ | ⬜ | ⬜ |
+
+**P0 complete.** Open items for the owner: Docker/compose never run; Redis paths verified with mocks only; Flutter app never run on a device/emulator; `budgetMe_0.0.1` DB may need recreating for Flyway validate; CI should set BUDGETME_TEST_REQUIRE_PG=true.
 
 ## Design decisions log (CTO)
 | Date | Decision | Rationale |
@@ -54,3 +56,4 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-13 | 0.4 (a): local Postgres major = **16** (image `postgres:16.4`) | Flyway warns above PG 17; 16 is supported. (Dev machine's native PG is 18.3; tests pass there.) Bump deliberately together with a Flyway upgrade. |
 | 2026-10-13 | 0.4 (b): `docker-compose.yml` at repo root; project `budgetme`; ports bound to 127.0.0.1; dev-default creds overridable via root `.env` (now git-ignored) | One-command `docker compose up -d`. Redis uses `sh -c "exec redis-server ... ${REDIS_PASSWORD:+--requirepass ...}"`: empty or set password both valid; `$$` escapes compose interpolation. |
 | 2026-10-13 | 0.4 (c): OPEN ITEM for owner's P0 review: run `docker compose up -d` on a Docker machine and confirm both services healthy | Docker unavailable here; compose was never executed, only reviewed by reading. |
+| 2026-10-13 | CTO review 0.8: (a) unknown/typo `APP_ENV` now fails closed to `prod` (logs off), with debug-mode warning; unset still defaults to `local`. (b) startup `/users/me` first-attempt 401 keeps tokens (interceptor already clears them on a definitive refresh rejection; transient refresh failure keeps session); only 401-after-retry or 403 clears. (c) accepted for P0: startup network error shows login without an offline/retry state; tokens are kept and only replaced on successful login - follow-up for offline-sync module 13. (d) accepted: deep link during session load lands on home (target lost). (e) refresh failure expires session only on 400/401/403 (404/5xx/network keep it, so a bad deploy does not mass-logout); accepted. (f) `_refresh`/`_expire` now tolerate secure-storage exceptions; router is default-deny (every non-public path requires auth; all 18 routes classified); docs updated. |
