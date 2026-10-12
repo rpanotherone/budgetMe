@@ -28,7 +28,7 @@ services:
     container_name: budgetme-redis
     restart: unless-stopped
     # Dev default: no password (matches REDIS_PASSWORD default of empty). Set REDIS_PASSWORD to require one.
-    command: ["sh", "-c", "exec redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass \"$$REDIS_PASSWORD\"}"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes $${REDIS_PASSWORD:+--requirepass \"$$REDIS_PASSWORD\"}"]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
