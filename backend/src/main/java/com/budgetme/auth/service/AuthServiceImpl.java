@@ -106,8 +106,9 @@ public class AuthServiceImpl implements AuthService {
         String destination = normalizeDestination(request.destination());
         String otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
         // Only a keyed hash of (destination, code) is stored; the plaintext code never reaches the store.
+        // The attempts counter is bound to the stored digest (see attemptsKey), so a resend automatically starts a fresh
+        // counter: no separate, non-atomic reset step, and stale in-flight attempts can only touch the old OTP's counter.
         verificationCodeStore.put(OTP_PREFIX + destination, otpDigest(destination, otp), OTP_TTL);
-        verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
 
         return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), exposeDevCodes() ? otp : null);
     }
@@ -121,12 +122,13 @@ public class AuthServiceImpl implements AuthService {
 
         // Count the attempt BEFORE evaluating the guess. INCR is atomic, so concurrent requests get distinct counts and
         // at most otpMaxAttempts guesses are ever compared, even for requests that were already in flight when the
-        // limit was reached. The counter lives OTP_TTL from the first attempt (fixed window); sendOtp/success/lockout
-        // clear it.
+        // limit was reached. The counter lives OTP_TTL from the first attempt (fixed window) and belongs to ONE OTP
+        // (success or a resend replace it). Over-limit requests do NOT delete the OTP: the counter alone blocks them, and
+        // deleting here could burn a valid OTP while counted, correct requests are still on their way to consume.
         int max = properties.getSecurity().getOtpMaxAttempts();
-        long attempts = verificationCodeStore.increment(OTP_ATTEMPTS_PREFIX + destination, OTP_TTL);
+        String attemptsKey = attemptsKey(destination, expectedDigest);
+        long attempts = verificationCodeStore.increment(attemptsKey, OTP_TTL);
         if (attempts > max) {
-            lockOut(destination, expectedDigest);
             throw new BadRequestException(invalid);
         }
 
@@ -143,7 +145,7 @@ public class AuthServiceImpl implements AuthService {
         if (consumed == null || !digestsEqual(consumed, guessDigest)) {
             throw new BadRequestException(invalid);
         }
-        verificationCodeStore.remove(OTP_ATTEMPTS_PREFIX + destination);
+        verificationCodeStore.remove(attemptsKey);
 
         String verificationToken = UUID.randomUUID().toString();
         // The destination is kept here on purpose: the token proves "this destination was verified" for a later step.
@@ -154,8 +156,13 @@ public class AuthServiceImpl implements AuthService {
         return new OtpVerifyResponse(true, verificationToken, tokens);
     }
 
+    private static String attemptsKey(String destination, String digest) {
+        // Bound to the OTP (its digest): a resend gets a fresh counter atomically with the new digest.
+        return OTP_ATTEMPTS_PREFIX + destination + "|" + digest;
+    }
+
     private void lockOut(String destination, String expiredDigest) {
-        // Burn the OTP but KEEP the attempts counter (it expires on its own and sendOtp clears it): requests still in
+        // Burn the OTP once the last allowed attempt failed, but KEEP the attempts counter (it expires on its own): requests still in
         // flight keep getting counts above the limit instead of restarting at 1, so no further guess is ever compared.
         // Delete only the OTP that was actually compared: a fresh OTP issued by a resend in the meantime survives.
         verificationCodeStore.removeIfEquals(OTP_PREFIX + destination, expiredDigest);
@@ -225,6 +232,8 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User was not found"));
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        // A password reset must end every existing session (an attacker who held a refresh token loses it).
+        refreshTokenStore.revokeAllForUser(user.getId());
         return new PasswordResetResponse(true, null);
     }
 
@@ -234,7 +243,8 @@ public class AuthServiceImpl implements AuthService {
         RefreshTokenSession session = refreshTokenStore.consume(request.refreshToken().trim())
                 .orElseThrow(() -> new UnauthorizedException("Refresh token is invalid or expired"));
         User user = userRepository.findById(session.userId())
-                .orElseThrow(() -> new ResourceNotFoundException("User was not found"));
+                // A session whose user no longer exists is simply invalid (401), so clients end the session cleanly.
+                .orElseThrow(() -> new UnauthorizedException("Refresh token is invalid or expired"));
         return createTokenResponse(user);
     }
 

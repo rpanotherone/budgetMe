@@ -32,6 +32,7 @@ class RedisStoresTest {
         redis = mock(StringRedisTemplate.class);
         ops = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(ops);
+        when(redis.opsForSet()).thenReturn(mock(org.springframework.data.redis.core.SetOperations.class));
     }
 
     @Test
@@ -103,7 +104,7 @@ class RedisStoresTest {
         when(ops.getAndDelete(k)).thenReturn(null);
         assertThat(store.consume(token)).isEmpty();
         store.revoke(token);
-        verify(redis).delete(k);
+        verify(ops, org.mockito.Mockito.atLeast(2)).getAndDelete(k); // revoke = GETDEL (keeps the per-user index clean)
     }
 
     @Test

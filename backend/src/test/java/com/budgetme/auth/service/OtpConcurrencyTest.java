@@ -458,4 +458,119 @@ class OtpConcurrencyTest {
         assertThat(verify(service(new RedisVerificationCodeStore(fake), other), otp)).isFalse();
         assertThat(verify(a, otp)).isTrue();
     }
+
+    // ---- B-2: a burst of identical correct verifies never burns the OTP ----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void identicalCorrectBurstsAboveTheLimitStillSucceedExactlyOnce(String backend) throws Exception {
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true); // default max attempts (5): bursts of 10 and 20 exceed it
+        for (int n : new int[] {5, 10, 20}) {
+            for (int trial = 0; trial < 20; trial++) {
+                GatedStore store = new GatedStore(backend(backend), n, new CountDownLatch(0));
+                AuthServiceImpl s = service(store, props);
+                String otp = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+                ExecutorService pool = Executors.newFixedThreadPool(n);
+                List<Future<Boolean>> results = new ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    results.add(pool.submit(() -> verify(s, otp)));
+                }
+                int successes = countTrue(results);
+                pool.shutdownNow();
+                assertThat(successes).as("n=" + n + " trial " + trial).isEqualTo(1);
+            }
+        }
+    }
+
+    // ---- B-3: the attempts counter belongs to one OTP; resend is atomic ----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void resendGivesTheNewOtpAFreshCounterAndStaleAttemptsCannotTouchIt(String backend) {
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        VerificationCodeStore store = backend(backend);
+        AuthServiceImpl s = service(store, props);
+        String old = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        for (int i = 0; i < 4; i++) {
+            assertThat(verify(s, wrong(old, i))).isFalse(); // stale counter now at 4 for the old OTP
+        }
+        String fresh = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        // fresh OTP: a full set of 4 wrong guesses is still allowed, and the correct one still works afterwards
+        for (int i = 0; i < 4; i++) {
+            assertThat(verify(s, wrong(fresh, i))).isFalse();
+        }
+        assertThat(verify(s, fresh)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void verifyThatPeekedTheNewDigestNeverUsesTheStaleCounter(String backend) {
+        // Deterministic version of the old window: 4 wrong guesses exist, then a resend lands between "peek" and the
+        // counter increment of another verify (wrong guess). Old behaviour: stale counter hit the limit and the fresh
+        // OTP was deleted. Now the counter is keyed by the digest that was peeked.
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        VerificationCodeStore store = backend(backend);
+        AuthServiceImpl s = service(store, props);
+        String old = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        for (int i = 0; i < 4; i++) {
+            assertThat(verify(s, wrong(old, i))).isFalse();
+        }
+        String[] fresh = new String[1];
+        VerificationCodeStore racing = new VerificationCodeStore() {
+            boolean done;
+
+            @Override
+            public void put(String key, String value, Duration ttl) {
+                store.put(key, value, ttl);
+            }
+
+            @Override
+            public Optional<String> consume(String key) {
+                return store.consume(key);
+            }
+
+            @Override
+            public Optional<String> peek(String key) {
+                Optional<String> v = store.peek(key);
+                if (key.startsWith("otp:") && !done) {
+                    done = true;
+                    fresh[0] = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp(); // resend right after our peek
+                }
+                return v; // we hold the OLD digest, the store already has the new one
+            }
+
+            @Override
+            public void remove(String key) {
+                store.remove(key);
+            }
+
+            @Override
+            public void removeIfEquals(String key, String expectedValue) {
+                store.removeIfEquals(key, expectedValue);
+            }
+
+            @Override
+            public long increment(String key, Duration ttl) {
+                return store.increment(key, ttl);
+            }
+        };
+        assertThat(verify(service(racing, props), wrong(old, 50))).isFalse(); // 5th wrong guess on the OLD otp
+        assertThat(verify(s, fresh[0])).as("fresh OTP survives the stale lockout").isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void exhaustedOtpStaysRejectedForCorrectCode(String backend) {
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        AuthServiceImpl s = service(backend(backend), props);
+        String otp = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        for (int i = 0; i < 12; i++) {
+            assertThat(verify(s, wrong(otp, i))).isFalse();
+        }
+        assertThat(verify(s, otp)).isFalse();
+    }
 }

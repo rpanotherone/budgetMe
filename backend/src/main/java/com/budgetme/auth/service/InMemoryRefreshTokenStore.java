@@ -36,6 +36,11 @@ public class InMemoryRefreshTokenStore implements RefreshTokenStore {
     }
 
     @Override
+    public void revokeAllForUser(UUID userId) {
+        sessions.values().removeIf(s -> s.userId().equals(userId));
+    }
+
+    @Override
     public void revoke(String refreshToken) {
         sessions.remove(refreshToken);
     }

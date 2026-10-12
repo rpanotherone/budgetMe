@@ -99,6 +99,38 @@ abstract class RefreshTokenStoreContractTest {
         pool.shutdown();
         assertThat(wins).isEqualTo(1);
     }
+
+    @Test
+    void revokeAllForUserEndsOnlyThatUsersSessions() {
+        UUID alice = UUID.randomUUID();
+        UUID bob = UUID.randomUUID();
+        String a1 = store.create(alice, in(Duration.ofDays(1)));
+        String a2 = store.create(alice, in(Duration.ofDays(1)));
+        String b1 = store.create(bob, in(Duration.ofDays(1)));
+        String consumedBefore = store.create(alice, in(Duration.ofDays(1)));
+        assertThat(store.consume(consumedBefore)).isPresent();
+
+        store.revokeAllForUser(alice);
+
+        assertThat(store.consume(a1)).isEmpty();
+        assertThat(store.consume(a2)).isEmpty();
+        assertThat(store.consume(b1)).isPresent();
+        // sessions created after the revoke work again (new login after a reset)
+        String a3 = store.create(alice, in(Duration.ofDays(1)));
+        assertThat(store.consume(a3)).isPresent();
+        store.revokeAllForUser(UUID.randomUUID()); // unknown user: no-op
+    }
+
+    @Test
+    void revokedAndRotatedTokensLeaveNoStaleIndexEntryThatBreaksLaterRevokeAll() {
+        UUID u = UUID.randomUUID();
+        String t1 = store.create(u, in(Duration.ofDays(1)));
+        store.revoke(t1);
+        String t2 = store.create(u, in(Duration.ofDays(1)));
+        store.revokeAllForUser(u);
+        assertThat(store.consume(t2)).isEmpty();
+        assertThat(store.consume(t1)).isEmpty();
+    }
 }
 
 class InMemoryRefreshTokenStoreContractTest extends RefreshTokenStoreContractTest {

@@ -395,4 +395,37 @@ class AuthServiceImplSecurityTest {
         assertThatThrownBy(() -> service.login(new LoginRequest(EMAIL, "bad")))
                 .isInstanceOf(UnauthorizedException.class);
     }
+
+    // ---- N-4 / N-5 ----
+
+    @Test
+    void refreshForDeletedUserIs401NotFound() {
+        java.util.UUID ghost = java.util.UUID.randomUUID();
+        String token = refreshStore.create(ghost, Instant.now().plusSeconds(600));
+        when(userRepository.findById(ghost)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.refreshToken(new RefreshTokenRequest(token)))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Refresh token is invalid or expired");
+    }
+
+    @Test
+    void passwordResetRevokesAllExistingRefreshSessionsButNewLoginWorks() {
+        existingActiveUser();
+        properties.getSecurity().setExposeDevCodes(true);
+        when(passwordEncoder.encode("newPass123")).thenReturn("newhash");
+        when(passwordEncoder.matches("newPass123", "newhash")).thenReturn(true);
+        String s1 = refreshStore.create(USER_ID, Instant.now().plusSeconds(600));
+        String s2 = refreshStore.create(USER_ID, Instant.now().plusSeconds(600));
+        String token = service.forgotPassword(new ForgotPasswordRequest(EMAIL)).devResetToken();
+
+        service.resetPassword(new ResetPasswordRequest(token, "newPass123"));
+
+        for (String old : new String[] {s1, s2}) {
+            assertThatThrownBy(() -> service.refreshToken(new RefreshTokenRequest(old)))
+                    .isInstanceOf(UnauthorizedException.class);
+        }
+        var login = service.login(new LoginRequest(EMAIL, "newPass123"));
+        assertThat(service.refreshToken(new RefreshTokenRequest(login.refreshToken())).accessToken())
+                .isEqualTo("access-jwt");
+    }
 }
