@@ -11,8 +11,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// Pass as `extra` to `context.go('/register', extra: registerLoginExtra)` to open the page in login mode (route paths
+/// stay unchanged).
+const String registerLoginExtra = 'login';
+
 class RegisterPage extends ConsumerStatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({this.startInLoginMode = false, super.key});
+
+  final bool startInLoginMode;
 
   @override
   ConsumerState<RegisterPage> createState() => _RegisterPageState();
@@ -24,7 +30,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  bool _loginMode = false;
+  late bool _loginMode = widget.startInLoginMode;
   bool _passwordVisible = false;
   String? _formError;
   bool _submitting = false;
@@ -193,7 +199,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               BmTextField(
                 controller: _fullNameController,
                 label: 'Full name',
-                hint: 'Rahul Sharma',
+                hint: 'Your full name',
                 icon: Icons.person_rounded,
                 onChanged: (_) => _clearError(),
               ),
@@ -202,7 +208,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             BmTextField(
               controller: _emailController,
               label: _loginMode ? 'Email or phone' : 'Email address',
-              hint: _loginMode ? 'rahul@email.com' : 'rahul@email.com',
+              hint: 'you@example.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
               onChanged: (_) => _clearError(),

@@ -97,7 +97,9 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/register',
         name: 'register',
-        builder: (context, state) => const RegisterPage(),
+        builder: (context, state) => RegisterPage(
+          startInLoginMode: state.extra == registerLoginExtra,
+        ),
       ),
       GoRoute(
         path: '/otp',

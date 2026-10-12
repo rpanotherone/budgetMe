@@ -121,7 +121,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             BmTextField(
               controller: _destinationController,
               label: 'Email or phone',
-              hint: 'rahul@email.com',
+              hint: 'you@example.com',
               icon: Icons.mail_rounded,
             ),
             const SizedBox(height: 14),
