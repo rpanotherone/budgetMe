@@ -1,0 +1,74 @@
+package com.budgetme.db;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Creates/drops throw-away Postgres databases named budgetme_tester_*. Never touches any other database:
+ * the admin connection targets the built-in "postgres" maintenance DB. Override with
+ * BUDGETME_TEST_PG_URL / _USER / _PASSWORD (URL = server URL incl. maintenance db).
+ */
+public final class ScratchDb implements AutoCloseable {
+
+    private static final String ADMIN_URL = env("BUDGETME_TEST_PG_URL", "jdbc:postgresql://localhost:5432/postgres");
+    private static final String USER = env("BUDGETME_TEST_PG_USER", "postgres");
+    private static final String PASSWORD = env("BUDGETME_TEST_PG_PASSWORD", "root");
+    private static final AtomicInteger SEQ = new AtomicInteger();
+
+    public final String name;
+
+    private ScratchDb(String name) {
+        this.name = name;
+    }
+
+    private static String env(String k, String d) {
+        String v = System.getenv(k);
+        return v == null || v.isBlank() ? d : v;
+    }
+
+    public static boolean available() {
+        try (Connection c = DriverManager.getConnection(ADMIN_URL, USER, PASSWORD)) {
+            return c.isValid(2);
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    public static ScratchDb create() throws SQLException {
+        String name = "budgetme_tester_" + ProcessHandle.current().pid() + "_" + SEQ.incrementAndGet();
+        try (Connection c = DriverManager.getConnection(ADMIN_URL, USER, PASSWORD); Statement s = c.createStatement()) {
+            s.execute("CREATE DATABASE " + name);
+        }
+        return new ScratchDb(name);
+    }
+
+    public String url() {
+        int i = ADMIN_URL.lastIndexOf('/');
+        return ADMIN_URL.substring(0, i + 1) + name;
+    }
+
+    public String user() {
+        return USER;
+    }
+
+    public String password() {
+        return PASSWORD;
+    }
+
+    public Connection connect() throws SQLException {
+        return DriverManager.getConnection(url(), USER, PASSWORD);
+    }
+
+    @Override
+    public void close() throws SQLException {
+        if (!name.startsWith("budgetme_tester_")) {
+            throw new IllegalStateException("refusing to drop " + name);
+        }
+        try (Connection c = DriverManager.getConnection(ADMIN_URL, USER, PASSWORD); Statement s = c.createStatement()) {
+            s.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)");
+        }
+    }
+}
