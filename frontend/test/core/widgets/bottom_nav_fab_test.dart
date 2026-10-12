@@ -1,5 +1,8 @@
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +35,14 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         final router = _router(entry.key, entry.value);
-        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authSessionControllerProvider.overrideWith(() => _NoSession()),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
         await tester.pumpAndSettle();
         // The test font (Ahem) is wider than the real one, so some headers overflow by a few px; that is
         // unrelated to this test.
@@ -50,4 +60,9 @@ void main() {
       });
     }
   }
+}
+
+class _NoSession extends AuthSessionController {
+  @override
+  Future<UserProfile?> build() async => null;
 }
