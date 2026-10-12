@@ -249,96 +249,110 @@ class _ProfileContent extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     UserProfile user,
-  ) async {
-    final TextEditingController nameController = TextEditingController(
-      text: user.fullName ?? '',
-    );
-    final TextEditingController phoneController = TextEditingController(
-      text: user.phone ?? '',
-    );
-    final TextEditingController currencyController = TextEditingController(
-      text: user.preferredCurrency ?? 'INR',
-    );
-    final TextEditingController localeController = TextEditingController(
-      text: user.locale ?? 'en-IN',
-    );
-
-    await showDialog<void>(
+  ) {
+    return showDialog<void>(
       context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.surfaceHigh,
-          title: const Text(
-            'Edit profile',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                TextField(
-                  controller: nameController,
-                  style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(labelText: 'Full name'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: phoneController,
-                  style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(labelText: 'Phone'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: currencyController,
-                  style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(labelText: 'Currency'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: localeController,
-                  style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(labelText: 'Locale'),
-                ),
-              ],
+      builder: (BuildContext dialogContext) => _EditProfileDialog(user: user),
+    );
+  }
+}
+
+/// Owns (and disposes) its text controllers, so they live exactly as long as the dialog's widgets, including the
+/// closing animation.
+class _EditProfileDialog extends ConsumerStatefulWidget {
+  const _EditProfileDialog({required this.user});
+
+  final UserProfile user;
+
+  @override
+  ConsumerState<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.user.fullName ?? '');
+  late final TextEditingController _phone =
+      TextEditingController(text: widget.user.phone ?? '');
+  late final TextEditingController _currency =
+      TextEditingController(text: widget.user.preferredCurrency ?? 'INR');
+  late final TextEditingController _locale =
+      TextEditingController(text: widget.user.locale ?? 'en-IN');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _currency.dispose();
+    _locale.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      await ref.read(authSessionControllerProvider.notifier).updateProfile(
+            fullName: _name.text,
+            phone: _phone.text,
+            preferredCurrency: _currency.text,
+            locale: _locale.text,
+          );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(error))),
+      );
+    }
+    if (mounted) {
+      navigator.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surfaceHigh,
+      title: const Text(
+        'Edit profile',
+        style: TextStyle(color: AppColors.textPrimary),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              controller: _name,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: const InputDecoration(labelText: 'Full name'),
             ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _phone,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: const InputDecoration(labelText: 'Phone'),
             ),
-            TextButton(
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                try {
-                  await ref
-                      .read(authSessionControllerProvider.notifier)
-                      .updateProfile(
-                        fullName: nameController.text,
-                        phone: phoneController.text,
-                        preferredCurrency: currencyController.text,
-                        locale: localeController.text,
-                      );
-                } catch (error) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(apiErrorMessage(error))),
-                  );
-                }
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop();
-                }
-              },
-              child: const Text('Save'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _currency,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: const InputDecoration(labelText: 'Currency'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _locale,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: const InputDecoration(labelText: 'Locale'),
             ),
           ],
-        );
-      },
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(onPressed: _save, child: const Text('Save')),
+      ],
     );
-
-    nameController.dispose();
-    phoneController.dispose();
-    currencyController.dispose();
-    localeController.dispose();
   }
 }
 
