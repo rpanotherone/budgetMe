@@ -10,7 +10,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 0.1 | Auth security fixes (OTP/reset token leak, enumeration, OTP attempt limit) | feature/p0-auth-security | ✅ | ✅ | ✅ | ✅ |
 | 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ✅ | ✅ | ✅ | ✅ |
 | 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ✅ | ✅ | ✅ | ✅ |
-| 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ⬜ | ⬜ | ⬜ | ⬜ |
+| 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ✅ | ✅ | ✅ | ✅ | compose not run — Docker unavailable |
 | 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ⬜ | ⬜ | ⬜ | ⬜ |
 | 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -48,3 +48,6 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-13 | 0.3 (d): no extra CHECK constraints / ON DELETE rules / NOT NULL on status columns now | Deferred to the owning feature module (groups, budgets, loans, notifications...) so rules match real delete/lifecycle semantics. Status columns stay nullable-with-default to match current entities. |
 | 2026-10-13 | 0.3 (e): `transactions` table/entity left as is | Module 5 will rename/replace it with the single Expense table (type INCOME/EXPENSE) via a new migration. Not redesigned in P0. |
 | 2026-10-13 | 0.3 (f): DB tests skip when Postgres is unreachable | Guard only connects to the `postgres` maintenance DB and creates/drops `budgetme_tester_*` (drop refuses other names); never touches `budgetMe_0.0.1`. |
+| 2026-10-13 | 0.4 (a): local Postgres major = **16** (image `postgres:16.4`) | Flyway warns above PG 17; 16 is supported. (Dev machine's native PG is 18.3; tests pass there.) Bump deliberately together with a Flyway upgrade. |
+| 2026-10-13 | 0.4 (b): `docker-compose.yml` at repo root; project `budgetme`; ports bound to 127.0.0.1; dev-default creds overridable via root `.env` (now git-ignored) | One-command `docker compose up -d`. Redis uses `sh -c "exec redis-server ... ${REDIS_PASSWORD:+--requirepass ...}"`: empty or set password both valid; `$$` escapes compose interpolation. |
+| 2026-10-13 | 0.4 (c): OPEN ITEM for owner's P0 review: run `docker compose up -d` on a Docker machine and confirm both services healthy | Docker unavailable here; compose was never executed, only reviewed by reading. |
