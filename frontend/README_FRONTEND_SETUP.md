@@ -17,13 +17,13 @@ flutter pub get
 
 ## Local Run
 
-Android emulator:
+Android emulator (default base URL; the define is optional):
 
 ```text
 flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://10.0.2.2:8080
 ```
 
-iOS simulator:
+iOS simulator / desktop / web (default base URL; the define is optional):
 
 ```text
 flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://localhost:8080
@@ -39,8 +39,8 @@ flutter run --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://YOUR_M
 
 ```text
 APP_ENV=local | dev | staging | prod
-API_BASE_URL=http://10.0.2.2:8080
+API_BASE_URL=   (optional; default http://10.0.2.2:8080 on Android, http://localhost:8080 elsewhere)
 API_CONNECT_TIMEOUT_MS=15000
 API_RECEIVE_TIMEOUT_MS=15000
-ENABLE_NETWORK_LOGS=true
+ENABLE_NETWORK_LOGS=   (optional; default true for APP_ENV=local, false otherwise, never in prod; secrets are redacted)
 ```

@@ -166,13 +166,9 @@ API_RECEIVE_TIMEOUT_MS
 ENABLE_NETWORK_LOGS
 ```
 
-Default API base URL:
+Default API base URL is platform-aware: Android uses `http://10.0.2.2:8080` (emulator host alias); iOS simulator, desktop and web use `http://localhost:8080`. `--dart-define=API_BASE_URL=...` always overrides it.
 
-```text
-http://10.0.2.2:8080
-```
-
-This default is correct for Android emulator access to a backend running on the host machine.
+`ENABLE_NETWORK_LOGS` defaults to `true` only when `APP_ENV=local` and `false` for dev/staging/prod; it is forced off in prod. When enabled, Authorization headers and sensitive body fields (password, token, accessToken, refreshToken, otp, devOtp, devResetToken) are redacted.
 
 ### Network
 
@@ -557,7 +553,7 @@ The frontend is designed to talk to the backend in:
 D:\allData\projects\BudjetMe\backend
 ```
 
-Default local backend URL:
+Default local backend URL (Android emulator; other platforms default to `http://localhost:8080`):
 
 ```text
 http://10.0.2.2:8080

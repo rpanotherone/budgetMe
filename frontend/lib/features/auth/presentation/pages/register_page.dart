@@ -27,6 +27,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   bool _loginMode = false;
   bool _passwordVisible = false;
   String? _formError;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -52,29 +53,39 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       }
     }
 
-    final controller = ref.read(authSessionControllerProvider.notifier);
-    if (_loginMode) {
-      await controller.login(
-        username: _emailController.text,
-        password: _passwordController.text,
-      );
-    } else {
-      await controller.register(
-        email: _emailController.text,
-        password: _passwordController.text,
-        fullName: _fullNameController.text,
-        phone: _phoneController.text,
-      );
-    }
-
-    final state = ref.read(authSessionControllerProvider);
-    if (!mounted) {
+    setState(() {
+      _submitting = true;
+    });
+    try {
+      final controller = ref.read(authSessionControllerProvider.notifier);
+      if (_loginMode) {
+        await controller.login(
+          username: _emailController.text,
+          password: _passwordController.text,
+        );
+      } else {
+        await controller.register(
+          email: _emailController.text,
+          password: _passwordController.text,
+          fullName: _fullNameController.text,
+          phone: _phoneController.text,
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _formError = apiErrorMessage(error);
+        });
+      }
       return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+        });
+      }
     }
-    if (state.hasError) {
-      setState(() {
-        _formError = apiErrorMessage(state.error);
-      });
+    if (!mounted) {
       return;
     }
     context.go('/home');
@@ -157,8 +168,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(authSessionControllerProvider);
-    final bool loading = session.isLoading;
+    final bool loading = _submitting;
 
     return BmScreen(
       child: SingleChildScrollView(

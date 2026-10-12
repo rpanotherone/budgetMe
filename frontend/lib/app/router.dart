@@ -16,100 +16,171 @@ import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart'
 import 'package:budgetme/features/transactions/presentation/pages/add_expense_page.dart';
 import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
+import 'package:budgetme/features/splash/presentation/pages/splash_page.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-final GoRouter appRouter = GoRouter(
-  initialLocation: '/',
-  routes: <RouteBase>[
-    GoRoute(
-      path: '/',
-      name: 'onboarding',
-      builder: (context, state) => const OnboardingPage(),
-    ),
-    GoRoute(
-      path: '/register',
-      name: 'register',
-      builder: (context, state) => const RegisterPage(),
-    ),
-    GoRoute(
-      path: '/otp',
-      name: 'otp',
-      builder: (context, state) => const OtpPage(),
-    ),
-    GoRoute(
-      path: '/forgot-password',
-      name: 'forgot-password',
-      builder: (context, state) => const ForgotPasswordPage(),
-    ),
-    GoRoute(
-      path: '/profile',
-      name: 'profile',
-      builder: (context, state) => const ProfilePage(),
-    ),
-    GoRoute(
-      path: '/home',
-      name: 'home',
-      builder: (context, state) => const HomePage(),
-    ),
-    GoRoute(
-      path: '/budget-plan',
-      name: 'budget-plan',
-      builder: (context, state) => const BudgetPlanPage(),
-    ),
-    GoRoute(
-      path: '/add-expense',
-      name: 'add-expense',
-      builder: (context, state) => const AddExpensePage(),
-    ),
-    GoRoute(
-      path: '/transactions',
-      name: 'transactions',
-      builder: (context, state) => const TransactionsPage(),
-    ),
-    GoRoute(
-      path: '/sync-status',
-      name: 'sync-status',
-      builder: (context, state) => const SyncStatusPage(),
-    ),
-    GoRoute(
-      path: '/notifications',
-      name: 'notifications',
-      builder: (context, state) => const NotificationsPage(),
-    ),
-    GoRoute(
-      path: '/investments',
-      name: 'investments',
-      builder: (context, state) => const InvestmentsPage(),
-    ),
-    GoRoute(
-      path: '/loans',
-      name: 'loans',
-      builder: (context, state) => const LoansPage(),
-    ),
-    GoRoute(
-      path: '/groups',
-      name: 'groups',
-      builder: (context, state) => const GroupsPage(),
-    ),
-    GoRoute(
-      path: '/categories',
-      name: 'categories',
-      builder: (context, state) => const CategoriesPage(),
-    ),
-    GoRoute(
-      path: '/reports',
-      name: 'reports',
-      builder: (context, state) => const ReportsPage(),
-    ),
-    GoRoute(
-      path: '/export',
-      name: 'export',
-      builder: (context, state) => const ExportPage(),
-    ),
-    GoRoute(
-      path: '/icon-manager',
-      name: 'icon-manager',
-      builder: (context, state) => const IconManagerPage(),
-    ),
-  ],
-);
+const String splashPath = '/splash';
+const Set<String> publicPaths = <String>{
+  '/',
+  '/register',
+  '/otp',
+  '/forgot-password',
+};
+
+/// Pure redirect rule, kept separate so it can be unit tested.
+/// Returns null when no redirect is needed.
+String? resolveRedirect({
+  required String location,
+  required bool sessionLoading,
+  required bool authenticated,
+  required bool onboardingSeen,
+}) {
+  if (sessionLoading) {
+    return location == splashPath ? null : splashPath;
+  }
+  if (location == splashPath) {
+    if (authenticated) {
+      return '/home';
+    }
+    return onboardingSeen ? '/register' : '/';
+  }
+  final isPublic = publicPaths.contains(location);
+  if (authenticated && isPublic) {
+    return '/home';
+  }
+  if (!authenticated && !isPublic) {
+    return onboardingSeen ? '/register' : '/';
+  }
+  return null;
+}
+
+final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(
+    authSessionControllerProvider,
+    (previous, next) => refresh.value++,
+  );
+  ref.onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    initialLocation: splashPath,
+    refreshListenable: refresh,
+    redirect: (BuildContext context, GoRouterState state) async {
+      final session = ref.read(authSessionControllerProvider);
+      final loading = session.isLoading && !session.hasValue;
+      final authenticated = session.valueOrNull != null;
+      final seen = loading
+          ? false
+          : await ref.read(onboardingStorageProvider).hasSeenOnboarding();
+      return resolveRedirect(
+        location: state.uri.path,
+        sessionLoading: loading,
+        authenticated: authenticated,
+        onboardingSeen: seen,
+      );
+    },
+    routes: <RouteBase>[
+      GoRoute(
+        path: splashPath,
+        name: 'splash',
+        builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: '/',
+        name: 'onboarding',
+        builder: (context, state) => const OnboardingPage(),
+      ),
+      GoRoute(
+        path: '/register',
+        name: 'register',
+        builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: '/otp',
+        name: 'otp',
+        builder: (context, state) => const OtpPage(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        name: 'forgot-password',
+        builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: '/profile',
+        name: 'profile',
+        builder: (context, state) => const ProfilePage(),
+      ),
+      GoRoute(
+        path: '/home',
+        name: 'home',
+        builder: (context, state) => const HomePage(),
+      ),
+      GoRoute(
+        path: '/budget-plan',
+        name: 'budget-plan',
+        builder: (context, state) => const BudgetPlanPage(),
+      ),
+      GoRoute(
+        path: '/add-expense',
+        name: 'add-expense',
+        builder: (context, state) => const AddExpensePage(),
+      ),
+      GoRoute(
+        path: '/transactions',
+        name: 'transactions',
+        builder: (context, state) => const TransactionsPage(),
+      ),
+      GoRoute(
+        path: '/sync-status',
+        name: 'sync-status',
+        builder: (context, state) => const SyncStatusPage(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        name: 'notifications',
+        builder: (context, state) => const NotificationsPage(),
+      ),
+      GoRoute(
+        path: '/investments',
+        name: 'investments',
+        builder: (context, state) => const InvestmentsPage(),
+      ),
+      GoRoute(
+        path: '/loans',
+        name: 'loans',
+        builder: (context, state) => const LoansPage(),
+      ),
+      GoRoute(
+        path: '/groups',
+        name: 'groups',
+        builder: (context, state) => const GroupsPage(),
+      ),
+      GoRoute(
+        path: '/categories',
+        name: 'categories',
+        builder: (context, state) => const CategoriesPage(),
+      ),
+      GoRoute(
+        path: '/reports',
+        name: 'reports',
+        builder: (context, state) => const ReportsPage(),
+      ),
+      GoRoute(
+        path: '/export',
+        name: 'export',
+        builder: (context, state) => const ExportPage(),
+      ),
+      GoRoute(
+        path: '/icon-manager',
+        name: 'icon-manager',
+        builder: (context, state) => const IconManagerPage(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

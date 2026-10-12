@@ -1,3 +1,4 @@
+import 'package:budgetme/core/network/api_response.dart';
 import 'package:dio/dio.dart';
 
 String apiErrorMessage(Object? error) {
@@ -19,6 +20,10 @@ String apiErrorMessage(Object? error) {
       DioExceptionType.cancel => 'The request was cancelled.',
       _ => 'Something went wrong. Please try again.',
     };
+  }
+
+  if (error is ApiFormatException) {
+    return error.message;
   }
 
   final rawMessage = error?.toString().trim();
