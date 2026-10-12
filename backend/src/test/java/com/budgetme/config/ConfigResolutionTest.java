@@ -89,6 +89,10 @@ class ConfigResolutionTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Could not resolve placeholder '" + missing + "'");
         KEYS.stream().filter(k -> !k.equals(key)).forEach(k -> assertThat(e.getProperty(k)).as(k).isNotNull());
+        // the real startup check must name exactly this variable
+        List<String> problems = SecretsValidator.validate(e);
+        assertThat(problems).hasSize(1);
+        assertThat(problems.get(0)).contains(missing);
     }
 
     @Test
