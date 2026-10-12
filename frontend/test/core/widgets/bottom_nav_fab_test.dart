@@ -23,6 +23,7 @@ GoRouter _router(String initial, Widget page) => GoRouter(
     );
 
 void main() {
+  _fabA11yAndClearanceTests();
   for (final entry in <String, Widget>{
     '/home': const HomePage(),
     '/transactions': const TransactionsPage(),
@@ -65,4 +66,60 @@ void main() {
 class _NoSession extends AuthSessionController {
   @override
   Future<UserProfile?> build() async => null;
+}
+
+void _fabA11yAndClearanceTests() {
+  for (final entry in <String, Widget>{
+    '/home': const HomePage(),
+    '/transactions': const TransactionsPage(),
+  }.entries) {
+    testWidgets('${entry.key}: FAB has an accessible name', (tester) async {
+      final handle = tester.ensureSemantics();
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionControllerProvider.overrideWith(() => _NoSession()),
+          ],
+          child: MaterialApp.router(
+            routerConfig: _router(entry.key, entry.value),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      while (tester.takeException() != null) {}
+      expect(find.bySemanticsLabel('Add expense'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('${entry.key} @360px: last row clears the FAB when scrolled',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionControllerProvider.overrideWith(() => _NoSession()),
+          ],
+          child: MaterialApp.router(
+            routerConfig: _router(entry.key, entry.value),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      while (tester.takeException() != null) {}
+      final scrollable = find.byType(Scrollable).first;
+      await tester.drag(scrollable, const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      while (tester.takeException() != null) {}
+
+      final fab = tester.getRect(find.byType(FloatingActionButton));
+      final amount = tester.getRect(find.text('-Rs 680').last);
+      expect(fab.overlaps(amount), isFalse,
+          reason: 'FAB $fab must not cover the last amount $amount');
+    });
+  }
 }

@@ -13,12 +13,17 @@ class TransactionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {},
-        backgroundColor: AppColors.brand,
-        foregroundColor: Colors.white,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add_rounded),
+      floatingActionButton: Semantics(
+        label: 'Add expense',
+        button: true,
+        child: FloatingActionButton(
+          tooltip: 'Add expense',
+          onPressed: () {},
+          backgroundColor: AppColors.brand,
+          foregroundColor: Colors.white,
+          shape: const CircleBorder(),
+          child: const Icon(Icons.add_rounded),
+        ),
       ),
       // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
       bottomNavigationBar: const BmBottomNav(activeIndex: 2),
