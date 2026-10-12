@@ -1,5 +1,6 @@
 package com.budgetme.config;
 
+import com.budgetme.auth.security.ApiSecurityErrorHandler;
 import com.budgetme.auth.security.JwtAuthenticationFilter;
 import com.budgetme.config.properties.BudgetMeProperties;
 import java.util.List;
@@ -25,12 +26,15 @@ public class SecurityConfig {
 
     private final String apiBasePath;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ApiSecurityErrorHandler securityErrorHandler;
 
     public SecurityConfig(
             @Value("${budgetme.api.base-path:/api/v1}") String apiBasePath,
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            ApiSecurityErrorHandler securityErrorHandler) {
         this.apiBasePath = normalizeBasePath(apiBasePath);
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.securityErrorHandler = securityErrorHandler;
     }
 
     @Bean
@@ -39,6 +43,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, apiBasePath + "/auth/**").permitAll()

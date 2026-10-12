@@ -355,4 +355,90 @@ class StoresContextTest {
             }
         }
     }
+
+    // ---- security-layer errors: 401 JSON for missing/invalid/expired tokens (clients refresh on 401) ------------------
+
+    private static HttpResponse<String> getWith(ConfigurableApplicationContext ctx, String path, String... headers)
+            throws Exception {
+        var b = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + path)).GET();
+        for (int i = 0; i < headers.length; i += 2) {
+            b.header(headers[i], headers[i + 1]);
+        }
+        return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertUnauthorizedJson(HttpResponse<String> r) throws Exception {
+        assertThat(r.statusCode()).isEqualTo(401);
+        assertThat(r.headers().firstValue("Content-Type").orElse("")).startsWith("application/json");
+        var n = JSON.readTree(r.body());
+        assertThat(n.path("success").asBoolean(true)).isFalse();
+        assertThat(n.path("message").asText()).isEqualTo("Authentication required");
+        assertThat(n.path("data").isNull()).isTrue();
+        // no token details / stack traces
+        assertThat(r.body()).doesNotContain("expired").doesNotContain("signature").doesNotContain("Exception")
+                .doesNotContain("at com.");
+    }
+
+    @Test
+    void missingGarbageAndExpiredTokensGet401JsonValidTokenGets200() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "tok@example.com", "password", "Password123!",
+                    "fullName", "Tok"));
+            assertThat(reg.statusCode()).isIn(200, 201);
+            String access = data(reg).path("accessToken").asText();
+            String me = "/api/v1/users/me";
+
+            assertThat(getWith(ctx, me, "Authorization", "Bearer " + access).statusCode()).isEqualTo(200);
+            assertUnauthorizedJson(getWith(ctx, me));
+            assertUnauthorizedJson(getWith(ctx, me, "Authorization", "Bearer garbage"));
+            assertUnauthorizedJson(getWith(ctx, me, "Authorization", "Bearer " + access + "x"));
+
+            // expired token signed with the real secret
+            var props = ctx.getBean(com.budgetme.config.properties.BudgetMeProperties.class);
+            var om = ctx.getBean(ObjectMapper.class);
+            var user = new com.budgetme.users.entity.User();
+            user.setId(java.util.UUID.randomUUID());
+            user.setEmail("tok@example.com");
+            var expiredIssuer = new com.budgetme.auth.security.JwtService(props, om) {
+                @Override
+                public java.time.Instant accessTokenExpiresAt() {
+                    return java.time.Instant.now().minusSeconds(60);
+                }
+            };
+            var expired = getWith(ctx, me, "Authorization", "Bearer " + expiredIssuer.createAccessToken(user));
+            assertUnauthorizedJson(expired);
+        }
+    }
+
+    @Test
+    void publicEndpointsIgnoreStaleBearerAndHealthStaysPublic() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var r = HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx)
+                            + "/api/v1/auth/otp/send"))
+                    .header("Content-Type", "application/json").header("Authorization", "Bearer stale.garbage.token")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"destination\":\"pub@example.com\"}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(r.statusCode()).isEqualTo(200);
+            assertThat(getWith(ctx, "/actuator/health/liveness", "Authorization", "Bearer garbage").statusCode())
+                    .isEqualTo(200);
+        }
+    }
+
+    @Test
+    void unauthorizedResponsesStillCarryCorsHeadersForAllowedOrigins() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var r = getWith(ctx, "/api/v1/users/me", "Origin", "http://localhost:5555");
+            assertThat(r.statusCode()).isEqualTo(401);
+            assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).contains("http://localhost:5555");
+            var denied = getWith(ctx, "/api/v1/users/me", "Origin", "http://evil.example.com");
+            assertThat(denied.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+            // preflight still works
+            var pre = HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + "/api/v1/users/me"))
+                    .header("Origin", "http://localhost:5555").header("Access-Control-Request-Method", "GET")
+                    .header("Access-Control-Request-Headers", "authorization")
+                    .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(pre.statusCode()).isEqualTo(200);
+        }
+    }
 }
