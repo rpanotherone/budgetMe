@@ -46,6 +46,8 @@ budgetme:
     base-path: ${API_BASE_PATH:/api/v1}
 
   security:
+    expose-dev-codes: ${EXPOSE_DEV_CODES:false}
+    otp-max-attempts: ${OTP_MAX_ATTEMPTS:5}
     jwt:
       issuer: ${JWT_ISSUER:budgetme}
       secret: ${JWT_SECRET:budgetme-local-dev-secret-change-me}

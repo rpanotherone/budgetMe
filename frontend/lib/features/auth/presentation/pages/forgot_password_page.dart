@@ -143,7 +143,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               BmCard(
                 child: Text(
                   _devResetToken == null
-                      ? 'Reset token sent.'
+                      ? 'If the account exists, a reset code was sent. Enter it below.'
                       : 'Development reset token: $_devResetToken',
                   style: const TextStyle(
                     color: Color(0xFF6EE7B7),
@@ -156,7 +156,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               BmTextField(
                 controller: _resetTokenController,
                 label: 'Reset token',
-                hint: 'Paste reset token',
+                hint: 'Enter the reset code you received',
                 icon: Icons.key_rounded,
               ),
               const SizedBox(height: 14),

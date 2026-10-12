@@ -6,3 +6,7 @@ logging:
   level:
     com.budgetme: DEBUG
     org.springframework.security: INFO
+
+budgetme:
+  security:
+    expose-dev-codes: true
