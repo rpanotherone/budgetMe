@@ -147,7 +147,15 @@ public class AuthServiceImpl implements AuthService {
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .map(user -> {
                     String token = UUID.randomUUID().toString();
-                    verificationCodeStore.put(RESET_PREFIX + token, user.getEmail(), RESET_TOKEN_TTL);
+                    try {
+                        verificationCodeStore.put(RESET_PREFIX + token, user.getEmail(), RESET_TOKEN_TTL);
+                    } catch (org.springframework.data.redis.RedisConnectionFailureException
+                             | org.springframework.dao.QueryTimeoutException e) {
+                        // Best effort: same response as unknown account (no enumeration oracle during an outage).
+                        org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error(
+                                "Session store unavailable while issuing reset token: {}", e.getClass().getSimpleName());
+                        return null;
+                    }
                     return token;
                 })
                 .orElse(null);

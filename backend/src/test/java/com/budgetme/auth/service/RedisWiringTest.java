@@ -92,7 +92,7 @@ class RedisWiringTest {
         Instant exp = Instant.now().plus(Duration.ofDays(7));
         String t = new RedisRefreshTokenStore(redis).create(id, "a@b.com", exp);
         String k = "budgetme:refresh:" + RedisKeys.sha256Hex(t);
-        assertThat(redis.data.get(k).value()).isEqualTo(id + "|a@b.com|" + exp.getEpochSecond());
+        assertThat(redis.data.get(k).value()).isEqualTo(exp.getEpochSecond() + "|" + id + "|a@b.com");
         assertThat(redis.lastTtl.get(k).toDays()).isBetween(6L, 7L);
     }
 

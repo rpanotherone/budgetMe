@@ -256,12 +256,17 @@ class StoresContextTest {
                 new Call("/auth/refresh-token", Map.of("refreshToken", "sometoken"), 503),
                 new Call("/auth/logout", Map.of("refreshToken", "sometoken"), 503),
                 new Call("/auth/password/reset", Map.of("resetToken", "tok", "newPassword", "Password123!"), 503),
-                new Call("/auth/password/forgot", Map.of("destination", "exists@example.com"), 503),
+                new Call("/auth/password/forgot", Map.of("destination", "exists@example.com"), 200),
             };
             for (Call c : calls) {
                 var r = post(ctx, c.path(), c.body());
                 assertThat(r.statusCode()).as(c.path() + " -> " + r.body()).isEqualTo(c.expected());
-                assertGeneric(r.body());
+                if (c.expected() == 503) {
+                    assertGeneric(r.body());
+                } else {
+                    // forgot-password is best effort: identical generic 200 as for unknown accounts, no token
+                    assertThat(r.body()).doesNotContain("resetToken\":\"");
+                }
             }
             // Register: must roll back (user NOT left behind) because the token is issued inside the transaction.
             var reg = post(ctx, "/auth/register", Map.of("email", "orphan@example.com", "password", "Password123!",
@@ -275,6 +280,7 @@ class StoresContextTest {
             // Unknown account on forgot-password never touches Redis -> 200 (enumeration oracle during outage)
             var unknown = post(ctx, "/auth/password/forgot", Map.of("destination", "nobody@example.com"));
             System.out.println("[redis down] forgot(unknown) -> " + unknown.statusCode());
+            assertThat(unknown.statusCode()).isEqualTo(200);
         } finally {
             root.detachAppender(logs);
         }

@@ -94,7 +94,7 @@ class RedisStoresTest {
         String token = store.create(id, "a@b.com", exp);
         String k = RedisRefreshTokenStore.redisKey(token);
         assertThat(k).doesNotContain(token);
-        String value = id + "|a@b.com|" + exp.getEpochSecond();
+        String value = exp.getEpochSecond() + "|" + id + "|a@b.com";
         verify(ops).set(eq(k), eq(value), any(Duration.class));
 
         when(ops.getAndDelete(k)).thenReturn(value);
@@ -112,7 +112,21 @@ class RedisStoresTest {
         String token = store.create(UUID.randomUUID(), "a@b.com", Instant.now().minusSeconds(5));
         verify(ops, never()).set(any(), any(), any(Duration.class));
         when(ops.getAndDelete(RedisRefreshTokenStore.redisKey(token)))
-                .thenReturn(UUID.randomUUID() + "|a@b.com|" + (Instant.now().getEpochSecond() - 5));
+                .thenReturn((Instant.now().getEpochSecond() - 5) + "|" + UUID.randomUUID() + "|a@b.com");
         assertThat(store.consume(token)).isEmpty();
+    }
+
+    @Test
+    void refreshEmailWithPipeRoundTripsAndCorruptValuesFailClosed() {
+        FakeStringRedisTemplate fake = new FakeStringRedisTemplate();
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(fake);
+        UUID id = UUID.randomUUID();
+        String t = store.create(id, "we|ird@x.com", Instant.now().plusSeconds(600));
+        assertThat(store.consume(t).orElseThrow().email()).isEqualTo("we|ird@x.com");
+        for (String bad : new String[] {"garbage", "abc|" + id + "|e@x.com", "9999999999|not-a-uuid|e@x.com", "", "1|2"}) {
+            String t2 = "tok" + bad.hashCode();
+            fake.opsForValue().set(RedisRefreshTokenStore.redisKey(t2), bad, Duration.ofMinutes(1));
+            assertThat(store.consume(t2)).as(bad).isEmpty();
+        }
     }
 }
