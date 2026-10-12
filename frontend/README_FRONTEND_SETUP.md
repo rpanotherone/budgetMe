@@ -42,5 +42,12 @@ APP_ENV=local | dev | staging | prod  (unset = local; any unknown value is treat
 API_BASE_URL=   (optional; default http://10.0.2.2:8080 on Android, http://localhost:8080 elsewhere)
 API_CONNECT_TIMEOUT_MS=15000
 API_RECEIVE_TIMEOUT_MS=15000
-ENABLE_NETWORK_LOGS=   (optional; default true for APP_ENV=local, false otherwise, never in prod; secrets are redacted)
+ENABLE_NETWORK_LOGS=   (optional; default true for APP_ENV=local, false otherwise; NEVER active in release builds or prod, whatever is set; credentials and PII (email, phone, names, ids) are redacted)
 ```
+
+## Web deep links use the hash form
+
+The web build uses hash URLs and always boots through `/splash` (session restore, then redirect). Path-style deep links
+such as `http://localhost:8081/profile` are therefore ignored (you land on the default route); use the hash form instead:
+`http://localhost:8081/#/profile`. This is a deliberate choice: the URL strategy is not switched to path URLs (that would
+also need server-side rewrites for every route).
