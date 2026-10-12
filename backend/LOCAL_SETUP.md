@@ -2,6 +2,15 @@
 
 ## Prerequisites
 - JDK 21, Maven, Docker with Compose v2 (`docker compose`), Flutter SDK (for the app).
+- Windows: right after installing Docker Desktop, `docker` is usually NOT on `PATH` in terminals that were already open.
+  Open a NEW terminal; if it still isn't found, add `C:\Users\<you>\AppData\Local\Programs\DockerDesktop\resources\bin`
+  (or `C:\Program Files\Docker\Docker\resources\bin`, depending on the install) to `PATH`, or call `docker.exe` by full path.
+
+## Environment variables: what reads what (important)
+**The backend does NOT read any `.env` file** (Spring Boot does not). Backend settings come from real environment
+variables (exported in your shell / set in your IDE run configuration / `-D` or `--` arguments). The only `.env` that is
+read is the repo-root `.env`, and **only by `docker compose`**. `backend/.env.example` is a reference list of variable
+names, not a file the app loads.
 
 ## Start infrastructure
 From the repo root:
@@ -12,9 +21,28 @@ From the repo root:
 Starts Postgres 16 (`127.0.0.1:5432`) and Redis 7 (`127.0.0.1:6379`), localhost-only, with named volumes
 `postgres_data` / `redis_data`. Dev-only credentials default to the `local` profile values
 (DB `budgetMe_0.0.1`, user `postgres`, password `root`; Redis no password). Override with `DB_NAME`,
-`DB_USERNAME`, `DB_PASSWORD`, `DB_PORT`, `REDIS_PORT`, `REDIS_PASSWORD` in a root `.env` (git-ignored); if you
-change them, give the app matching values: `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PORT`, `REDIS_PASSWORD`, and a full
-`DB_URL` (e.g. `jdbc:postgresql://localhost:<DB_PORT>/<DB_NAME>`) — `DB_PORT`/`DB_NAME` are compose-only, the app does not read them (see `backend/.env.example`).
+`DB_USERNAME`, `DB_PASSWORD`, `DB_PORT`, `REDIS_PORT`, `REDIS_PASSWORD` in a root `.env` (git-ignored, read by compose
+only) or in your shell. If you change them, give the *app* matching values through real environment variables:
+`DB_USERNAME`, `DB_PASSWORD`, `REDIS_PORT`, `REDIS_PASSWORD`, and a full `DB_URL`
+(e.g. `jdbc:postgresql://localhost:<DB_PORT>/<DB_NAME>`) — `DB_PORT`/`DB_NAME` are compose-only, the app does not read them.
+
+### A native Postgres already uses port 5432
+> **WARNING:** if a Postgres is installed natively on 5432 (same `postgres`/`root` defaults are common), the app and the
+> tests will silently connect to THAT server unless you override the URL. Nothing fails; you just use the wrong database.
+
+Run the compose Postgres on another port and point the app (and tests) at it explicitly:
+
+    # root .env (or exported in the shell that runs docker compose)
+    DB_PORT=5433
+
+    # the shell / IDE run config that starts the app
+    DB_URL=jdbc:postgresql://localhost:5433/budgetMe_0.0.1
+
+    # tests (server URL incl. the maintenance DB)
+    BUDGETME_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres
+
+Similarly, if something else uses 8080 set `SERVER_PORT` (e.g. `SERVER_PORT=8082`) for the app and point the Flutter app
+at it (`--dart-define=API_BASE_URL=http://localhost:8082`).
 
 ## Run the backend
 The `local` profile (default) already points at those defaults (`application-local.yml`: `DB_URL`,
@@ -22,25 +50,62 @@ The `local` profile (default) already points at those defaults (`application-loc
 
     cd backend && mvn spring-boot:run
 
-OTPs, OTP attempt counters, reset/verification tokens and refresh sessions are stored in Redis (`budgetme.stores.type=redis`, the default in every profile, including `local`). If Redis is down, auth endpoints return 503 (no silent fallback).
+OTPs, OTP attempt counters, reset/verification tokens and refresh sessions are stored in Redis (`budgetme.stores.type=redis`, the default in every profile, including `local`).
 No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, state lost on restart; never use outside local dev).
-Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts) and `budgetme:refresh:<sha256>`; tokens and destinations are hashed, TTLs are enforced by Redis.
+
+### Redis notes
+- After `docker compose up -d` Redis needs roughly 10-15 s to report `healthy`; wait for it before starting the app.
+- `REDIS_PASSWORD` must be identical for compose and for the app (empty by default on both sides).
+- Redis data persists across `docker compose down` (named volume + AOF). Only `docker compose down -v` clears it (OTPs,
+  reset tokens and refresh sessions included).
+- If Redis is down, auth endpoints return **503** with a generic message. This is intentional (no silent fallback to
+  memory); the app needs no restart, it recovers on its own once Redis is reachable again.
+
+### What is stored in Redis (keys and values)
+Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts) and `budgetme:refresh:<sha256>`. The part after the
+type (destination or token) is SHA-256 hashed, so raw tokens, emails and phone numbers never appear as key names.
+Values:
+
+| Entry | Value |
+|---|---|
+| `otp` | SHA-256 of `(JWT secret, destination, code)` — never the 6 digits. Compared in constant time. Changing `JWT_SECRET` invalidates outstanding OTPs (10 min TTL). |
+| `otp-attempts` | integer counter |
+| `reset` | the user id (UUID), not the email |
+| `refresh` | `expiresAtEpoch\|userId`, not the email |
+| `otp-verified` | the verified destination (email/phone) — the only place a destination is stored, because the token must later prove *which* destination was verified |
+
+TTLs are enforced by Redis. Single-use secrets (OTP, reset token, refresh token) are consumed atomically (`GETDEL`), so
+concurrent use succeeds exactly once; OTP attempts are counted atomically *before* the guess is compared.
+
+Upgrading from an older build: values written in the previous format (plaintext OTP, email in `reset`, `epoch|userId|email` in
+`refresh`) are rejected fail-closed (400 for OTP/reset, 401 for refresh). TTLs are short for OTP/reset, but **existing refresh
+sessions are invalidated on deploy: users log in again**.
+
+### Dev codes (local profile only)
+With `EXPOSE_DEV_CODES=true` (the `local` default) `/auth/otp/send` returns `devOtp` and `/auth/password/forgot` returns
+`devResetToken` — and the latter only for existing, active accounts. That makes account existence observable **in the local
+profile only**; it is a known, accepted limitation of the dev convenience. It defaults to `false` everywhere else; never
+enable it outside local development.
 
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
 Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.
 
 ## Reset the database
-    docker compose down -v   # removes containers AND volumes (all data lost)
+    docker compose down -v   # removes containers AND volumes (all data lost, Redis too)
     docker compose up -d
 
 ## Tests
     cd backend && mvn -q test
 DB-backed tests (`ScratchDb`) connect to the maintenance DB `jdbc:postgresql://localhost:5432/postgres` as
-`postgres`/`root` (the compose Postgres works as-is), create throw-away `budgetme_tester_*` databases and drop them;
-they never touch `budgetMe_0.0.1`. Override with `BUDGETME_TEST_PG_URL` (server URL incl. `/postgres`),
-`BUDGETME_TEST_PG_USER`, `BUDGETME_TEST_PG_PASSWORD` (needed if you changed `DB_PORT`/credentials). They are skipped
-when that server is unreachable.
+`postgres`/`root`, create throw-away `budgetme_tester_*` databases and drop them; they never touch `budgetMe_0.0.1`.
+Override with `BUDGETME_TEST_PG_URL` (server URL incl. `/postgres`), `BUDGETME_TEST_PG_USER`,
+`BUDGETME_TEST_PG_PASSWORD`. **WARNING:** without `BUDGETME_TEST_PG_URL` the tests use whatever Postgres listens on 5432
+(a native install, not necessarily the compose one) — set it if you moved compose to `DB_PORT=5433`.
+
+By default these tests are *skipped* when Postgres is unreachable. Set `BUDGETME_TEST_REQUIRE_PG=true` (or pass
+`-Dbudgetme.test.requirePg=true`) to make an unreachable Postgres a hard failure instead; CI must set it, and so should
+you before trusting a green local run.
 
 ## Flutter app -> backend
 `AppConfig` picks the default `API_BASE_URL` per platform: Android -> `http://10.0.2.2:8080` (emulator host alias),
