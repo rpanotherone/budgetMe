@@ -19,6 +19,8 @@ import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
 import 'package:budgetme/features/splash/presentation/pages/splash_page.dart';
+import 'package:budgetme/core/mock/mock_scenario.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -85,6 +87,11 @@ String? resolveRedirect({
   }
   return null;
 }
+
+/// `?mock=loading|empty|error|data` previews the shared states on mock-backed pages. Ignored in release builds.
+MockScenario _mockScenario(GoRouterState state) => kReleaseMode
+    ? MockScenario.data
+    : MockScenario.fromQuery(state.uri.queryParameters['mock']);
 
 /// Only in-app absolute paths are honoured as a post-splash target.
 String? _safeFrom(String? from) {
@@ -163,7 +170,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/home',
         name: 'home',
-        builder: (context, state) => const HomePage(),
+        builder: (context, state) =>
+            HomePage(scenario: _mockScenario(state)),
       ),
       GoRoute(
         path: '/budget-plan',
@@ -178,7 +186,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/transactions',
         name: 'transactions',
-        builder: (context, state) => const TransactionsPage(),
+        builder: (context, state) =>
+            TransactionsPage(scenario: _mockScenario(state)),
       ),
       GoRoute(
         path: '/sync-status',
