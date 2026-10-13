@@ -1,4 +1,5 @@
 import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:flutter/material.dart';
 
 class BmScreen extends StatelessWidget {
@@ -34,9 +35,11 @@ class BmScreen extends StatelessWidget {
               : null,
         ),
         child: SafeArea(
-          child: Padding(
-            padding: padding,
-            child: child,
+          child: BmWidthCap(
+            child: Padding(
+              padding: padding,
+              child: child,
+            ),
           ),
         ),
       ),

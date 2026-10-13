@@ -9,6 +9,7 @@ class BmSettingsTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.onTap,
     this.showDivider = true,
     super.key,
   });
@@ -18,11 +19,14 @@ class BmSettingsTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// When set the whole row is tappable (button semantics, labelled with [title]).
+  final VoidCallback? onTap;
   final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final row = DecoratedBox(
       decoration: BoxDecoration(
         border: showDivider
             ? const Border(bottom: BorderSide(color: AppColors.border))
@@ -77,6 +81,16 @@ class BmSettingsTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (onTap == null) {
+      return row;
+    }
+    return Semantics(
+      button: true,
+      label: subtitle == null ? title : '$title, $subtitle',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(onTap: onTap, child: row),
     );
   }
 }

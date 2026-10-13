@@ -1,4 +1,5 @@
 import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -47,7 +48,7 @@ class BmButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Text(label),
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
         if (icon != null) ...<Widget>[
           const SizedBox(width: 8),
           Icon(icon, size: 18),
@@ -80,6 +81,34 @@ class BmButton extends StatelessWidget {
         ),
         child: content,
       ),
+    );
+  }
+}
+
+/// A [BmButton] for an action whose backend does not exist yet: tapping shows the labelled "coming soon" message
+/// (never a silent no-op). Listed in `frontend/UI_PLACEHOLDERS.md`.
+class BmComingSoonButton extends StatelessWidget {
+  const BmComingSoonButton({
+    required this.label,
+    this.icon,
+    this.variant = BmButtonVariant.primary,
+    this.fullWidth = true,
+    super.key,
+  });
+
+  final String label;
+  final IconData? icon;
+  final BmButtonVariant variant;
+  final bool fullWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return BmButton(
+      label: label,
+      icon: icon,
+      variant: variant,
+      fullWidth: fullWidth,
+      onPressed: () => showComingSoon(context, label),
     );
   }
 }

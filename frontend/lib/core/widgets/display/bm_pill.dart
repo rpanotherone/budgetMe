@@ -32,7 +32,8 @@ class BmPill extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: color == AppColors.brand ? AppColors.lavender : color,
+                color: AppColors.legible(
+                    color == AppColors.brand ? AppColors.lavender : color),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
