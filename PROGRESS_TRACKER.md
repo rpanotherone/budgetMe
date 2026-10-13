@@ -10,12 +10,12 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 0.1 | Auth security fixes (OTP/reset token leak, enumeration, OTP attempt limit) | feature/p0-auth-security | ✅ | ✅ | ✅ | ✅ |
 | 0.2 | Secrets via env vars, no hard-coded defaults | feature/p0-config-secrets | ✅ | ✅ | ✅ | ✅ |
 | 0.3 | Flyway migrations (V1 schema for existing tables) | feature/p0-flyway | ✅ | ✅ | ✅ | ✅ |
-| 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ✅ | ✅ | ✅ | ✅ | compose not run — Docker unavailable |
-| 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ✅ | ✅ | ✅ | ✅ | Redis paths (Lua, GETDEL, TTLs) verified with mocks/fake only - no Redis available |
+| 0.4 | docker-compose (Postgres + Redis) | feature/p0-docker-compose | ✅ | ✅ | ✅ | ✅ | compose verified on Docker 29.8 (PG 16.4, Redis 7.4) during P0 hardening |
+| 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ✅ | ✅ | ✅ | ✅ | Redis paths (Lua, GETDEL, TTLs) later verified against real Redis 7.4 |
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ✅ | ✅ | ✅ | ✅ |
 | 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ✅ | ✅ | ✅ | ✅ |
-| 1 | Groups (create, invite, roles, tenant isolation) | feature/groups | ⬜ | ⬜ | ⬜ | ⬜ |
-| 2 | Categories (tree, icons, system defaults) | feature/categories | ⬜ | ⬜ | ⬜ | ⬜ |
+| 1 | Groups (create, invite, roles, tenant isolation) — P1, NEXT, NOT STARTED | feature/groups | ⬜ | ⬜ | ⬜ | ⬜ |
+| 2 | Categories (tree, icons, system defaults) — P1, after Groups, NOT STARTED | feature/categories | ⬜ | ⬜ | ⬜ | ⬜ |
 | 3 | Plans | feature/plans | ⬜ | ⬜ | ⬜ | ⬜ |
 | 4 | Budget allocations + summary | feature/budgets | ⬜ | ⬜ | ⬜ | ⬜ |
 | 5 | Transactions / expenses | feature/transactions | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -32,7 +32,26 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 16 | SMS/WhatsApp OTP, icon manager, configurable widgets | feature/extras | ⬜ | ⬜ | ⬜ | ⬜ |
 | 17 | Production readiness (rate limit, audit, Swagger, Dockerfile, CI, coverage) | feature/prod-readiness | ⬜ | ⬜ | ⬜ | ⬜ |
 
-**P0 complete.** Open items for the owner: Docker/compose never run; Redis paths verified with mocks only; Flutter app never run on a device/emulator; `budgetMe_0.0.1` DB may need recreating for Flyway validate; CI should set BUDGETME_TEST_REQUIRE_PG=true.
+## P0 CLOSED - 2026-10-13
+Integration branch `v_0.0.1`; hardening merge commit `6634f8b` (merge of `feature/p0-hardening` @ c0e641d); local tag `p0-complete`. Nothing pushed.
+
+**Delivered:** modules 0.1-0.6 and 0.8 (auth security, secrets via env, Flyway, docker-compose, Redis stores, test fixes, app session handling) plus four hardening rounds: concurrency-safe OTP (atomic attempt counting, single-use consume, HMAC-hashed OTP in Redis), atomic Redis refresh sessions with a per-user index, password reset revokes all refresh sessions, 401 for invalid/expired tokens, real 400/404/405/415/500 statuses in the ApiResponse shape, public health probes, forgot-password timing parity, UI fixes (nav overlap, field labels, profile dialog, greeting, login-mode and offline-startup handling). See BUG_TRACKER.md for the individual bugs.
+
+**Final test counts (merged v_0.0.1):** backend `mvn test` 199 run, 0 failures, 0 skipped (BUDGETME_TEST_REQUIRE_PG=true, scratch DBs on native Postgres); Flutter `flutter analyze` clean, `flutter test` 122 passed. The pre-merge run on c0e641d gave identical numbers. Independent Docker and Chrome testers found no functional or security bugs at c0e641d.
+
+**Carried-over open items:**
+- Docker compose is now verified on Docker 29.8 / PG 16.4 / Redis 7.4 (the earlier "never run" notes are obsolete); Redis Lua/GETDEL/TTL paths are verified against a real Redis.
+- Flutter verified on Chrome (web) only; never run on a phone/emulator. The Windows desktop build needs Developer Mode (`flutter pub get` exits non-zero there, harmless).
+- Owner DB `budgetMe_0.0.1` was recreated for Flyway validate.
+- CI must set `BUDGETME_TEST_REQUIRE_PG=true` (and `BUDGETME_TEST_PG_URL`); no CI exists yet (module 17).
+- Open low/info items are in BUG_TRACKER.md (BE-023..026, BE-029, FE-013..029, INT-001, INT-003, INT-005). The Developers' uncommitted work (hardening batch 5, UI batch A, branches `test/login-logout` and `test/ui`) is NOT part of P0 and is not merged.
+
+## Team structure and flow (from 2026-10-13)
+Roles: CTO (reviews, merges, owns decisions), Senior Dev (backend), Senior Frontend Dev, Senior Tester (backend), Senior UI Tester, Senior UI/UX Designer.
+Flow per module/feature: Designer designs -> CTO approves the design -> Frontend Dev builds to the approved design -> Backend Dev builds the endpoints -> Testers verify (the UI Tester checks the build matches the approved design) -> CTO reviews and merges into `v_0.0.1`. Trackers at the repo root: `BUG_TRACKER.md` (backend/UI/integration bugs; testers report, developers fix, the reporter re-verifies) and `UIUX_REVIEW_TRACKER.md` (design IDs UX-<module>-<n> and review rounds).
+
+## Next phase: P1 - NOT STARTED
+1. Groups (module 1), then 2. Categories (module 2). No branches or designs exist yet; the first step is the Designer's pages for Groups, reviewed by the CTO.
 
 ## Design decisions log (CTO)
 | Date | Decision | Rationale |
@@ -57,3 +76,6 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 2026-10-13 | 0.4 (b): `docker-compose.yml` at repo root; project `budgetme`; ports bound to 127.0.0.1; dev-default creds overridable via root `.env` (now git-ignored) | One-command `docker compose up -d`. Redis uses `sh -c "exec redis-server ... ${REDIS_PASSWORD:+--requirepass ...}"`: empty or set password both valid; `$$` escapes compose interpolation. |
 | 2026-10-13 | 0.4 (c): OPEN ITEM for owner's P0 review: run `docker compose up -d` on a Docker machine and confirm both services healthy | Docker unavailable here; compose was never executed, only reviewed by reading. |
 | 2026-10-13 | CTO review 0.8: (a) unknown/typo `APP_ENV` now fails closed to `prod` (logs off), with debug-mode warning; unset still defaults to `local`. (b) startup `/users/me` first-attempt 401 keeps tokens (interceptor already clears them on a definitive refresh rejection; transient refresh failure keeps session); only 401-after-retry or 403 clears. (c) accepted for P0: startup network error shows login without an offline/retry state; tokens are kept and only replaced on successful login - follow-up for offline-sync module 13. (d) accepted: deep link during session load lands on home (target lost). (e) refresh failure expires session only on 400/401/403 (404/5xx/network keep it, so a bad deploy does not mass-logout); accepted. (f) `_refresh`/`_expire` now tolerate secure-storage exceptions; router is default-deny (every non-public path requires auth; all 18 routes classified); docs updated. |
+| 2026-10-13 | CTO closure review of P0 hardening (diff v_0.0.1...c0e641d): APPROVED, no blockers. Checked: no secrets added (only placeholders in .env.example), test-only code (TestOnlyRoutes, fakes) lives in src/test, no new public endpoints (only /actuator/health/** probes, health details not exposed), 401/403/JSON-error behaviour matches the owner decision (unauthenticated unknown routes = 401), LOCAL_SETUP.md matches the code (Redis value formats, 503 behaviour, dev-codes caveat). | Closure review; logged INT-004 (devResetToken reveals account existence in local profile only: accepted, documented) and INT-005 (CI must set BUDGETME_TEST_REQUIRE_PG). |
+| 2026-10-13 | Hardening deploy note: refresh/OTP/reset Redis value formats changed; existing refresh sessions are invalidated on deploy (users log in again), outstanding OTP/reset tokens fail closed. Rotating JWT_SECRET also invalidates outstanding OTPs (HMAC key derives from it). Accepted. | No production deployment exists yet, so no user impact today. |
+| 2026-10-13 | P0 CLOSED: merge `6634f8b` on v_0.0.1, tag `p0-complete`; developers' later uncommitted work and test branches intentionally excluded from P0. Next: P1 Groups then Categories, via the new design -> frontend -> backend -> CTO flow. | Owner request to close the P0 phase. |
