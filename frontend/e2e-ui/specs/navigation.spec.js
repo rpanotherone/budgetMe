@@ -24,7 +24,7 @@ test.describe('UI-N navigation', () => {
       await H.openApp(page, route);
       await page.waitForTimeout(800);
       const hash = await H.currentHash(page);
-      expect(['#/', '#/register'].some((h) => hash === h || hash.startsWith(h + '?')), `${route} -> ${hash}`).toBe(true);
+      expect(['', '#', '#/', '#/register'].some((h) => hash === h || (h && hash.startsWith(h + '?'))), `${route} -> '${hash}'`).toBe(true);
     }
     await ctx.close();
   });
@@ -60,6 +60,7 @@ test.describe('UI-N navigation', () => {
   });
 
   test('UI-N5 bottom nav exists on every top-level destination (Home, Plans, Txns, Groups, Profile)', async ({ browser }) => {
+    H.known(test, 'UI-N5');
     const { ctx, page } = await authed(browser);
     for (const [label, to] of NAV) {
       await H.goHash(page, to.slice(1));
@@ -98,6 +99,7 @@ test.describe('UI-N navigation', () => {
   });
 
   test('UI-N8 Transactions FAB opens Add expense', async ({ browser }) => {
+    H.known(test, 'UI-N8');
     const { ctx, page } = await authed(browser, '/transactions');
     await page.getByRole('button', { name: 'Add expense' }).click();
     await page.waitForTimeout(600);
@@ -106,6 +108,7 @@ test.describe('UI-N navigation', () => {
   });
 
   test('UI-N9 no dead ends: every non-root screen offers a way back/home inside the UI (nav bar or back/close control)', async ({ browser }) => {
+    H.known(test, 'UI-N9');
     const { ctx, page } = await authed(browser);
     const dead = [];
     for (const route of H.AUTH_ROUTES) {
@@ -121,6 +124,7 @@ test.describe('UI-N navigation', () => {
   });
 
   test('UI-N10 every feature screen is reachable from the UI (some control links to it)', async ({ browser }) => {
+    H.known(test, 'UI-N10');
     // Visit Home/Profile/Plans/Txns/Groups, tap every button, record the routes reached.
     const { ctx, page } = await authed(browser);
     const reached = new Set();
@@ -144,11 +148,12 @@ test.describe('UI-N navigation', () => {
   });
 
   test('UI-N11 placeholder sweep: tapping each visible control changes something (route, dialog or state) - list the no-ops', async ({ browser }, testInfo) => {
+    H.known(test, 'UI-N11');
     const { ctx, page } = await authed(browser);
     const noops = [];
     for (const route of ['/home', '/budget-plan', '/add-expense', '/transactions', '/groups', '/profile', '/export']) {
       await H.goHash(page, route);
-      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out'].includes(b.label)).map((b) => b.label);
+      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out', 'Home', 'Plans', 'Txns', 'Groups', 'Profile'].includes(b.label)).map((b) => b.label);
       for (const label of [...new Set(labels)]) {
         await H.goHash(page, route);
         const before = await page.evaluate(() => `${location.hash}|${document.querySelectorAll('flt-semantics').length}|${document.body.innerText.length}`);

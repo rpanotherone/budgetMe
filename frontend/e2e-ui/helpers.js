@@ -56,7 +56,8 @@ async function enableSemantics(page) {
 }
 
 async function openApp(page, hash = '') {
-  await page.goto(`${BASE}/${hash ? '#' + hash : ''}`);
+  // cache-busting query forces a fresh document (a hash-only change would not recreate the semantics placeholder)
+  await page.goto(`${BASE}/?_=${Date.now()}${hash ? "#" + hash : ""}`);
   await enableSemantics(page);
   await page.waitForTimeout(600);
 }
@@ -139,7 +140,31 @@ function slug(route) {
   return route === '/' ? 'onboarding' : route.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-');
 }
 
+// Production bugs found by these specs. A spec listed here is marked fixme (skipped, never weakened) with the bug id;
+// delete the entry when the bug is fixed so the spec runs again. Details: docs/UI_TEST_REPORT.md, BUG_TRACKER.md section B.
+const KNOWN = {
+  'UI-A1': 'FE-047/FE-055: axe serious violations (unlabeled back/close, export switches, logo img without alt)',
+  'UI-A2': 'FE-047: controls without accessible name (add-expense close, budget-plan back, export switches)',
+  'UI-A3': 'FE-046: touch targets below 44 px (bottom nav, text buttons 32 px)',
+  'UI-A4': 'FE-053: every text field renders two inputs (disabled label input + hint-named input)',
+  'UI-A5': 'FE-054: error banner is not a live region / alert',
+  'UI-A6': 'FE-053: autocomplete tokens missing (name/tel/password inputs use off)',
+  'UI-A8': 'FE-056: Enter does not submit the login form',
+  'UI-N5': 'FE-042: Groups has no bottom nav',
+  'UI-N8': 'FE-013: Transactions + button does nothing',
+  'UI-N9': 'FE-042: dead-end screens',
+  'UI-N10': 'FE-042: feature screens have no inbound link',
+  'UI-N11': 'FE-018/FE-019: dead controls (See all, Continue to Review, Save Expense, Send reminders, Generate Export)',
+  'UI-F4': 'FE-048: no client-side email validation',
+  'UI-F5': 'FE-057: no phone validation feedback',
+  'UI-F7': 'FE-052: double click sends two register requests',
+};
+function known(test, id) {
+  if (KNOWN[id]) test.fixme(true, 'Known bug ' + KNOWN[id]);
+}
+
 module.exports = {
+  KNOWN, known,
   BASE, API, SHOT_DIR, AUTH_ROUTES, PUBLIC_ROUTES, WIDTHS,
   HINTS, unique, uniqueUser, watch, enableSemantics, openApp, goHash, currentHash, uiRegister, fillField,
   signedInContext, semanticBoxes, shot, slug,

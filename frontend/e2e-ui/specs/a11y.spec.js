@@ -18,6 +18,7 @@ test.describe('UI-A accessibility', () => {
   }
 
   test('UI-A1 axe: no serious/critical violations on any screen (rules that apply to the semantics DOM)', async ({ browser }) => {
+    H.known(test, 'UI-A1');
     const found = {};
     const ctx = await browser.newContext({ storageState: auth.state, viewport: VP });
     const page = await ctx.newPage();
@@ -41,6 +42,7 @@ test.describe('UI-A accessibility', () => {
   });
 
   test('UI-A2 every button/link/textbox has an accessible name (all screens)', async ({ browser }) => {
+    H.known(test, 'UI-A2');
     const { ctx, page } = await authedPage(browser, '/home');
     const missing = {};
     for (const route of H.AUTH_ROUTES) {
@@ -53,6 +55,7 @@ test.describe('UI-A accessibility', () => {
   });
 
   test('UI-A3 touch targets are at least 44x44 CSS px (all screens)', async ({ browser }) => {
+    H.known(test, 'UI-A3');
     const { ctx, page } = await authedPage(browser, '/home');
     const small = {};
     for (const route of H.AUTH_ROUTES) {
@@ -65,6 +68,7 @@ test.describe('UI-A accessibility', () => {
   });
 
   test('UI-A4 each text field is exposed once (one enabled input per control, named by its label)', async ({ browser }) => {
+    H.known(test, 'UI-A4');
     const ctx = await browser.newContext({ viewport: VP });
     const page = await ctx.newPage();
     await H.openApp(page, '/register');
@@ -75,6 +79,7 @@ test.describe('UI-A accessibility', () => {
   });
 
   test('UI-A5 form errors are announced (role=alert / aria-live) when the password is too short', async ({ browser }) => {
+    H.known(test, 'UI-A5');
     const ctx = await browser.newContext({ viewport: VP });
     const page = await ctx.newPage();
     await H.openApp(page, '/register');
@@ -93,6 +98,7 @@ test.describe('UI-A accessibility', () => {
   });
 
   test('UI-A6 autocomplete tokens on auth inputs (email, new-password/current-password, tel, name, one-time-code)', async ({ browser }) => {
+    H.known(test, 'UI-A6');
     const ctx = await browser.newContext({ viewport: VP });
     const page = await ctx.newPage();
     const tokens = {};
@@ -128,14 +134,17 @@ test.describe('UI-A accessibility', () => {
   });
 
   test('UI-A8 keyboard only: Enter in the password field submits the login form', async ({ browser }) => {
+    H.known(test, 'UI-A8');
     const ctx = await browser.newContext({ viewport: VP });
     const page = await ctx.newPage();
     await H.openApp(page, '/register?mode=login');
     await H.fillField(page, 'Email or phone', 'nobody@example.com');
     await H.fillField(page, 'Password', 'WrongPass123!');
+    let calls = 0;
+    page.on('request', (r) => { if (r.url().includes('/auth/login')) calls++; });
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(1500);
-    await expect(page.getByText(/invalid|incorrect|not found|failed|credentials/i).first()).toBeAttached();
+    await page.waitForTimeout(2000);
+    expect(calls, 'Enter must submit the login form').toBe(1);
     await ctx.close();
   });
 

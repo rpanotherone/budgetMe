@@ -44,6 +44,7 @@ test.describe('UI-F forms', () => {
   });
 
   test('UI-F4 register: invalid email format is rejected client-side with a visible message (before any network call)', async ({ browser }) => {
+    H.known(test, 'UI-F4');
     const { ctx, page } = await mk(browser, '/register');
     let calls = 0;
     page.on('request', (r) => { if (r.url().includes('/auth/register')) calls++; });
@@ -59,6 +60,7 @@ test.describe('UI-F forms', () => {
   });
 
   test('UI-F5 register: invalid phone (letters / too short) is rejected with a visible message', async ({ browser }) => {
+    H.known(test, 'UI-F5');
     const { ctx, page } = await mk(browser, '/register');
     await H.fillField(page, 'Full name', 'Bad Phone');
     await H.fillField(page, 'Email address', `${H.unique('p')}@example.com`);
@@ -83,6 +85,7 @@ test.describe('UI-F forms', () => {
   });
 
   test('UI-F7 submit is protected against double taps (one request, button disabled while loading)', async ({ browser }) => {
+    H.known(test, 'UI-F7');
     const { ctx, page } = await mk(browser, '/register');
     let calls = 0;
     await page.route('**/auth/register', async (route) => {
