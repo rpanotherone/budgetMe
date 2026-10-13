@@ -103,4 +103,33 @@ class RedisWiringTest {
                 new FakeStringRedisTemplate.Cell("garbage", Long.MAX_VALUE));
         assertThat(store.consume("t")).isEmpty();
     }
+
+    @Test
+    void refreshCreateAndRevokeAllAreSingleAtomicScripts() {
+        UUID id = UUID.randomUUID();
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
+        String t = store.create(id, Instant.now().plusSeconds(600));
+        String create = RedisRefreshTokenStore.CREATE_SCRIPT.getScriptAsString();
+        assertThat(create).contains("'SET'").contains("'SADD'").contains("'PEXPIRE'").contains("PTTL");
+        assertThat(redis.scriptKeys).hasSize(1);
+        assertThat(redis.scriptKeys.get(0)).containsExactly(RedisRefreshTokenStore.redisKey(t),
+                RedisRefreshTokenStore.userIndexKey(id));
+        // nothing else touched Redis for the create (no separate SET/SADD/EXPIRE round trips)
+        assertThat(redis.data).containsOnlyKeys(RedisRefreshTokenStore.redisKey(t));
+        assertThat(redis.sets.get(RedisRefreshTokenStore.userIndexKey(id))).containsExactly(RedisKeys.sha256Hex(t));
+        store.revokeAllForUser(id);
+        assertThat(RedisRefreshTokenStore.REVOKE_ALL_SCRIPT.getScriptAsString()).contains("SMEMBERS").contains("DEL");
+        assertThat(redis.scriptKeys).hasSize(2);
+        assertThat(redis.data).isEmpty();
+        assertThat(redis.sets).isEmpty();
+    }
+
+    @Test
+    void indexTtlIsTheMaximumOfTheSessionTtls() {
+        UUID id = UUID.randomUUID();
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
+        store.create(id, Instant.now().plus(Duration.ofDays(10)));
+        store.create(id, Instant.now().plus(Duration.ofDays(1))); // shorter: must not shrink the index TTL
+        assertThat(redis.setTtl.get(RedisRefreshTokenStore.userIndexKey(id)).toDays()).isBetween(9L, 10L);
+    }
 }

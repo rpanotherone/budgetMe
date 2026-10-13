@@ -96,7 +96,6 @@ class RedisStoresTest {
         String k = RedisRefreshTokenStore.redisKey(token);
         assertThat(k).doesNotContain(token);
         String value = exp.getEpochSecond() + "|" + id;
-        verify(ops).set(eq(k), eq(value), any(Duration.class));
 
         when(ops.getAndDelete(k)).thenReturn(value);
         assertThat(store.consume(token)).contains(
@@ -109,11 +108,13 @@ class RedisStoresTest {
 
     @Test
     void refreshExpiredSessionIsRejectedAndNotStored() {
-        RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
+        FakeStringRedisTemplate fake = new FakeStringRedisTemplate();
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(fake);
         String token = store.create(UUID.randomUUID(), Instant.now().minusSeconds(5));
-        verify(ops, never()).set(any(), any(), any(Duration.class));
-        when(ops.getAndDelete(RedisRefreshTokenStore.redisKey(token)))
-                .thenReturn((Instant.now().getEpochSecond() - 5) + "|" + UUID.randomUUID());
+        assertThat(fake.data).isEmpty();
+        assertThat(fake.sets).isEmpty();
+        fake.opsForValue().set(RedisRefreshTokenStore.redisKey(token),
+                (Instant.now().getEpochSecond() - 5) + "|" + UUID.randomUUID(), Duration.ofMinutes(1));
         assertThat(store.consume(token)).isEmpty();
     }
 

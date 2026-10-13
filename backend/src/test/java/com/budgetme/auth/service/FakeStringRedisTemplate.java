@@ -165,6 +165,29 @@ class FakeStringRedisTemplate extends StringRedisTemplate {
         scriptsRun.add(s);
         scriptKeys.add(new ArrayList<>(keys));
         scriptArgs.add(List.of(args));
+        if (s.contains("'SADD'") && s.contains("'SET'")) { // refresh create: SET + SADD + PEXPIRE(max)
+            long ttlMs = Long.parseLong((String) args[1]);
+            data.put(keys.get(0), new Cell((String) args[0], System.currentTimeMillis() + ttlMs));
+            lastTtl.put(keys.get(0), Duration.ofMillis(ttlMs));
+            sets.computeIfAbsent(keys.get(1), k -> ConcurrentHashMap.newKeySet()).add((String) args[2]);
+            Duration cur = setTtl.get(keys.get(1));
+            if (cur == null || cur.toMillis() < ttlMs) {
+                setTtl.put(keys.get(1), Duration.ofMillis(ttlMs));
+            }
+            return (T) Long.valueOf(1);
+        }
+        if (s.contains("'SMEMBERS'")) { // refresh revoke-all
+            Set<String> members = sets.remove(keys.get(0));
+            setTtl.remove(keys.get(0));
+            long n = 0;
+            if (members != null) {
+                for (String h : members) {
+                    data.remove(args[0] + h);
+                    n++;
+                }
+            }
+            return (T) Long.valueOf(n);
+        }
         if (s.contains("redis.call('GET', KEYS[1]) == ARGV[1]") && s.contains("redis.call('DEL', KEYS[1])")) {
             Cell cur = live(keys.get(0));
             if (cur != null && cur.value().equals(args[0])) {
