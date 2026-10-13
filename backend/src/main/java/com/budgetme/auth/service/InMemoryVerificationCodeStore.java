@@ -44,6 +44,11 @@ public class InMemoryVerificationCodeStore implements VerificationCodeStore {
     }
 
     @Override
+    public void removeIfEquals(String key, String expectedValue) {
+        entries.computeIfPresent(key, (k, e) -> e.value().equals(expectedValue) ? null : e);
+    }
+
+    @Override
     public long increment(String key, Duration ttl) {
         Instant now = Instant.now();
         Entry updated = entries.compute(key, (k, current) -> {

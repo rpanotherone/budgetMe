@@ -49,7 +49,7 @@ class _Rig {
       }
       return o.headers['Authorization'] == 'Bearer fresh'
           ? jsonBody(_me(), 200)
-          : jsonBody(<String, dynamic>{'message': 'expired'}, 401);
+          : jsonBody(_backend401, 401);
     });
     container = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(storage),
@@ -77,6 +77,13 @@ class _Rig {
   late ProviderContainer container;
   final List<String> calls = <String>[];
 }
+
+// What the backend really returns for a missing/expired/invalid access token (ApiResponse shape).
+const Map<String, dynamic> _backend401 = <String, dynamic>{
+  'success': false,
+  'message': 'Authentication required',
+  'data': null,
+};
 
 void main() {
   test('startup with no tokens makes no network call', () async {

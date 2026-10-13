@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 /**
  * Redis-backed store. Logical keys look like {@code otp:<destination>} / {@code reset:<token>}; the part after the
  * first colon is SHA-256 hashed, so neither raw reset/verification tokens nor emails/phone numbers appear as Redis
- * keys: {@code budgetme:vc:<type>:<sha256>}. OTP values are stored as plaintext (6 digits, max 10 min TTL; hashing
- * would add no real protection against brute force and the service compares them directly).
+ * keys: {@code budgetme:vc:<type>:<sha256>}. Values are whatever the caller stores: AuthServiceImpl stores a keyed
+ * hash for OTPs, a user id for reset tokens, and the destination only for otp-verified.
  * Redis failures propagate (no silent fallback to memory).
  */
 @Component
@@ -26,6 +26,11 @@ public class RedisVerificationCodeStore implements VerificationCodeStore {
             "local c = redis.call('INCR', KEYS[1]) "
                     + "if c == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end "
                     + "return c",
+            Long.class);
+
+    // Compare-and-delete in one atomic step.
+    static final DefaultRedisScript<Long> DELETE_IF_EQUALS_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
             Long.class);
 
     private final StringRedisTemplate redis;
@@ -63,6 +68,11 @@ public class RedisVerificationCodeStore implements VerificationCodeStore {
     @Override
     public void remove(String key) {
         redis.delete(redisKey(key));
+    }
+
+    @Override
+    public void removeIfEquals(String key, String expectedValue) {
+        redis.execute(DELETE_IF_EQUALS_SCRIPT, List.of(redisKey(key)), expectedValue);
     }
 
     @Override

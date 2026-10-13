@@ -4,6 +4,7 @@ import 'package:budgetme/core/network/redacting_log_interceptor.dart';
 import 'package:budgetme/core/security/token_store.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final Provider<Dio> dioProvider = Provider<Dio>((ref) {
@@ -33,7 +34,8 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  if (config.enableNetworkLogs) {
+  // Never in release builds, whatever the config says (bodies contain PII).
+  if (config.enableNetworkLogs && !kReleaseMode) {
     dio.interceptors.add(RedactingLogInterceptor());
     refreshDio.interceptors.add(RedactingLogInterceptor());
   }

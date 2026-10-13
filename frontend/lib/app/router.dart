@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 const String splashPath = '/splash';
+
 const Set<String> publicPaths = <String>{
   '/',
   '/register',
@@ -38,24 +39,63 @@ String? resolveRedirect({
   required bool sessionLoading,
   required bool authenticated,
   required bool onboardingSeen,
+  bool sessionKeptOffline = false,
+  String? fullLocation,
+  String? from,
 }) {
   if (sessionLoading) {
-    return location == splashPath ? null : splashPath;
+    if (location == splashPath) {
+      return null;
+    }
+    // Remember where the user was heading (a web reload / deep link, e.g. /register?mode=login) so it can be
+    // restored once the session is known.
+    if (fullLocation != null && location != '/') {
+      return '$splashPath?from=${Uri.encodeQueryComponent(fullLocation)}';
+    }
+    return splashPath;
   }
   if (location == splashPath) {
+    final target = _safeFrom(from);
+    if (target != null) {
+      final path = Uri.parse(target).path;
+      final redirected = resolveRedirect(
+        location: path,
+        sessionLoading: false,
+        authenticated: authenticated,
+        onboardingSeen: onboardingSeen,
+        sessionKeptOffline: sessionKeptOffline,
+      );
+      return redirected ?? target;
+    }
     if (authenticated) {
       return '/home';
     }
-    return onboardingSeen ? '/register' : '/';
+    return onboardingSeen
+        ? (sessionKeptOffline ? loginPath : '/register')
+        : '/';
   }
   final isPublic = publicPaths.contains(location);
   if (authenticated && isPublic) {
     return '/home';
   }
   if (!authenticated && !isPublic) {
-    return onboardingSeen ? '/register' : '/';
+    return onboardingSeen
+        ? (sessionKeptOffline ? loginPath : '/register')
+        : '/';
   }
   return null;
+}
+
+/// Only in-app absolute paths are honoured as a post-splash target.
+String? _safeFrom(String? from) {
+  if (from == null || !from.startsWith('/') || from.startsWith('//')) {
+    return null;
+  }
+  final path = Uri.tryParse(from)?.path;
+  if (path == null || path == splashPath) {
+    return null;
+  }
+  return from;
 }
 
 final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
@@ -81,6 +121,9 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         sessionLoading: loading,
         authenticated: authenticated,
         onboardingSeen: seen,
+        sessionKeptOffline: ref.read(sessionKeptOfflineProvider),
+        fullLocation: state.uri.toString(),
+        from: state.uri.queryParameters['from'],
       );
     },
     routes: <RouteBase>[
@@ -97,7 +140,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/register',
         name: 'register',
-        builder: (context, state) => const RegisterPage(),
+        builder: (context, state) => RegisterPage(
+          startInLoginMode: state.uri.queryParameters['mode'] == 'login' ||
+              state.extra == registerLoginExtra,
+        ),
       ),
       GoRoute(
         path: '/otp',

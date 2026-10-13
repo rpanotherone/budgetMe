@@ -178,6 +178,23 @@ void main() {
       expect(storage.values, isNotEmpty);
     });
 
+    test('plain 403 (forbidden, not retried) never wipes the session',
+        () async {
+      final repo = _Repo()..currentUserError = _dioError(403);
+      final storage = FakeSecureStorage(_tokens);
+      final c = _container(repo, storage);
+      expect(await c.read(authSessionControllerProvider.future), isNull);
+      expect(storage.values, isNotEmpty);
+    });
+
+    test('403 after a refreshed retry clears tokens', () async {
+      final repo = _Repo()..currentUserError = _dioError(403, retried: true);
+      final storage = FakeSecureStorage(_tokens);
+      final c = _container(repo, storage);
+      expect(await c.read(authSessionControllerProvider.future), isNull);
+      expect(storage.values, isEmpty);
+    });
+
     test('rejected session (401 after refresh) clears tokens', () async {
       final repo = _Repo()..currentUserError = _dioError(401, retried: true);
       final storage = FakeSecureStorage(_tokens);

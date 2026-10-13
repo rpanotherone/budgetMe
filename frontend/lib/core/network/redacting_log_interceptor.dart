@@ -13,18 +13,29 @@ const Set<String> _sensitiveKeys = <String>{
   'otp',
   'devotp',
   'devresettoken',
+  // PII (profile, register, login, OTP payloads)
+  'email',
+  'phone',
+  'phonenumber',
+  'fullname',
+  'name',
+  'username',
+  'userid',
+  'id',
+  'destination',
 };
 
 const String redactedValue = '***REDACTED***';
 
 final RegExp _kvPattern = RegExp(
   r'(authorization|password|newpassword|token|accesstoken|refreshtoken|'
-  r'verificationtoken|resettoken|otp|devotp|devresettoken)'
+  r'verificationtoken|resettoken|otp|devotp|devresettoken|email|phone|phonenumber|'
+  r'fullname|username|userid|destination)'
   r'(["\x27]?\s*[=:]\s*)("[^"]*"|[^&\s,}]*)',
   caseSensitive: false,
 );
 
-/// Masks sensitive values inside JSON, form-encoded or other text bodies.
+/// Masks sensitive values (credentials and PII such as email/phone/name/user id) inside JSON, form-encoded or other text bodies.
 String _redactString(String text) {
   return text.replaceAllMapped(
     _kvPattern,

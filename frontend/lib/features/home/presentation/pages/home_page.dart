@@ -4,7 +4,9 @@ import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
+import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class HomePage extends StatelessWidget {
@@ -14,13 +16,21 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.go('/add-expense'),
-        backgroundColor: AppColors.brand,
-        foregroundColor: Colors.white,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add_rounded),
+      // One merged node: the label and the tap action live on the same node (a nested duplicate would break lookups).
+      floatingActionButton: MergeSemantics(
+        child: Semantics(
+          label: 'Add expense',
+          child: FloatingActionButton(
+            onPressed: () => context.go('/add-expense'),
+            backgroundColor: AppColors.brand,
+            foregroundColor: Colors.white,
+            shape: const CircleBorder(),
+            child: const Icon(Icons.add_rounded),
+          ),
+        ),
       ),
+      // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
+      bottomNavigationBar: const BmBottomNav(activeIndex: 0),
       body: Column(
         children: <Widget>[
           const _HomeHeader(),
@@ -44,18 +54,21 @@ class HomePage extends StatelessWidget {
               ),
             ),
           ),
-          const BmBottomNav(activeIndex: 0),
         ],
       ),
     );
   }
 }
 
-class _HomeHeader extends StatelessWidget {
+class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(authSessionControllerProvider).valueOrNull;
+    final fullName = profile?.fullName?.trim();
+    final displayName =
+        (fullName == null || fullName.isEmpty) ? 'Welcome' : fullName;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
@@ -78,15 +91,15 @@ class _HomeHeader extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Good morning,', style: AppTextStyles.caption),
-                    SizedBox(height: 2),
+                    const Text('Good morning,', style: AppTextStyles.caption),
+                    const SizedBox(height: 2),
                     Text(
-                      'Rahul Sharma',
-                      style: TextStyle(
+                      displayName,
+                      style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -133,11 +146,11 @@ class _HomeHeader extends StatelessWidget {
                     colors: <Color>[AppColors.brand, AppColors.amber],
                   ),
                 ),
-                child: const CircleAvatar(
+                child: CircleAvatar(
                   backgroundColor: AppColors.surface,
                   child: Text(
-                    'RS',
-                    style: TextStyle(
+                    profile?.initials ?? '?',
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -201,7 +214,7 @@ class _BudgetSummaryCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[

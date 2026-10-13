@@ -1,4 +1,6 @@
 import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
+    show loginPath;
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -58,7 +60,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             newPassword: _passwordController.text,
           );
       if (mounted) {
-        context.go('/register');
+        context.go(loginPath);
       }
     });
   }
@@ -92,7 +94,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             IconButton.filledTonal(
-              onPressed: () => context.go('/register'),
+              tooltip: 'Back',
+              onPressed: () => context.go(loginPath),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             const SizedBox(height: 22),
@@ -129,7 +132,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             BmTextField(
               controller: _destinationController,
               label: 'Email or phone',
-              hint: 'rahul@email.com',
+              hint: 'you@example.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
             ),
@@ -192,7 +195,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             BmButton(
               label: 'Back to Login',
               variant: BmButtonVariant.ghost,
-              onPressed: () => context.go('/register'),
+              onPressed: () => context.go(loginPath),
             ),
           ],
         ),

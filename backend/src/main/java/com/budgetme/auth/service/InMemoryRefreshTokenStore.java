@@ -18,11 +18,11 @@ public class InMemoryRefreshTokenStore implements RefreshTokenStore {
     private final ConcurrentMap<String, RefreshTokenSession> sessions = new ConcurrentHashMap<>();
 
     @Override
-    public String create(UUID userId, String email, Instant expiresAt) {
+    public String create(UUID userId, Instant expiresAt) {
         byte[] bytes = new byte[48];
         secureRandom.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        sessions.put(token, new RefreshTokenSession(userId, email, expiresAt));
+        sessions.put(token, new RefreshTokenSession(userId, expiresAt));
         return token;
     }
 
@@ -33,6 +33,11 @@ public class InMemoryRefreshTokenStore implements RefreshTokenStore {
             return Optional.empty();
         }
         return Optional.of(session);
+    }
+
+    @Override
+    public void revokeAllForUser(UUID userId) {
+        sessions.values().removeIf(s -> s.userId().equals(userId));
     }
 
     @Override

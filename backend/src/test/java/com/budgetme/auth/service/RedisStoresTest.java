@@ -32,6 +32,7 @@ class RedisStoresTest {
         redis = mock(StringRedisTemplate.class);
         ops = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(ops);
+        when(redis.opsForSet()).thenReturn(mock(org.springframework.data.redis.core.SetOperations.class));
     }
 
     @Test
@@ -91,39 +92,43 @@ class RedisStoresTest {
         RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
         UUID id = UUID.randomUUID();
         Instant exp = Instant.now().plus(Duration.ofDays(1));
-        String token = store.create(id, "a@b.com", exp);
+        String token = store.create(id, exp);
         String k = RedisRefreshTokenStore.redisKey(token);
         assertThat(k).doesNotContain(token);
-        String value = exp.getEpochSecond() + "|" + id + "|a@b.com";
-        verify(ops).set(eq(k), eq(value), any(Duration.class));
+        String value = exp.getEpochSecond() + "|" + id;
 
         when(ops.getAndDelete(k)).thenReturn(value);
         assertThat(store.consume(token)).contains(
-                new RefreshTokenSession(id, "a@b.com", Instant.ofEpochSecond(exp.getEpochSecond())));
+                new RefreshTokenSession(id, Instant.ofEpochSecond(exp.getEpochSecond())));
         when(ops.getAndDelete(k)).thenReturn(null);
         assertThat(store.consume(token)).isEmpty();
         store.revoke(token);
-        verify(redis).delete(k);
+        verify(ops, org.mockito.Mockito.atLeast(2)).getAndDelete(k); // revoke = GETDEL (keeps the per-user index clean)
     }
 
     @Test
     void refreshExpiredSessionIsRejectedAndNotStored() {
-        RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
-        String token = store.create(UUID.randomUUID(), "a@b.com", Instant.now().minusSeconds(5));
-        verify(ops, never()).set(any(), any(), any(Duration.class));
-        when(ops.getAndDelete(RedisRefreshTokenStore.redisKey(token)))
-                .thenReturn((Instant.now().getEpochSecond() - 5) + "|" + UUID.randomUUID() + "|a@b.com");
+        FakeStringRedisTemplate fake = new FakeStringRedisTemplate();
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(fake);
+        String token = store.create(UUID.randomUUID(), Instant.now().minusSeconds(5));
+        assertThat(fake.data).isEmpty();
+        assertThat(fake.sets).isEmpty();
+        fake.opsForValue().set(RedisRefreshTokenStore.redisKey(token),
+                (Instant.now().getEpochSecond() - 5) + "|" + UUID.randomUUID(), Duration.ofMinutes(1));
         assertThat(store.consume(token)).isEmpty();
     }
 
     @Test
-    void refreshEmailWithPipeRoundTripsAndCorruptValuesFailClosed() {
+    void refreshRoundTripsAndCorruptOrLegacyValuesFailClosed() {
         FakeStringRedisTemplate fake = new FakeStringRedisTemplate();
         RedisRefreshTokenStore store = new RedisRefreshTokenStore(fake);
         UUID id = UUID.randomUUID();
-        String t = store.create(id, "we|ird@x.com", Instant.now().plusSeconds(600));
-        assertThat(store.consume(t).orElseThrow().email()).isEqualTo("we|ird@x.com");
-        for (String bad : new String[] {"garbage", "abc|" + id + "|e@x.com", "9999999999|not-a-uuid|e@x.com", "", "1|2"}) {
+        String t = store.create(id, Instant.now().plusSeconds(600));
+        assertThat(fake.data.get(RedisRefreshTokenStore.redisKey(t)).value()).doesNotContain("@");
+        assertThat(store.consume(t).orElseThrow().userId()).isEqualTo(id);
+        // includes the legacy "epoch|userId|email" format written by older builds
+        for (String bad : new String[] {"garbage", "abc|" + id, "9999999999|not-a-uuid", "", "1|2",
+                "9999999999|" + id + "|e@x.com", "9999999999|" + id + "|"}) {
             String t2 = "tok" + bad.hashCode();
             fake.opsForValue().set(RedisRefreshTokenStore.redisKey(t2), bad, Duration.ofMinutes(1));
             assertThat(store.consume(t2)).as(bad).isEmpty();

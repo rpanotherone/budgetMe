@@ -38,9 +38,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         List.of(new SimpleGrantedAuthority("ROLE_USER")));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (UnauthorizedException ex) {
+                // Treat an invalid/expired token as "not authenticated": protected routes answer 401 via the
+                // AuthenticationEntryPoint, public routes (auth, health) keep working with a stale header.
                 SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, ex.getMessage());
-                return;
             }
         }
 

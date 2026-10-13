@@ -35,27 +35,32 @@ class BmTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(label, style: AppTextStyles.label),
+        // The visible label is exposed once, as the field's accessible name (below), not as a separate node.
+        ExcludeSemantics(child: Text(label, style: AppTextStyles.label)),
         const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          onChanged: onChanged,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          maxLines: obscureText ? 1 : maxLines,
-          style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: icon == null
-                ? null
-                : Icon(icon, size: 18, color: AppColors.textTertiary),
-            prefixText: prefixText,
-            prefixStyle: const TextStyle(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
+        Semantics(
+          label: label,
+          textField: true,
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            onChanged: onChanged,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            maxLines: obscureText ? 1 : maxLines,
+            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+            decoration: InputDecoration(
+              hintText: hint,
+              prefixIcon: icon == null
+                  ? null
+                  : Icon(icon, size: 18, color: AppColors.textTertiary),
+              prefixText: prefixText,
+              prefixStyle: const TextStyle(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+              suffixIcon: trailing,
             ),
-            suffixIcon: trailing,
           ),
         ),
       ],

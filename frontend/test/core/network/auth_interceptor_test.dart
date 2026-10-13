@@ -16,6 +16,13 @@ Map<String, dynamic> _tokens(String a, String r) => <String, dynamic>{
       },
     };
 
+// What the backend really returns for a missing/expired/invalid access token (ApiResponse shape).
+const Map<String, dynamic> _backend401 = <String, dynamic>{
+  'success': false,
+  'message': 'Authentication required',
+  'data': null,
+};
+
 void main() {
   late FakeSecureStorage storage;
   late int refreshCalls;
@@ -49,7 +56,7 @@ void main() {
       final ok = o.headers['Authorization'] == 'Bearer new';
       return ok
           ? jsonBody(<String, dynamic>{'data': <String, dynamic>{}}, 200)
-          : jsonBody(<String, dynamic>{'message': 'expired'}, 401);
+          : jsonBody(_backend401, 401);
     });
     dio = Dio(BaseOptions(baseUrl: 'http://x'))..httpClientAdapter = adapter;
     final refreshDio = Dio(BaseOptions(baseUrl: 'http://x'))

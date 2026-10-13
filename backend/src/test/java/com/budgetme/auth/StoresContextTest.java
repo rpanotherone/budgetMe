@@ -277,7 +277,7 @@ class StoresContextTest {
             assertThat(reg.statusCode()).isEqualTo(503);
             assertThat(userCount("orphan@example.com")).as("register must roll back when token issuance fails")
                     .isZero();
-            // Unknown account on forgot-password never touches Redis -> 200 (enumeration oracle during outage)
+            // Unknown account: same 200 as the existing one (and the same store round-trip, see timing test)
             var unknown = post(ctx, "/auth/password/forgot", Map.of("destination", "nobody@example.com"));
             System.out.println("[redis down] forgot(unknown) -> " + unknown.statusCode());
             assertThat(unknown.statusCode()).isEqualTo(200);
@@ -298,5 +298,327 @@ class StoresContextTest {
         assertThat(body).doesNotContain("127.0.0.1").doesNotContain("localhost").doesNotContain(String.valueOf(CLOSED_PORT))
                 .doesNotContain("Exception").doesNotContain("at com.").doesNotContain("lettuce")
                 .doesNotContain("redis").doesNotContain("Redis").doesNotContain("Connection refused");
+    }
+
+    @Test
+    void forgotPasswordTimingDoesNotRevealAccountDuringRedisOutage() throws Exception {
+        try (var mem = boot("--budgetme.stores.type=memory")) {
+            assertThat(post(mem, "/auth/register", Map.of("email", "timing@example.com", "password", "Password123!",
+                    "fullName", "Timing")).statusCode()).isIn(200, 201);
+        }
+        try (var ctx = boot("--budgetme.stores.type=redis")) {
+            long existing = 0;
+            long unknown = 0;
+            String bodyExisting = null;
+            String bodyUnknown = null;
+            post(ctx, "/auth/password/forgot", Map.of("destination", "warmup@example.com")); // JIT / pool warm-up
+            for (int i = 0; i < 3; i++) {
+                long t0 = System.nanoTime();
+                var a = post(ctx, "/auth/password/forgot", Map.of("destination", "timing@example.com"));
+                existing += System.nanoTime() - t0;
+                t0 = System.nanoTime();
+                var b = post(ctx, "/auth/password/forgot", Map.of("destination", "nobody" + i + "@example.com"));
+                unknown += System.nanoTime() - t0;
+                assertThat(a.statusCode()).isEqualTo(200);
+                assertThat(b.statusCode()).isEqualTo(200);
+                bodyExisting = a.body();
+                bodyUnknown = b.body();
+            }
+            long diffMs = Math.abs(existing - unknown) / 3 / 1_000_000;
+            System.out.println("[redis down] forgot avg existing=" + existing / 3_000_000 + "ms unknown="
+                    + unknown / 3_000_000 + "ms");
+            assertThat(diffMs).as("average timing difference between existing and unknown account (ms)")
+                    .isLessThan(400);
+            assertThat(JSON.readTree(bodyExisting).path("data")).isEqualTo(JSON.readTree(bodyUnknown).path("data"));
+        }
+    }
+
+    // ---- actuator health probes -------------------------------------------------------------------------------
+
+    private static HttpResponse<String> get(ConfigurableApplicationContext ctx, String path) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + path)).GET().build();
+        return HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void healthProbesArePublicOtherActuatorAndApiStayProtected() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            for (String p : new String[] {"/actuator/health/liveness", "/actuator/health/readiness"}) {
+                var r = get(ctx, p);
+                assertThat(r.statusCode()).as(p + " -> " + r.body()).isEqualTo(200);
+                assertThat(JSON.readTree(r.body()).path("status").asText()).isEqualTo("UP");
+                assertThat(r.body()).doesNotContain("components").doesNotContain("details");
+            }
+            assertThat(get(ctx, "/actuator/info").statusCode()).isEqualTo(200);
+            for (String p : new String[] {"/actuator/env", "/actuator/beans", "/actuator/metrics", "/api/v1/users/me"}) {
+                assertThat(get(ctx, p).statusCode()).as(p).isIn(401, 403);
+            }
+        }
+    }
+
+    // ---- security-layer errors: 401 JSON for missing/invalid/expired tokens (clients refresh on 401) ------------------
+
+    private static HttpResponse<String> getWith(ConfigurableApplicationContext ctx, String path, String... headers)
+            throws Exception {
+        var b = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + path)).GET();
+        for (int i = 0; i < headers.length; i += 2) {
+            b.header(headers[i], headers[i + 1]);
+        }
+        return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertUnauthorizedJson(HttpResponse<String> r) throws Exception {
+        assertThat(r.statusCode()).isEqualTo(401);
+        assertThat(r.headers().firstValue("Content-Type").orElse("")).startsWith("application/json");
+        var n = JSON.readTree(r.body());
+        assertThat(n.path("success").asBoolean(true)).isFalse();
+        assertThat(n.path("message").asText()).isEqualTo("Authentication required");
+        assertThat(n.path("data").isNull()).isTrue();
+        // no token details / stack traces
+        assertThat(r.body()).doesNotContain("expired").doesNotContain("signature").doesNotContain("Exception")
+                .doesNotContain("at com.");
+    }
+
+    @Test
+    void missingGarbageAndExpiredTokensGet401JsonValidTokenGets200() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "tok@example.com", "password", "Password123!",
+                    "fullName", "Tok"));
+            assertThat(reg.statusCode()).isIn(200, 201);
+            String access = data(reg).path("accessToken").asText();
+            String me = "/api/v1/users/me";
+
+            assertThat(getWith(ctx, me, "Authorization", "Bearer " + access).statusCode()).isEqualTo(200);
+            assertUnauthorizedJson(getWith(ctx, me));
+            assertUnauthorizedJson(getWith(ctx, me, "Authorization", "Bearer garbage"));
+            assertUnauthorizedJson(getWith(ctx, me, "Authorization", "Bearer " + access + "x"));
+
+            // expired token signed with the real secret
+            var props = ctx.getBean(com.budgetme.config.properties.BudgetMeProperties.class);
+            var om = ctx.getBean(ObjectMapper.class);
+            var user = new com.budgetme.users.entity.User();
+            user.setId(java.util.UUID.randomUUID());
+            user.setEmail("tok@example.com");
+            var expiredIssuer = new com.budgetme.auth.security.JwtService(props, om) {
+                @Override
+                public java.time.Instant accessTokenExpiresAt() {
+                    return java.time.Instant.now().minusSeconds(60);
+                }
+            };
+            var expired = getWith(ctx, me, "Authorization", "Bearer " + expiredIssuer.createAccessToken(user));
+            assertUnauthorizedJson(expired);
+        }
+    }
+
+    @Test
+    void publicEndpointsIgnoreStaleBearerAndHealthStaysPublic() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var r = HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx)
+                            + "/api/v1/auth/otp/send"))
+                    .header("Content-Type", "application/json").header("Authorization", "Bearer stale.garbage.token")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"destination\":\"pub@example.com\"}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(r.statusCode()).isEqualTo(200);
+            assertThat(getWith(ctx, "/actuator/health/liveness", "Authorization", "Bearer garbage").statusCode())
+                    .isEqualTo(200);
+        }
+    }
+
+    @Test
+    void unauthorizedResponsesStillCarryCorsHeadersForAllowedOrigins() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var r = getWith(ctx, "/api/v1/users/me", "Origin", "http://localhost:5555");
+            assertThat(r.statusCode()).isEqualTo(401);
+            assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).contains("http://localhost:5555");
+            var denied = getWith(ctx, "/api/v1/users/me", "Origin", "http://evil.example.com");
+            assertThat(denied.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+            // preflight still works
+            var pre = HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + "/api/v1/users/me"))
+                    .header("Origin", "http://localhost:5555").header("Access-Control-Request-Method", "GET")
+                    .header("Access-Control-Request-Headers", "authorization")
+                    .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(pre.statusCode()).isEqualTo(200);
+        }
+    }
+
+    // ---- error responses of the whole chain keep their real status (no blanket 401) -----------------------------
+
+    private static HttpResponse<String> send(ConfigurableApplicationContext ctx, String method, String path,
+            String contentType, String body, String token) throws Exception {
+        var b = HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + path))
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body));
+        if (contentType != null) {
+            b.header("Content-Type", contentType);
+        }
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertJsonError(HttpResponse<String> r, int status) throws Exception {
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(status);
+        var n = JSON.readTree(r.body());
+        assertThat(n.path("success").asBoolean(true)).isFalse();
+        assertThat(n.path("message").asText()).isNotBlank();
+        assertThat(r.body()).doesNotContain("Exception").doesNotContain("at com.").doesNotContain("kaboom");
+    }
+
+    @Test
+    void realStatusesAreKeptForNonSecurityErrors() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.test.routes=true")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "err@example.com", "password", "Password123!",
+                    "fullName", "Err"));
+            String token = data(reg).path("accessToken").asText();
+            String json = "application/json";
+
+            assertJsonError(send(ctx, "GET", "/api/v1/nope", null, null, token), 404);
+            assertJsonError(send(ctx, "PUT", "/api/v1/auth/login", json, "{}", token), 405);
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", json, "{bad", token), 400);
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", "text/plain", "x", token), 415);
+            // same without a token on a public route (no blanket 401 either)
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", json, "{bad", null), 400);
+            assertJsonError(send(ctx, "POST", "/api/v1/auth/login", "text/plain", "x", null), 415);
+            // unhandled exception -> generic 500, no details
+            assertJsonError(send(ctx, "GET", "/api/v1/test-only/boom", null, null, token), 500);
+            // authenticated but forbidden -> AccessDeniedHandler 403 JSON
+            var forbidden = send(ctx, "GET", "/api/v1/test-only/forbidden", null, null, token);
+            assertJsonError(forbidden, 403);
+            assertThat(JSON.readTree(forbidden.body()).path("message").asText()).isEqualTo("Access denied");
+            // unauthenticated on a protected route is still 401, with CORS headers
+            assertUnauthorizedJson(getWith(ctx, "/api/v1/nope"));
+            var cors = getWith(ctx, "/api/v1/users/me", "Origin", "http://localhost:5555");
+            assertThat(cors.statusCode()).isEqualTo(401);
+            assertThat(cors.headers().firstValue("Access-Control-Allow-Origin")).contains("http://localhost:5555");
+            // an unauthenticated request for the forbidden route is a 401, not a 403
+            assertUnauthorizedJson(getWith(ctx, "/api/v1/test-only/forbidden"));
+        }
+    }
+
+    @Test
+    void refreshForDeletedUserIs401AndPasswordResetRevokesSessions() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "reset@example.com", "password", "Password123!",
+                    "fullName", "Reset"));
+            String oldRefresh = data(reg).path("refreshToken").asText();
+            var forgot = post(ctx, "/auth/password/forgot", Map.of("destination", "reset@example.com"));
+            String resetToken = data(forgot).path("devResetToken").asText();
+            assertThat(post(ctx, "/auth/password/reset", Map.of("resetToken", resetToken,
+                    "newPassword", "NewPassword456!")).statusCode()).isEqualTo(200);
+
+            var stale = post(ctx, "/auth/refresh-token", Map.of("refreshToken", oldRefresh));
+            assertThat(stale.statusCode()).isEqualTo(401);
+            var login = post(ctx, "/auth/login", Map.of("username", "reset@example.com",
+                    "password", "NewPassword456!"));
+            assertThat(login.statusCode()).isEqualTo(200);
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken",
+                    data(login).path("refreshToken").asText())).statusCode()).isEqualTo(200);
+
+            // deleted user: the session is simply invalid (401), not 404
+            var reg2 = post(ctx, "/auth/register", Map.of("email", "gone@example.com", "password", "Password123!",
+                    "fullName", "Gone"));
+            String goneRefresh = data(reg2).path("refreshToken").asText();
+            try (Connection c = db.connect(); var ps = c.prepareStatement("delete from users where email=?")) {
+                ps.setString(1, "gone@example.com");
+                ps.executeUpdate();
+            }
+            assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", goneRefresh)).statusCode())
+                    .isEqualTo(401);
+        }
+    }
+
+    // ---- Redis health indicator follows the store type ------------------------------------------------------------
+
+    @Test
+    void healthIgnoresRedisInMemoryModeButGoesDownWithRedisStoresWhenRedisIsDown() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            assertThat(get(ctx, "/actuator/health").statusCode()).isEqualTo(200);
+        }
+        try (var ctx = boot("--budgetme.stores.type=redis")) {
+            assertThat(get(ctx, "/actuator/health").statusCode()).isEqualTo(503);
+            // probes stay UP: liveness/readiness do not depend on Redis
+            assertThat(get(ctx, "/actuator/health/liveness").statusCode()).isEqualTo(200);
+            assertThat(get(ctx, "/actuator/health/readiness").statusCode()).isEqualTo(200);
+        }
+    }
+
+    // ---- /error in ApiResponse shape; error dispatch for unauthenticated container-level errors -----------------------
+
+    private static String raw(ConfigurableApplicationContext ctx, String request) throws Exception {
+        try (var s = new java.net.Socket("localhost", Integer.parseInt(port(ctx)))) {
+            s.setSoTimeout(5000);
+            s.getOutputStream().write(request.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            s.getOutputStream().flush();
+            return new String(s.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+    @Test
+    void errorEndpointAndContainerErrorsUseTheApiResponseShape() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.test.routes=true")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "errep@example.com", "password", "Password123!",
+                    "fullName", "Errep"));
+            String token = data(reg).path("accessToken").asText();
+
+            // direct GET /error (no error attributes): ApiResponse 404, not Boot's {"status":999,"error":"None"}
+            var direct = send(ctx, "GET", "/error", null, null, token);
+            assertJsonError(direct, 404);
+            assertThat(direct.body()).doesNotContain("\"status\"").doesNotContain("timestamp");
+
+            // Unauthenticated request whose handler calls response.sendError(409): the container forwards to /error
+            // as an ERROR dispatch. That dispatch must be permitted, otherwise the real status is rewritten to 401.
+            var sent = send(ctx, "POST", "/api/v1/auth/test-send-error", "application/json", "{}", null);
+            assertJsonError(sent, 409);
+            assertThat(JSON.readTree(sent.body()).path("message").asText()).isEqualTo("Conflict");
+        }
+    }
+
+    @Test
+    void unauthenticatedRequestsToProtectedOrUnknownRoutesAre401ByDesign() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.test.routes=true")) {
+            // "authenticated by default": the security layer answers before routing, so unknown routes, wrong
+            // methods and handler errors all look like 401 to an unauthenticated caller (pinned on purpose).
+            assertUnauthorizedJson(send(ctx, "GET", "/api/v1/nope", null, null, null));
+            assertUnauthorizedJson(send(ctx, "PUT", "/api/v1/auth/login", "application/json", "{}", null));
+            assertUnauthorizedJson(send(ctx, "GET", "/api/v1/test-only/boom", null, null, null));
+            assertUnauthorizedJson(send(ctx, "GET", "/error", null, null, null));
+        }
+    }
+
+    @Test
+    void knownLimitationInvalidPercentEncodingIsRejectedByTomcatBeforeSpringSeesIt() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            String res = raw(ctx, "GET /api/v1/%zz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+            assertThat(res).startsWith("HTTP/1.1 400"); // Tomcat's own (HTML) page, documented in LOCAL_SETUP.md
+        }
+    }
+
+    // ---- V-1: fullName must not be blank on update ----------------------------------------------------------------
+
+    @Test
+    void profileUpdateRejectsBlankFullNameAndKeepsNullAsUnchanged() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "vname@example.com", "password", "Password123!",
+                    "fullName", "Vera Name"));
+            String token = data(reg).path("accessToken").asText();
+            String json = "application/json";
+            for (String blank : new String[] {"", "   "}) {
+                var r = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"" + blank + "\"}", token);
+                assertJsonError(r, 400);
+                assertThat(JSON.readTree(r.body()).path("message").asText()).isEqualTo("fullName must not be blank");
+            }
+            // null / absent = unchanged; other fields still update
+            var ok = send(ctx, "PUT", "/api/v1/users/me", json, "{\"locale\":\"en-GB\"}", token);
+            assertThat(ok.statusCode()).isEqualTo(200);
+            assertThat(JSON.readTree(ok.body()).path("data").path("fullName").asText()).isEqualTo("Vera Name");
+            // a real name is accepted and trimmed
+            var renamed = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"  Vera N  \"}", token);
+            assertThat(JSON.readTree(renamed.body()).path("data").path("fullName").asText()).isEqualTo("Vera N");
+            // register has the same rule
+            var badReg = post(ctx, "/auth/register", Map.of("email", "blank@example.com", "password", "Password123!",
+                    "fullName", "   "));
+            assertThat(badReg.statusCode()).isEqualTo(400);
+        }
     }
 }
