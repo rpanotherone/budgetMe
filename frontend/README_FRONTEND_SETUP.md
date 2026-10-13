@@ -51,3 +51,9 @@ The web build uses hash URLs and always boots through `/splash` (session restore
 such as `http://localhost:8081/profile` are therefore ignored (you land on the default route); use the hash form instead:
 `http://localhost:8081/#/profile`. This is a deliberate choice: the URL strategy is not switched to path URLs (that would
 also need server-side rewrites for every route).
+
+While the session is restored the requested location is carried on the splash route (`/splash?from=...`) and restored
+afterwards, so a web reload on `/#/register?mode=login` (the login form) or an authenticated deep link such as `/#/profile`
+survives; targets the user may not open (e.g. a protected page while signed out) fall back to the normal entry point.
+If the server cannot be reached at startup while tokens are stored, the app shows the login form with a "Can't reach the
+server" banner and a Retry action; the stored session is left untouched.

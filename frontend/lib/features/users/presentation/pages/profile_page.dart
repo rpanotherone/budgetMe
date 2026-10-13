@@ -1,6 +1,6 @@
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
-    show registerLoginExtra;
+    show loginPath;
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
@@ -49,8 +49,7 @@ class ProfilePage extends ConsumerWidget {
                 padding: const EdgeInsets.all(24),
                 child: BmButton(
                   label: 'Log In',
-                  onPressed: () =>
-                      context.go('/register', extra: registerLoginExtra),
+                  onPressed: () => context.go(loginPath),
                 ),
               ),
             ),

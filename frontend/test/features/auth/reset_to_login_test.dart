@@ -2,6 +2,9 @@ import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/features/auth/data/auth_repository.dart';
 import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
+import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,19 +34,22 @@ Future<void> _pump(WidgetTester tester, _Repo repo, String initial) async {
       GoRoute(
         path: '/register',
         builder: (_, state) => RegisterPage(
-          startInLoginMode: state.extra == registerLoginExtra,
+          startInLoginMode: state.uri.queryParameters['mode'] == 'login' ||
+              state.extra == registerLoginExtra,
         ),
       ),
       GoRoute(
         path: '/forgot-password',
         builder: (_, __) => const ForgotPasswordPage(),
       ),
+      GoRoute(path: '/profile', builder: (_, __) => const ProfilePage()),
     ],
   );
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(repo),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
+      authSessionControllerProvider.overrideWith(() => _SignedOut()),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -81,4 +87,29 @@ void main() {
     await _pump(tester, _Repo(), '/register');
     expect(find.text('Create account'), findsOneWidget);
   });
+
+  testWidgets('Profile page "Log In" (no signed-in user) opens the login form',
+      (tester) async {
+    await _pump(tester, _Repo(), '/profile');
+    expect(find.text('Log In'), findsOneWidget);
+    await tester.tap(find.text('Log In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Create account'), findsNothing);
+  });
+
+  testWidgets(
+      'forgot-password back arrow has an accessible name and opens login',
+      (tester) async {
+    await _pump(tester, _Repo(), '/forgot-password');
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+}
+
+class _SignedOut extends AuthSessionController {
+  @override
+  Future<UserProfile?> build() async => null;
 }

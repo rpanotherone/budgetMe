@@ -15,6 +15,9 @@ import 'package:go_router/go_router.dart';
 /// stay unchanged).
 const String registerLoginExtra = 'login';
 
+/// Login form on the register route. A query parameter (not router `extra`) so it survives a web reload.
+const String loginPath = '/register?mode=login';
+
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({this.startInLoginMode = false, super.key});
 
@@ -30,10 +33,21 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  late bool _loginMode = widget.startInLoginMode;
+  late bool _loginMode =
+      widget.startInLoginMode || ref.read(sessionKeptOfflineProvider);
+  bool _retrying = false;
   bool _passwordVisible = false;
   String? _formError;
   bool _submitting = false;
+
+  @override
+  void didUpdateWidget(RegisterPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Same page instance reused for /register vs /register?mode=login: follow the route.
+    if (oldWidget.startInLoginMode != widget.startInLoginMode) {
+      _loginMode = widget.startInLoginMode;
+    }
+  }
 
   @override
   void dispose() {
@@ -42,6 +56,18 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _retryRestore() async {
+    setState(() => _retrying = true);
+    try {
+      // Success flips the session state and the router moves on to /home; failure just keeps this screen.
+      await ref.read(authSessionControllerProvider.notifier).retryRestore();
+    } finally {
+      if (mounted) {
+        setState(() => _retrying = false);
+      }
+    }
   }
 
   Future<void> _submit() async {
@@ -176,12 +202,24 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   Widget build(BuildContext context) {
     final bool loading = _submitting;
 
+    // Session kept but the server was unreachable at startup: show the login form with an explanation.
+    ref.listen<bool>(sessionKeptOfflineProvider, (previous, offline) {
+      if (offline && !_loginMode) {
+        setState(() => _loginMode = true);
+      }
+    });
+    final offline = ref.watch(sessionKeptOfflineProvider);
+
     return BmScreen(
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const BmLogo(),
+            if (offline) ...<Widget>[
+              _OfflineBanner(retrying: _retrying, onRetry: _retryRestore),
+              const SizedBox(height: 20),
+            ],
             const SizedBox(height: 28),
             Text(
               _loginMode ? 'Welcome back' : 'Create account',
@@ -411,4 +449,49 @@ class _PasswordStrength {
   final String label;
   final double value;
   final Color color;
+}
+
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.retrying, required this.onRetry});
+
+  final bool retrying;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFF3B2F0B),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: const Color(0xFFFCD34D)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: <Widget>[
+              const Icon(Icons.cloud_off_rounded,
+                  color: Color(0xFFFCD34D), size: 20),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  "Can't reach the server. Your session is kept — retry when you're back online.",
+                  style: TextStyle(
+                    color: Color(0xFFFDE68A),
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: retrying ? null : onRetry,
+                child: Text(retrying ? 'Retrying...' : 'Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

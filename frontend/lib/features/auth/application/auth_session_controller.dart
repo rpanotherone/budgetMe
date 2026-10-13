@@ -6,6 +6,11 @@ import 'package:budgetme/features/users/data/user_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// True when session restore failed because the server could not be reached (or answered transiently) while tokens
+/// are still stored: the user looks signed out but the session is kept. Cleared on a successful restore or sign-in.
+final StateProvider<bool> sessionKeptOfflineProvider =
+    StateProvider<bool>((ref) => false);
+
 final AsyncNotifierProvider<AuthSessionController, UserProfile?>
     authSessionControllerProvider =
     AsyncNotifierProvider<AuthSessionController, UserProfile?>(
@@ -26,35 +31,70 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
   Future<UserProfile?> build() async {
     _restoring = true;
     try {
+      return await _restore();
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  /// Re-runs session restore without going through `AsyncLoading` (so the UI stays where it is). Returns true when
+  /// the session was restored; on failure the tokens are kept (unless the server definitively rejected them) and the
+  /// "offline" flag tells the login screen to explain what happened.
+  Future<bool> retryRestore() async {
+    final user = await _restore();
+    if (user != null) {
+      state = AsyncData<UserProfile?>(user);
+      return true;
+    }
+    return false;
+  }
+
+  Future<UserProfile?> _restore() async {
+    final offline = ref.read(sessionKeptOfflineProvider.notifier);
+    try {
       final access = await _tokens.readAccessToken();
       final refresh = await _tokens.readRefreshToken();
       if ((access == null || access.isEmpty) &&
           (refresh == null || refresh.isEmpty)) {
+        _setOffline(offline, false);
         return null;
       }
       // An expired/missing access token is handled by the auth interceptor
       // (refresh once, retry); if that fails it clears the tokens.
-      return await _repository.currentUser();
+      final user = await _repository.currentUser();
+      _setOffline(offline, false);
+      return user;
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       // A first-attempt 401 means the interceptor's refresh either already
       // expired the session (tokens cleared) or failed transiently (network,
       // 5xx) - then keep the tokens. A 401 after a successful refresh and
-      // retry (or a 403 after one) is a definitive rejection. A plain 403 means "authenticated but forbidden" and
-      // never wipes the session: the backend answers 401 for missing/expired tokens.
+      // retry (or a 403 after one) is a definitive rejection. A plain 403 means
+      // "authenticated but forbidden" and never wipes the session: the backend
+      // answers 401 for missing/expired tokens.
       final retried = e.requestOptions.extra['auth_retried'] == true;
       if ((status == 401 || status == 403) && retried) {
         await _tokens.clear();
       }
-      // On a network error tokens are kept so the next launch can restore.
+      // On a network error tokens are kept so the next launch can restore;
+      // tell the login screen so it can explain why the user looks signed out.
+      final refresh = await _tokens.readRefreshToken();
+      _setOffline(offline, refresh != null && refresh.isNotEmpty);
       return null;
     } on ApiFormatException {
       return null;
     } catch (_) {
       return null;
-    } finally {
-      _restoring = false;
     }
+  }
+
+  // Deferred: this can run while a provider is being built, and providers must not be modified synchronously then.
+  void _setOffline(StateController<bool> flag, bool value) {
+    Future<void>.microtask(() {
+      if (flag.state != value) {
+        flag.state = value;
+      }
+    });
   }
 
   Future<void> register({
@@ -147,6 +187,7 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
     try {
       final user = await _repository.currentUser();
       await _tokens.saveUserId(user.id);
+      ref.read(sessionKeptOfflineProvider.notifier).state = false;
       return user;
     } catch (_) {
       await _tokens.clear();
