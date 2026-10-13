@@ -4,7 +4,9 @@ import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 class SyncStatusPage extends StatelessWidget {
@@ -17,21 +19,7 @@ class SyncStatusPage extends StatelessWidget {
       child: Column(
         children: <Widget>[
           const _OfflineBanner(),
-          Container(
-            padding: EdgeInsets.fromLTRB(
-                16, MediaQuery.paddingOf(context).top + 8, 16, 12),
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(bottom: BorderSide(color: AppColors.border)),
-            ),
-            child: const Row(
-              children: <Widget>[
-                Icon(Icons.arrow_back_rounded, color: AppColors.textSecondary),
-                SizedBox(width: 12),
-                Text('Sync Status', style: AppTextStyles.sectionTitle),
-              ],
-            ),
-          ),
+          const BmPageHeader(title: 'Sync Status'),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -43,7 +31,7 @@ class SyncStatusPage extends StatelessWidget {
                   SizedBox(height: 12),
                   _SyncHistoryCard(),
                   SizedBox(height: 12),
-                  BmButton(
+                  BmComingSoonButton(
                       label: 'Sync when online',
                       variant: BmButtonVariant.secondary,
                       icon: Icons.refresh_rounded),
@@ -59,20 +47,30 @@ class SyncStatusPage extends StatelessWidget {
   }
 }
 
-class _OfflineBanner extends StatelessWidget {
+class _OfflineBanner extends StatefulWidget {
   const _OfflineBanner();
 
   @override
+  State<_OfflineBanner> createState() => _OfflineBannerState();
+}
+
+class _OfflineBannerState extends State<_OfflineBanner> {
+  bool _visible = true;
+
+  @override
   Widget build(BuildContext context) {
+    if (!_visible) {
+      return const SizedBox.shrink();
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       color: AppColors.amber.withValues(alpha: 0.15),
-      child: const Row(
+      child: Row(
         children: <Widget>[
-          Icon(Icons.wifi_off_rounded, color: Color(0xFFFCD34D)),
-          SizedBox(width: 10),
-          Expanded(
+          const Icon(Icons.wifi_off_rounded, color: Color(0xFFFCD34D)),
+          const SizedBox(width: 10),
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -84,7 +82,12 @@ class _OfflineBanner extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.close_rounded, color: Color(0x99FCD34D)),
+          BmIconAction(
+            icon: Icons.close_rounded,
+            tooltip: 'Dismiss offline banner',
+            color: const Color(0xCCFCD34D),
+            onPressed: () => setState(() => _visible = false),
+          ),
         ],
       ),
     );
@@ -145,15 +148,15 @@ class _PendingQueueCard extends StatelessWidget {
           SizedBox(height: 10),
           _SyncRow(
               icon: Icons.add_rounded,
-              text: 'Added expense - Pizza Palace Rs 680',
+              text: 'Added expense - Pizza Palace ₹680',
               time: 'Just now'),
           _SyncRow(
               icon: Icons.edit_rounded,
-              text: 'Edited allocation - Dining Rs 10,000',
+              text: 'Edited allocation - Dining ₹10,000',
               time: '3 min ago'),
           _SyncRow(
               icon: Icons.add_rounded,
-              text: 'Added expense - Auto fuel Rs 2,100',
+              text: 'Added expense - Auto fuel ₹2,100',
               time: '12 min ago'),
           _SyncRow(
               icon: Icons.delete_rounded,
@@ -290,18 +293,18 @@ class _ConflictCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-                'Transaction "Big Basket Rs 2,340" was edited on 2 devices. Which version do you want to keep?',
+                'Transaction "Big Basket ₹2,340" was edited on 2 devices. Which version do you want to keep?',
                 style: AppTextStyles.caption),
             const SizedBox(height: 12),
             Row(
               children: const <Widget>[
                 Expanded(
-                    child: BmButton(
+                    child: BmComingSoonButton(
                         label: 'Keep mine',
                         variant: BmButtonVariant.secondary)),
                 SizedBox(width: 8),
                 Expanded(
-                    child: BmButton(
+                    child: BmComingSoonButton(
                         label: 'Use server',
                         variant: BmButtonVariant.secondary)),
               ],

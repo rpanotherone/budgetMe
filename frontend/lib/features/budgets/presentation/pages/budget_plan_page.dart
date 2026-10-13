@@ -4,18 +4,21 @@ import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/time/clock.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/core/widgets/progress/bm_step_indicator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class BudgetPlanPage extends StatelessWidget {
   const BudgetPlanPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
+    return BmPage(
       body: Column(
         children: <Widget>[
           Expanded(
@@ -50,7 +53,7 @@ class BudgetPlanPage extends StatelessWidget {
                           SizedBox(height: 12),
                           _ThresholdNote(),
                           SizedBox(height: 20),
-                          BmButton(label: 'Continue to Review'),
+                          BmComingSoonButton(label: 'Continue to Review'),
                           SizedBox(height: 20),
                         ],
                       ),
@@ -60,7 +63,7 @@ class BudgetPlanPage extends StatelessWidget {
               ),
             ),
           ),
-          const BmBottomNav(activeIndex: 1),
+          const BmBottomNav(),
         ],
       ),
     );
@@ -72,67 +75,47 @@ class _BudgetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 10,
-        16,
-        12,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: Row(
-        children: <Widget>[
-          IconButton.filledTonal(
-            onPressed: () {},
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Budget Plan',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const BmPill(label: 'Monthly', color: AppColors.lavender),
-        ],
-      ),
+    return const BmPageHeader(
+      title: 'Budget Plan',
+      actions: <Widget>[
+        BmPill(label: 'Monthly', color: AppColors.lavender),
+        SizedBox(width: 8),
+      ],
     );
   }
 }
 
-class _PlanSummaryCard extends StatelessWidget {
+class _PlanSummaryCard extends ConsumerWidget {
   const _PlanSummaryCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = monthYear(ref.watch(clockProvider)());
     return BmCard(
       child: Row(
-        children: const <Widget>[
+        children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'May 2026 | Monthly Budget',
-                  style: TextStyle(
+                  '$month | Monthly Budget',
+                  style: const TextStyle(
                     color: AppColors.lavender,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(height: 4),
-                Text('Total envelope: Rs 60,000', style: AppTextStyles.caption),
+                const SizedBox(height: 4),
+                const Text('Total envelope: ₹60,000',
+                    style: AppTextStyles.caption),
               ],
             ),
           ),
-          Icon(Icons.edit_rounded, color: AppColors.lavender, size: 20),
+          const ComingSoonTap(
+            label: 'Edit plan',
+            child: Icon(Icons.edit_rounded, color: AppColors.lavender, size: 20),
+          ),
         ],
       ),
     );
@@ -157,7 +140,7 @@ class _UnallocatedCard extends StatelessWidget {
           children: <Widget>[
             Text('Unallocated', style: AppTextStyles.body),
             Text(
-              'Rs 21,500',
+              '₹21,500',
               style: TextStyle(
                 color: AppColors.success,
                 fontSize: 18,
@@ -272,21 +255,24 @@ class _AllocationRow extends StatelessWidget {
                 ],
               ),
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.field,
-                border: Border.all(color: AppColors.border),
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-              ),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                child: Text(
-                  'Rs $amount',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+            ComingSoonTap(
+              label: 'Edit $name allocation',
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.field,
+                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  child: Text(
+                    '₹$amount',
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -303,7 +289,10 @@ class _AddCategoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    return ComingSoonTap(
+      label: 'Add category',
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(
           color: AppColors.brand.withValues(alpha: 0.35),
@@ -328,6 +317,7 @@ class _AddCategoryButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -1,13 +1,22 @@
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:flutter/material.dart';
 
-class IconManagerPage extends StatelessWidget {
+class IconManagerPage extends StatefulWidget {
   const IconManagerPage({super.key});
+
+  @override
+  State<IconManagerPage> createState() => _IconManagerPageState();
+}
+
+class _IconManagerPageState extends State<IconManagerPage> {
+  int _icon = 0;
+  int _color = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -40,16 +49,22 @@ class IconManagerPage extends StatelessWidget {
     return MasterPageShell(
       title: 'Icon & Color Picker',
       children: <Widget>[
-        const _PreviewCard(),
+        _PreviewCard(icon: icons[_icon], color: colors[_color]),
         const SizedBox(height: 12),
-        const BmCard(
-          child: Row(
-            children: <Widget>[
-              Icon(Icons.search_rounded, color: AppColors.textTertiary),
-              SizedBox(width: 8),
-              Text('Search icons...',
-                  style: TextStyle(color: AppColors.textTertiary)),
-            ],
+        const ComingSoonTap(
+          label: 'Search icons',
+          child: SizedBox(
+            width: double.infinity,
+            child: BmCard(
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.search_rounded, color: AppColors.textTertiary),
+                  SizedBox(width: 8),
+                  Text('Search icons...',
+                      style: TextStyle(color: AppColors.textTertiary)),
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -58,10 +73,24 @@ class IconManagerPage extends StatelessWidget {
           runSpacing: 8,
           children: <Widget>[
             BmPill(label: 'All', color: AppColors.brand),
-            BmPill(label: 'Food', color: AppColors.textSecondary),
-            BmPill(label: 'Finance', color: AppColors.textSecondary),
-            BmPill(label: 'Transport', color: AppColors.textSecondary),
-            BmPill(label: 'Home', color: AppColors.textSecondary),
+            ComingSoonTap(
+                label: 'Food icons',
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+                child: BmPill(label: 'Food', color: AppColors.textSecondary)),
+            ComingSoonTap(
+                label: 'Finance icons',
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+                child:
+                    BmPill(label: 'Finance', color: AppColors.textSecondary)),
+            ComingSoonTap(
+                label: 'Transport icons',
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+                child: BmPill(
+                    label: 'Transport', color: AppColors.textSecondary)),
+            ComingSoonTap(
+                label: 'Home icons',
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+                child: BmPill(label: 'Home', color: AppColors.textSecondary)),
           ],
         ),
         const MasterSectionLabel('Choose icon'),
@@ -75,8 +104,12 @@ class IconManagerPage extends StatelessWidget {
             mainAxisSpacing: 8,
           ),
           itemBuilder: (context, index) {
-            final bool selected = index == 0;
-            return DecoratedBox(
+            final bool selected = index == _icon;
+            return BmTap(
+              label: 'Icon ${index + 1}${selected ? ', selected' : ''}',
+              onTap: () => setState(() => _icon = index),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: DecoratedBox(
               decoration: BoxDecoration(
                 color: selected ? AppColors.brand : AppColors.card,
                 border: Border.all(
@@ -90,6 +123,7 @@ class IconManagerPage extends StatelessWidget {
                 color: selected ? Colors.white : AppColors.textSecondary,
                 size: 20,
               ),
+            ),
             );
           },
         ),
@@ -100,64 +134,79 @@ class IconManagerPage extends StatelessWidget {
           children: colors
               .asMap()
               .entries
-              .map(
-                (entry) => Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: entry.value,
-                    border: Border.all(
-                      color: entry.key == 0 ? Colors.white : AppColors.border,
-                      width: entry.key == 0 ? 2 : 1,
+              .map<Widget>(
+                (entry) => BmTap(
+                  label:
+                      'Color ${entry.key + 1}${entry.key == _color ? ', selected' : ''}',
+                  onTap: () => setState(() => _color = entry.key),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: entry.value,
+                      border: Border.all(
+                        color: entry.key == _color
+                            ? Colors.white
+                            : AppColors.border,
+                        width: entry.key == _color ? 2 : 1,
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                     ),
-                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                 ),
               )
               .toList()
             ..add(
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.border),
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
+              ComingSoonTap(
+                label: 'Custom color',
+                borderRadius: BorderRadius.circular(AppRadius.xs),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                  ),
+                  child: const Icon(Icons.add_rounded,
+                      color: AppColors.textTertiary),
                 ),
-                child: const Icon(Icons.add_rounded,
-                    color: AppColors.textTertiary),
               ),
             ),
         ),
         const SizedBox(height: 18),
-        const BmButton(label: 'Apply to Category'),
+        const BmComingSoonButton(label: 'Apply to Category'),
       ],
     );
   }
 }
 
 class _PreviewCard extends StatelessWidget {
-  const _PreviewCard();
+  const _PreviewCard({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return BmCard(
       child: Row(
-        children: const <Widget>[
+        children: <Widget>[
           CircleAvatar(
             radius: 24,
-            backgroundColor: AppColors.brand,
-            child: Icon(Icons.restaurant_rounded, color: Colors.white),
+            backgroundColor: color,
+            child: Icon(icon, color: Colors.white),
           ),
-          SizedBox(width: 12),
-          Expanded(
+          const SizedBox(width: 12),
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('Dining Out',
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w900)),
-                Text('Selected: Kitchen icon | Brand purple',
+                Text('Selected icon and color preview',
                     style:
                         TextStyle(color: AppColors.textTertiary, fontSize: 11)),
               ],

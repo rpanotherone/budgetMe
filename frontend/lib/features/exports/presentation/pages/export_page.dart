@@ -1,19 +1,25 @@
 import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ExportPage extends StatelessWidget {
+class ExportPage extends ConsumerWidget {
   const ExportPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
+    final first = DateTime(now.year, now.month);
+    final last = DateTime(now.year, now.month + 1, 0);
     return MasterPageShell(
       title: 'Export & Share',
-      children: const <Widget>[
-        MasterSectionLabel('Format'),
-        Row(
+      children: <Widget>[
+        const MasterSectionLabel('Format'),
+        const Row(
           children: <Widget>[
             Expanded(
                 child: _FormatCard(
@@ -31,20 +37,21 @@ class ExportPage extends StatelessWidget {
                     color: AppColors.danger)),
           ],
         ),
-        MasterSectionLabel('What to include'),
-        _OptionsCard(),
-        MasterSectionLabel('Date range'),
+        const MasterSectionLabel('What to include'),
+        const _OptionsCard(),
+        const MasterSectionLabel('Date range'),
         Row(
           children: <Widget>[
-            Expanded(child: _DateBox(label: 'From', value: '1 May 2026')),
-            SizedBox(width: 10),
-            Expanded(child: _DateBox(label: 'To', value: '31 May 2026')),
+            Expanded(
+                child: _DateBox(label: 'From', value: dayMonthYear(first))),
+            const SizedBox(width: 10),
+            Expanded(child: _DateBox(label: 'To', value: dayMonthYear(last))),
           ],
         ),
-        MasterSectionLabel('Share via'),
-        _ShareGrid(),
-        SizedBox(height: 16),
-        BmButton(label: 'Generate Export'),
+        const MasterSectionLabel('Share via'),
+        const _ShareGrid(),
+        const SizedBox(height: 16),
+        const BmComingSoonButton(label: 'Generate Export'),
       ],
     );
   }
@@ -66,6 +73,13 @@ class _FormatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ComingSoonTap(
+      label: '$title format',
+      child: SizedBox(width: double.infinity, child: _card()),
+    );
+  }
+
+  Widget _card() {
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,11 +116,19 @@ class _OptionsCard extends StatelessWidget {
   }
 }
 
-class _OptionRow extends StatelessWidget {
+class _OptionRow extends StatefulWidget {
   const _OptionRow({required this.text, required this.enabled});
 
   final String text;
   final bool enabled;
+
+  @override
+  State<_OptionRow> createState() => _OptionRowState();
+}
+
+class _OptionRowState extends State<_OptionRow> {
+  late bool enabled = widget.enabled;
+  String get text => widget.text;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +141,15 @@ class _OptionRow extends StatelessWidget {
             child: Text(text,
                 style: TextStyle(
                     color: enabled ? Colors.white : AppColors.textSecondary))),
-        Switch(value: enabled, onChanged: (_) {}),
+        MergeSemantics(
+          child: Semantics(
+            label: 'Include $text',
+            child: Switch(
+              value: enabled,
+              onChanged: (v) => setState(() => enabled = v),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -133,6 +163,13 @@ class _DateBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ComingSoonTap(
+      label: '$label date',
+      child: SizedBox(width: double.infinity, child: _card()),
+    );
+  }
+
+  Widget _card() {
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,6 +237,13 @@ class _ShareItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ComingSoonTap(
+      label: 'Share via $label',
+      child: SizedBox(width: double.infinity, child: _card()),
+    );
+  }
+
+  Widget _card() {
     return BmCard(
       child: Column(children: <Widget>[
         Icon(icon, color: color),

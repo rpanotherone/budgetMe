@@ -1,46 +1,71 @@
 import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/time/clock.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 
-class ReportsPage extends StatelessWidget {
+class ReportsPage extends ConsumerWidget {
   const ReportsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
+    final thisMonth = DateFormat('MMM yyyy').format(now);
+    final lastMonth =
+        DateFormat('MMM yyyy').format(DateTime(now.year, now.month - 1));
+    final quarter = 'Q${(now.month - 1) ~/ 3 + 1} ${now.year}';
     return MasterPageShell(
       title: 'Budget vs Actual',
-      trailing:
-          const Icon(Icons.download_rounded, color: AppColors.textSecondary),
-      children: const <Widget>[
+      trailing: BmIconAction(
+        icon: Icons.download_rounded,
+        tooltip: 'Export report',
+        onPressed: () => context.push('/export'),
+      ),
+      children: <Widget>[
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            BmPill(label: 'May 2026', color: AppColors.brand),
-            BmPill(label: 'Apr 2026', color: AppColors.textSecondary),
-            BmPill(label: 'Q1 2026', color: AppColors.textSecondary),
-            BmPill(label: 'Custom', color: AppColors.textSecondary),
+            BmPill(label: thisMonth, color: AppColors.brand),
+            ComingSoonTap(
+              label: '$lastMonth report',
+              borderRadius: BorderRadius.circular(999),
+              child: BmPill(label: lastMonth, color: AppColors.textSecondary),
+            ),
+            ComingSoonTap(
+              label: '$quarter report',
+              borderRadius: BorderRadius.circular(999),
+              child: BmPill(label: quarter, color: AppColors.textSecondary),
+            ),
+            const ComingSoonTap(
+              label: 'Custom range report',
+              borderRadius: BorderRadius.all(Radius.circular(999)),
+              child: BmPill(label: 'Custom', color: AppColors.textSecondary),
+            ),
           ],
         ),
-        SizedBox(height: 12),
-        MasterStatGrid(
+        const SizedBox(height: 12),
+        const MasterStatGrid(
           stats: <MasterStat>[
             MasterStat(
-                label: 'Budget', value: 'Rs 60k', color: AppColors.textPrimary),
+                label: 'Budget', value: '₹60k', color: AppColors.textPrimary),
             MasterStat(
-                label: 'Actual', value: 'Rs 42.8k', color: AppColors.danger),
+                label: 'Actual', value: '₹42.8k', color: AppColors.danger),
             MasterStat(
                 label: 'Variance',
-                value: '+Rs 17.2k',
+                value: '+₹17.2k',
                 color: AppColors.success),
           ],
         ),
-        MasterSectionLabel('Category breakdown'),
-        _ReportBars(),
-        MasterSectionLabel('Monthly trend'),
-        _TrendCard(),
+        const MasterSectionLabel('Category breakdown'),
+        const _ReportBars(),
+        const MasterSectionLabel('Monthly trend'),
+        const _TrendCard(),
       ],
     );
   }
@@ -56,25 +81,25 @@ class _ReportBars extends StatelessWidget {
         children: const <Widget>[
           _ReportBar(
               name: 'Dining',
-              amount: 'Rs 9,200 / Rs 10,000',
+              amount: '₹9,200 / ₹10,000',
               status: '92% - Warning',
               value: 0.92,
               color: AppColors.danger),
           _ReportBar(
               name: 'Groceries',
-              amount: 'Rs 6,500 / Rs 10,000',
+              amount: '₹6,500 / ₹10,000',
               status: '65% - On track',
               value: 0.65,
               color: AppColors.success),
           _ReportBar(
               name: 'Transport',
-              amount: 'Rs 4,800 / Rs 8,500',
+              amount: '₹4,800 / ₹8,500',
               status: '56% - On track',
               value: 0.56,
               color: AppColors.lavender),
           _ReportBar(
               name: 'Utilities',
-              amount: 'Rs 1,800 / Rs 10,000',
+              amount: '₹1,800 / ₹10,000',
               status: '18% - Under',
               value: 0.18,
               color: Color(0xFF93C5FD)),

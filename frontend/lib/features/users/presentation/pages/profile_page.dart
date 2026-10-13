@@ -2,14 +2,16 @@ import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
 import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/core/widgets/settings/bm_settings_tile.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:budgetme/features/users/application/local_settings.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,12 +25,10 @@ class ProfilePage extends ConsumerWidget {
     final session = ref.watch(authSessionControllerProvider);
 
     return session.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.surface,
+      loading: () => const BmPage(
         body: Center(child: CircularProgressIndicator()),
       ),
-      error: (Object error, StackTrace stackTrace) => Scaffold(
-        backgroundColor: AppColors.surface,
+      error: (Object error, StackTrace stackTrace) => BmPage(
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -42,8 +42,7 @@ class ProfilePage extends ConsumerWidget {
       ),
       data: (UserProfile? user) {
         if (user == null) {
-          return Scaffold(
-            backgroundColor: AppColors.surface,
+          return BmPage(
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -69,15 +68,15 @@ class _ProfileContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
+    return BmPage(
+      bottomNavigationBar: const BmBottomNav(),
       body: Column(
         children: <Widget>[
           Container(
             width: double.infinity,
             padding: EdgeInsets.fromLTRB(
               20,
-              MediaQuery.paddingOf(context).top + 16,
+              MediaQuery.paddingOf(context).top + bmHeaderTopGap,
               20,
               24,
             ),
@@ -184,18 +183,22 @@ class _ProfileContent extends ConsumerWidget {
                           iconColor: AppColors.lavender,
                           title: 'Currency',
                           subtitle: user.preferredCurrency ?? 'INR',
+                          onTap: comingSoon(context, 'Currency settings'),
                         ),
-                        const BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.notifications_rounded,
                           iconColor: AppColors.success,
-                          title: 'Notifications',
+                          title: 'Notification preferences',
                           subtitle: 'Email, SMS, WhatsApp, Push',
+                          onTap:
+                              comingSoon(context, 'Notification preferences'),
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,
                           iconColor: AppColors.amber,
                           title: 'Language',
                           subtitle: user.locale ?? 'en-IN',
+                          onTap: comingSoon(context, 'Language settings'),
                           showDivider: false,
                         ),
                       ],
@@ -206,19 +209,54 @@ class _ProfileContent extends ConsumerWidget {
                   BmCard(
                     padding: EdgeInsets.zero,
                     child: Column(
-                      children: const <Widget>[
+                      children: <Widget>[
                         BmSettingsTile(
                           icon: Icons.lock_rounded,
-                          iconColor: Color(0xFFFCA5A5),
+                          iconColor: const Color(0xFFFCA5A5),
                           title: 'Change Password',
+                          onTap: comingSoon(context, 'Change password'),
                         ),
-                        BmSettingsTile(
+                        const BmSettingsTile(
                           icon: Icons.fingerprint_rounded,
                           iconColor: Color(0xFF6EE7B7),
                           title: 'Biometric Login',
                           subtitle: 'Fingerprint / Face ID',
                           showDivider: false,
-                          trailing: _SwitchMock(),
+                          trailing: _BiometricSwitch(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const _SectionLabel('More'),
+                  BmCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: <Widget>[
+                        BmSettingsTile(
+                          icon: Icons.notifications_active_rounded,
+                          iconColor: AppColors.success,
+                          title: 'Notifications',
+                          onTap: () => context.push('/notifications'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.sync_rounded,
+                          iconColor: AppColors.lavender,
+                          title: 'Sync status',
+                          onTap: () => context.push('/sync-status'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.download_rounded,
+                          iconColor: AppColors.amber,
+                          title: 'Export data',
+                          onTap: () => context.push('/export'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.palette_rounded,
+                          iconColor: const Color(0xFF93C5FD),
+                          title: 'Icon manager',
+                          onTap: () => context.push('/icon-manager'),
+                          showDivider: false,
                         ),
                       ],
                     ),
@@ -241,7 +279,6 @@ class _ProfileContent extends ConsumerWidget {
               ),
             ),
           ),
-          const BmBottomNav(activeIndex: 4),
         ],
       ),
     );
@@ -442,28 +479,22 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-class _SwitchMock extends StatelessWidget {
-  const _SwitchMock();
+/// Real, persisted-on-device toggle. NOTE: only the preference is stored; the biometric prompt itself is not
+/// wired yet (see UI_PLACEHOLDERS.md).
+class _BiometricSwitch extends ConsumerWidget {
+  const _BiometricSwitch();
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.success,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: const SizedBox(
-        width: 36,
-        height: 20,
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: EdgeInsets.only(right: 3),
-            child: CircleAvatar(
-              radius: 7,
-              backgroundColor: Colors.white,
-            ),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(localToggleProvider('biometric_login'));
+    return MergeSemantics(
+      child: Semantics(
+        label: 'Biometric login',
+        child: Switch(
+          value: on,
+          activeThumbColor: AppColors.success,
+          onChanged: (v) =>
+              ref.read(localToggleProvider('biometric_login').notifier).set(v),
         ),
       ),
     );

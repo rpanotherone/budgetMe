@@ -4,6 +4,8 @@ import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 class GroupsPage extends StatelessWidget {
@@ -13,7 +15,11 @@ class GroupsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MasterPageShell(
       title: 'Groups',
-      trailing: const Icon(Icons.add_rounded, color: AppColors.textSecondary),
+      trailing: BmIconAction(
+        icon: Icons.add_rounded,
+        tooltip: 'Create group',
+        onPressed: comingSoon(context, 'Create group'),
+      ),
       children: const <Widget>[
         MasterSectionLabel('My groups'),
         _GroupCards(),
@@ -77,6 +83,16 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ComingSoonTap(
+      label: 'Open $title',
+      child: SizedBox(
+        width: double.infinity,
+        child: _card(),
+      ),
+    );
+  }
+
+  Widget _card() {
     return BmCard(
       child: Row(
         children: <Widget>[
@@ -140,21 +156,25 @@ class _MemberList extends StatelessWidget {
               subtitle: 'Joined 1 week ago',
               role: 'Viewer'),
           Divider(color: AppColors.border),
-          Row(
-            children: <Widget>[
-              CircleAvatar(
-                  radius: 15,
-                  backgroundColor: AppColors.field,
-                  child: Icon(Icons.add_rounded,
-                      color: AppColors.lavender, size: 16)),
-              SizedBox(width: 10),
-              Expanded(
-                  child: Text('Invite member',
-                      style: TextStyle(
-                          color: AppColors.lavender,
-                          fontWeight: FontWeight.w800))),
-              Icon(Icons.chevron_right_rounded, color: AppColors.textTertiary),
-            ],
+          ComingSoonTap(
+            label: 'Invite member',
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                    radius: 15,
+                    backgroundColor: AppColors.field,
+                    child: Icon(Icons.add_rounded,
+                        color: AppColors.lavender, size: 16)),
+                SizedBox(width: 10),
+                Expanded(
+                    child: Text('Invite member',
+                        style: TextStyle(
+                            color: AppColors.lavender,
+                            fontWeight: FontWeight.w800))),
+                Icon(Icons.chevron_right_rounded,
+                    color: AppColors.textTertiary),
+              ],
+            ),
           ),
         ],
       ),
@@ -215,22 +235,22 @@ class _SplitExpenseCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: const <Widget>[
-          Text('Goa Trip - Rs 18,000', style: AppTextStyles.sectionTitle),
+          Text('Goa Trip - ₹18,000', style: AppTextStyles.sectionTitle),
           SizedBox(height: 10),
           _SplitRow(
-              name: 'Rahul paid Rs 18,000',
+              name: 'Rahul paid ₹18,000',
               status: 'Paid',
               color: AppColors.success),
           _SplitRow(
-              name: 'Priya owes Rs 6,000',
+              name: 'Priya owes ₹6,000',
               status: 'Pending',
               color: AppColors.amber),
           _SplitRow(
-              name: 'Amit owes Rs 6,000',
+              name: 'Amit owes ₹6,000',
               status: 'Pending',
               color: AppColors.amber),
           SizedBox(height: 10),
-          BmButton(label: 'Send reminders', variant: BmButtonVariant.secondary),
+          BmComingSoonButton(label: 'Send reminders', variant: BmButtonVariant.secondary),
         ],
       ),
     );

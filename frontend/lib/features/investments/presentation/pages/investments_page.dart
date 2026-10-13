@@ -3,6 +3,8 @@ import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 class InvestmentsPage extends StatelessWidget {
@@ -11,13 +13,17 @@ class InvestmentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MasterPageShell(
-      title: 'Rs 4,82,300',
+      title: '₹4,82,300',
       subtitle: 'Portfolio value',
-      trailing: const Row(
+      trailing: Row(
         children: <Widget>[
-          BmPill(label: '+12.4%', color: AppColors.success),
-          SizedBox(width: 8),
-          Icon(Icons.add_rounded, color: AppColors.textSecondary),
+          const BmPill(label: '+12.4%', color: AppColors.success),
+          const SizedBox(width: 8),
+          BmIconAction(
+            icon: Icons.add_rounded,
+            tooltip: 'Add investment',
+            onPressed: comingSoon(context, 'Add investment'),
+          ),
         ],
       ),
       children: const <Widget>[
@@ -109,36 +115,40 @@ class _HoldingsList extends StatelessWidget {
       child: Column(
         children: const <Widget>[
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.trending_up_rounded,
             color: AppColors.lavender,
             title: 'Reliance Ind.',
             subtitle: 'NSE | 12 shares',
             trailing:
-                _MoneyTrail(value: 'Rs 36,240', meta: '+18.2%', good: true),
+                _MoneyTrail(value: '₹36,240', meta: '+18.2%', good: true),
           ),
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.account_balance_rounded,
             color: AppColors.success,
             title: 'Mirae Asset MF',
-            subtitle: 'SIP | Rs 5,000/mo',
+            subtitle: 'SIP | ₹5,000/mo',
             trailing:
-                _MoneyTrail(value: 'Rs 1,34,200', meta: '+9.4%', good: true),
+                _MoneyTrail(value: '₹1,34,200', meta: '+9.4%', good: true),
           ),
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.paid_rounded,
             color: AppColors.amber,
             title: 'SGB Gold 2022',
             subtitle: '4g | Sovereign',
             trailing:
-                _MoneyTrail(value: 'Rs 62,800', meta: '+6.1%', good: true),
+                _MoneyTrail(value: '₹62,800', meta: '+6.1%', good: true),
           ),
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.trending_down_rounded,
             color: AppColors.danger,
             title: 'Zomato Ltd.',
             subtitle: 'NSE | 200 shares',
             trailing:
-                _MoneyTrail(value: 'Rs 24,600', meta: '-3.8%', good: false),
+                _MoneyTrail(value: '₹24,600', meta: '-3.8%', good: false),
             last: true,
           ),
         ],
@@ -174,7 +184,7 @@ class _MoneyTrail extends StatelessWidget {
         Text(
           meta,
           style: TextStyle(
-            color: good ? AppColors.success : AppColors.danger,
+            color: AppColors.legible(good ? AppColors.success : AppColors.danger),
             fontWeight: FontWeight.w800,
             fontSize: 11,
           ),

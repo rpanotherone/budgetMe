@@ -1,7 +1,10 @@
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
@@ -37,7 +40,7 @@ class NotificationsPage extends StatelessWidget {
                     tag: 'Alert',
                     title: 'Budget Alert - Dining',
                     body:
-                        'You have spent Rs 9,200 (92%) of your Rs 10,000 Dining budget this month.',
+                        'You have spent ₹9,200 (92%) of your ₹10,000 Dining budget this month.',
                     meta: '2 hours ago | Push + WhatsApp',
                     actions: true,
                   ),
@@ -48,7 +51,7 @@ class NotificationsPage extends StatelessWidget {
                     tag: 'Insight',
                     title: 'AI Insight',
                     body:
-                        'You spend 38% more on weekends. Setting a Rs 1,500 daily weekend cap could save Rs 2,400/month.',
+                        'You spend 38% more on weekends. Setting a ₹1,500 daily weekend cap could save ₹2,400/month.',
                     meta: '5 hours ago | Push',
                   ),
                   SizedBox(height: 10),
@@ -75,31 +78,35 @@ class _NotificationsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-          16, MediaQuery.paddingOf(context).top + 10, 16, 12),
+    return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Column(
         children: <Widget>[
-          Row(
-            children: const <Widget>[
-              Expanded(
-                  child:
-                      Text('Notifications', style: AppTextStyles.sectionTitle)),
-              Icon(Icons.settings_rounded, color: AppColors.textSecondary),
-              SizedBox(width: 12),
-              Text('Mark all read',
-                  style: TextStyle(
-                      color: AppColors.lavender,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12)),
+          BmPageHeader(
+            title: 'Notifications',
+            bordered: false,
+            actions: <Widget>[
+              BmIconAction(
+                icon: Icons.settings_rounded,
+                tooltip: 'Notification settings',
+                onPressed: comingSoon(context, 'Notification settings'),
+              ),
+              TextButton(
+                onPressed: comingSoon(context, 'Mark all read'),
+                child: const Text('Mark all read',
+                    style: TextStyle(
+                        color: AppColors.lavender,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12)),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          DecoratedBox(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -112,6 +119,7 @@ class _NotificationsHeader extends StatelessWidget {
                 _Tab(label: 'System'),
               ],
             ),
+          ),
           ),
         ],
       ),
@@ -128,20 +136,31 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        margin: const EdgeInsets.all(4),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.brand : Colors.transparent,
+      child: Semantics(
+        selected: selected,
+        child: BmTap(
+          label: '$label notifications',
           borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: selected ? Colors.white : AppColors.textTertiary,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
+          onTap: selected
+              ? null
+              : () => showComingSoon(context, '$label filter'),
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.all(4),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.brand : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: selected ? Colors.white : AppColors.textTertiary,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ),
       ),
@@ -218,12 +237,12 @@ class _NotificationCard extends StatelessWidget {
               child: Row(
                 children: const <Widget>[
                   Expanded(
-                      child: BmButton(
+                      child: BmComingSoonButton(
                           label: 'View budget',
                           variant: BmButtonVariant.danger)),
                   SizedBox(width: 8),
                   Expanded(
-                      child: BmButton(
+                      child: BmComingSoonButton(
                           label: 'Dismiss',
                           variant: BmButtonVariant.secondary)),
                 ],
