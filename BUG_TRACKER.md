@@ -2,7 +2,8 @@
 
 Reporting rules: the **Backend Tester** reports backend bugs only (section A), the **UI Tester** reports UI/frontend bugs only (section B), and either may report integration bugs (section C) when free. The respective developer (Senior Dev = backend, Senior Frontend Dev = frontend) fixes; the reporting tester re-verifies; the CTO reviews and merges. Testers never fix production code.
 
-Severity: Critical · High · Medium · Low · Info. Status: Open · In progress · Fixed (merged) P0 hardening 6634f8b · Fixed (merged) · Accepted · Won't fix · Planned.
+Severity: Critical · High · Medium · Low · Info. Status: Open · In progress · Fixed (merged) P0 hardening 6634f8b · Fixed (merged) · Accepted · Won't fix · Planned · Deferred (<target>).
+P0 closure program (2026-10-13): see `docs/p0-closure/CTO_DECISIONS.md`. New IDs: Backend Tester BE-040..069, UI Tester FE-040..069, integration INT-010..029. Append rows at the end of a section; edit only your own rows' status.
 Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-10-13: everything fixed on `feature/p0-hardening` @ c0e641d is merged into `v_0.0.1` (merge commit 6634f8b).
 
 ## A. Backend
@@ -31,15 +32,15 @@ Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-1
 | BE-020 | Low | Health probes returned 403; health DOWN in memory mode | Tester | Sr Dev | Fixed (merged) P0 hardening 6634f8b |
 | BE-021 | Low | `PUT /users/me` accepted an empty name | UI Tester | Sr Dev | Fixed (merged) P0 hardening 6634f8b |
 | BE-022 | Low | `/error` returned a non-ApiResponse shape | Tester | Sr Dev | Fixed (merged) P0 hardening 6634f8b |
-| BE-023 | Low | Refresh-store Lua scripts only tested against a fake Redis | Tester | Sr Dev | Open (work uncommitted) |
-| BE-024 | Low | Wrong-type Redis index key leaves a stray token key; reset/logout 500 | Tester | Sr Dev | Open |
-| BE-025 | Info | Revoke script not Redis-Cluster-safe (fine for one Redis) — document | Tester | Sr Dev | Open |
-| BE-026 | Info | Names made only of Unicode spaces accepted | Tester | Sr Dev | Open |
-| BE-027 | Info | `/api/v1/%zz` returns Tomcat's HTML 400 | Tester | — | Won't fix (documented) |
-| BE-028 | Info | Login that verified the password before a reset can still create a session; access JWT valid up to 15 min after reset | Tester | — | Accepted (document) |
-| BE-029 | Info | No per-destination OTP resend cooldown | Tester | CTO | Open (CTO decision) |
-| BE-030 | Info | Flyway warns PostgreSQL 18 is newer than tested | Tester | — | Accepted |
-| BE-031 | Planned | `transactions` table must become the single Expense table (type INCOME/EXPENSE) | Owner | Sr Dev | Planned (module 5) |
+| BE-023 | Low | Refresh-store Lua scripts only tested against a fake Redis | Tester | Sr Dev | In progress (P0 closure: Dev commits real-Redis tests; closed with BE-024) |
+| BE-024 | Low | Wrong-type Redis index key leaves a stray token key; reset/logout 500 | Tester | Sr Dev | In progress (P0 closure: fix per CTO_DECISIONS c - compensating token restore, token+index in one script, 503 not 500) |
+| BE-025 | Info | Revoke script not Redis-Cluster-safe (fine for one Redis) — document | Tester | Sr Dev | Accepted (document in LOCAL_SETUP.md, wording in CTO_DECISIONS b) |
+| BE-026 | Info | Names made only of Unicode spaces accepted | Tester | Sr Dev | In progress (P0 closure: Unicode-aware name rule per CTO_DECISIONS c) |
+| BE-027 | Info | `/api/v1/%zz` returns Tomcat's HTML 400 | Tester | — | Won't fix (documented; wording in CTO_DECISIONS b) |
+| BE-028 | Info | Login that verified the password before a reset can still create a session; access JWT valid up to 15 min after reset | Tester | — | Accepted (document in LOCAL_SETUP.md, wording in CTO_DECISIONS b) |
+| BE-029 | Info | No per-destination OTP resend cooldown | Tester | Sr Dev (CTO decided) | In progress (P0 closure: 30 s per-destination cooldown, 429 + Retry-After; CTO_DECISIONS a). OWNER DECISION PENDING (default: 30 s, configurable) |
+| BE-030 | Info | Flyway warns PostgreSQL 18 is newer than tested | Tester | — | Accepted (document in LOCAL_SETUP.md, wording in CTO_DECISIONS b) |
+| BE-031 | Planned | `transactions` table must become the single Expense table (type INCOME/EXPENSE) | Owner | Sr Dev | Deferred (module 5; owner sign-off 2026-10-13) |
 
 ## B. Frontend / UI
 
@@ -57,30 +58,30 @@ Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-1
 | FE-010 | Low | Home greeting hard-coded "Rahul Sharma" | UI Tester | Sr FE Dev | Fixed (merged) P0 hardening 6634f8b |
 | FE-011 | Low | After reset/Log In the user landed on Create account; login mode lost on reload | UI Tester | Sr FE Dev | Fixed (merged) P0 hardening 6634f8b |
 | FE-012 | Low | Backend offline at startup showed Create account with no message | UI Tester | Sr FE Dev | Fixed (merged) P0 hardening 6634f8b |
-| FE-013 | Medium | Transactions `+` button does nothing | UI Tester | Sr FE Dev | Open (work uncommitted) |
-| FE-014 | Low | Blank name in profile dialog fails only on server (raw message, input lost) | UI Tester | Sr FE Dev | Open |
-| FE-015 | Low | Register mode toggle doesn't update the URL | UI Tester | Sr FE Dev | Open |
-| FE-016 | Low | Offline Retry on a deep link lands on Home | UI Tester | Sr FE Dev | Open |
-| FE-017 | Medium | All non-auth pages are static mock data (no repositories/providers) | Review | Sr FE Dev | Open (per module) |
-| FE-018 | Medium | Dead controls on many pages (no-op `onPressed`) | Review | Sr FE Dev | Open (work uncommitted) |
-| FE-019 | Medium | Add Expense is a static page: no form, validation or submit | Review | Sr FE Dev | Open (work uncommitted) |
-| FE-020 | Medium | No loading/empty/error states outside auth | Review | Sr FE Dev | Open (work uncommitted) |
-| FE-021 | Low | Hard-coded "Good morning", "Rs" amounts, May 2026 dates | Review | Sr FE Dev | Open (owner: ₹ formatter) |
-| FE-022 | Low | Three page layouts; no max width on wide screens | Review | Sr FE Dev | Open |
-| FE-023 | Low | Few accessibility labels; touch targets/contrast unchecked outside auth | Review | Sr FE Dev | Open |
-| FE-024 | Low | No light theme or toggle (owner wants one) | Owner | Sr FE Dev + Designer | Open |
-| FE-025 | Info | `buildLightTheme()` is a misnamed alias of the dark theme | Review | Sr FE Dev | Open |
-| FE-026 | Info | FRONTEND_ARCHITECTURE.md is stale | Review | Sr FE Dev | Open |
-| FE-027 | Info | App never run on a phone/emulator | Review | UI Tester | Open (environment) |
-| FE-028 | Info | `flutter pub get` exits non-zero on Windows (Developer Mode off) | Review | Owner | Open (environment) |
-| FE-029 | Info | First launch: `/register` opens without onboarding | UI Tester | CTO | Accepted (document) |
+| FE-013 | Medium | Transactions `+` button does nothing | UI Tester | Sr FE Dev | In progress (P0 closure; per CTO_DECISIONS g scope) |
+| FE-014 | Low | Blank name in profile dialog fails only on server (raw message, input lost) | UI Tester | Sr FE Dev | In progress (P0 closure) |
+| FE-015 | Low | Register mode toggle doesn't update the URL | UI Tester | Sr FE Dev | In progress (P0 closure) |
+| FE-016 | Low | Offline Retry on a deep link lands on Home | UI Tester | Sr FE Dev | In progress (P0 closure) |
+| FE-017 | Medium | All non-auth pages are static mock data (no repositories/providers) | Review | Sr FE Dev | Deferred (per module 1-15; owner sign-off 2026-10-13) |
+| FE-018 | Medium | Dead controls on many pages (no-op `onPressed`) | Review | Sr FE Dev | In progress (P0 closure; per CTO_DECISIONS g scope) |
+| FE-019 | Medium | Add Expense is a static page: no form, validation or submit | Review | Sr FE Dev | In progress (P0 closure; per CTO_DECISIONS g scope) |
+| FE-020 | Medium | No loading/empty/error states outside auth | Review | Sr FE Dev | In progress (P0 closure; auth/profile pages; rest per module) |
+| FE-021 | Low | Hard-coded "Good morning", "Rs" amounts, May 2026 dates | Review | Sr FE Dev | In progress (P0 closure: time-based greeting, formatInr with Indian grouping, no 'Rs'; CTO_DECISIONS e) |
+| FE-022 | Low | Three page layouts; no max width on wide screens | Review | Sr FE Dev | In progress (P0 closure) |
+| FE-023 | Low | Few accessibility labels; touch targets/contrast unchecked outside auth | Review | Sr FE Dev | In progress (P0 closure) |
+| FE-024 | Low | No light theme or toggle (owner wants one) | Owner | Sr FE Dev + Designer | In progress (P0 closure: design flow UX-THEME-1..13, THEME_DESIGN_DECISIONS.md) |
+| FE-025 | Info | `buildLightTheme()` is a misnamed alias of the dark theme | Review | Sr FE Dev | In progress (P0 closure: real dark/light builders, alias removed; THEME_DESIGN_DECISIONS.md) |
+| FE-026 | Info | FRONTEND_ARCHITECTURE.md is stale | Review | Sr FE Dev | In progress (P0 closure) |
+| FE-027 | Info | App never run on a phone/emulator | Review | UI Tester | Deferred (owner-side device test; owner sign-off 2026-10-13) |
+| FE-028 | Info | `flutter pub get` exits non-zero on Windows (Developer Mode off) | Review | Owner | Deferred (owner-side environment; owner sign-off 2026-10-13) |
+| FE-029 | Info | First launch: `/register` opens without onboarding | UI Tester | CTO | Accepted (documented in FRONTEND_ARCHITECTURE.md: direct /register intentionally skips onboarding) |
 
 ## C. Integration / Process
 
 | ID | Sev | Description | Found by | Owner | Status |
 |----|-----|-------------|----------|-------|--------|
-| INT-001 | Low | Tracker said 82 tasks vs 86; design docs say "BudgetPro", code says "BudgetMe" | Review | CTO | Open |
+| INT-001 | Low | Tracker said 82 tasks vs 86; design docs say "BudgetPro", code says "BudgetMe" | Review | CTO | Resolved by CTO: BudgetMe canonical; resources/README.md added, design assets left historical; xlsx is the master task list (86); fixed in P0 closure docs |
 | INT-002 | Info | Docker Desktop not on PATH; native Postgres holds 5432 (compose uses 5433) | Tester | Sr Dev | Fixed (docs, merged) P0 hardening 6634f8b |
-| INT-003 | — | Findings from the UI Tester and the login/logout Tester (stopped before delivering) not yet in this tracker | — | UI Tester | Pending |
+| INT-003 | — | Findings from the UI Tester and the login/logout Tester (stopped before delivering) not yet in this tracker | — | UI Tester | In progress (UI Tester and login/logout Tester deliver findings via branches test/ui and test/login-logout; merge order in CTO_DECISIONS h) |
 | INT-004 | Info | CTO closure review: `devResetToken` is returned only for existing active accounts when `EXPOSE_DEV_CODES=true` (local default), so account existence is observable in the local profile only; documented in LOCAL_SETUP.md, off everywhere else | CTO | Sr Dev | Accepted (documented) |
-| INT-005 | Low | CTO closure review: no CI pipeline yet; CI must set `BUDGETME_TEST_REQUIRE_PG=true` and `BUDGETME_TEST_PG_URL` so DB tests cannot be silently skipped (module 17) | CTO | Sr Dev | Open |
+| INT-005 | Low | CTO closure review: no CI pipeline yet; CI must set `BUDGETME_TEST_REQUIRE_PG=true` and `BUDGETME_TEST_PG_URL` so DB tests cannot be silently skipped (module 17) | CTO | Sr Dev | Deferred (module 17; owner sign-off 2026-10-13) |
