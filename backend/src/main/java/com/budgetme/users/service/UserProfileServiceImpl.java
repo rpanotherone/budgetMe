@@ -37,7 +37,7 @@ public class UserProfileServiceImpl implements UserProfileService {
             user.setPhone(request.phone());
         }
         if (request.fullName() != null) {
-            user.setFullName(request.fullName());
+            user.setFullName(request.fullName().trim());
         }
         if (request.avatarUrl() != null) {
             user.setAvatarUrl(request.avatarUrl());

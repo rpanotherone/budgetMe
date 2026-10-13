@@ -19,4 +19,10 @@ class TestOnlyRoutes {
     String boom() {
         throw new IllegalStateException("kaboom internal detail");
     }
+
+    /** Public (POST /auth/**) route whose handler uses the servlet sendError API, i.e. an ERROR dispatch. */
+    @org.springframework.web.bind.annotation.PostMapping("/auth/test-send-error")
+    void sendError(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        response.sendError(409);
+    }
 }

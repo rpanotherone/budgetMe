@@ -573,4 +573,96 @@ class OtpConcurrencyTest {
         }
         assertThat(verify(s, otp)).isFalse();
     }
+
+    // ---- T-1: tests that kill the mutant "counter not bound to the digest + non-atomic reset on resend" ----
+
+    /** Delegating store with hooks, used to pin the counter binding and the resend interleaving deterministically. */
+    static class HookedStore implements VerificationCodeStore {
+        final VerificationCodeStore delegate;
+        final List<String> incrementKeys = Collections.synchronizedList(new ArrayList<>());
+        Runnable afterOtpPut = () -> { };
+
+        HookedStore(VerificationCodeStore delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public void put(String key, String value, Duration ttl) {
+            delegate.put(key, value, ttl);
+            if (key.startsWith("otp:")) {
+                Runnable hook = afterOtpPut;
+                afterOtpPut = () -> { };
+                hook.run(); // runs after the new digest is visible and before sendOtp does anything else
+            }
+        }
+
+        @Override
+        public Optional<String> consume(String key) {
+            return delegate.consume(key);
+        }
+
+        @Override
+        public Optional<String> peek(String key) {
+            return delegate.peek(key);
+        }
+
+        @Override
+        public void remove(String key) {
+            delegate.remove(key);
+        }
+
+        @Override
+        public void removeIfEquals(String key, String expectedValue) {
+            delegate.removeIfEquals(key, expectedValue);
+        }
+
+        @Override
+        public long increment(String key, Duration ttl) {
+            incrementKeys.add(key);
+            return delegate.increment(key, ttl);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void attemptsCounterKeyContainsTheOtpDigestAndChangesOnResend(String backend) {
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        HookedStore store = new HookedStore(backend(backend));
+        AuthServiceImpl s = service(store, props);
+
+        String first = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        String firstDigest = store.peek("otp:" + EMAIL).orElseThrow();
+        verify(s, wrong(first, 0));
+        String second = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        String secondDigest = store.peek("otp:" + EMAIL).orElseThrow();
+        verify(s, wrong(second, 0));
+
+        assertThat(firstDigest).isNotEqualTo(secondDigest);
+        assertThat(store.incrementKeys).hasSize(2);
+        assertThat(store.incrementKeys.get(0)).contains(firstDigest);
+        assertThat(store.incrementKeys.get(1)).contains(secondDigest);
+        assertThat(store.incrementKeys.get(0)).isNotEqualTo(store.incrementKeys.get(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "redis"})
+    void staleCounterCannotLockOutAFreshOtpPublishedByAResend(String backend) {
+        BudgetMeProperties props = new BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        HookedStore store = new HookedStore(backend(backend));
+        AuthServiceImpl s = service(store, props);
+        String old = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+        for (int i = 0; i < 4; i++) {
+            assertThat(verify(s, wrong(old, i))).isFalse(); // counter for the old OTP is at max-1
+        }
+        // The instant the new digest is published (before the resend does anything else), another request guesses
+        // wrong. With a counter that is not bound to the digest this would be the 5th attempt and would delete the
+        // fresh OTP; bound to the digest it is attempt 1 of the new OTP.
+        store.afterOtpPut = () -> assertThat(verify(s, "000000".equals(old) ? "111111" : "000000")).isFalse();
+        String fresh = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
+
+        assertThat(store.peek("otp:" + EMAIL)).as("fresh OTP survived").isPresent();
+        assertThat(verify(s, fresh)).as("fresh OTP verifies").isTrue();
+    }
 }

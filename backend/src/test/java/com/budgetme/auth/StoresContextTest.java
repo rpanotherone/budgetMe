@@ -543,4 +543,82 @@ class StoresContextTest {
             assertThat(get(ctx, "/actuator/health/readiness").statusCode()).isEqualTo(200);
         }
     }
+
+    // ---- /error in ApiResponse shape; error dispatch for unauthenticated container-level errors -----------------------
+
+    private static String raw(ConfigurableApplicationContext ctx, String request) throws Exception {
+        try (var s = new java.net.Socket("localhost", Integer.parseInt(port(ctx)))) {
+            s.setSoTimeout(5000);
+            s.getOutputStream().write(request.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            s.getOutputStream().flush();
+            return new String(s.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+    @Test
+    void errorEndpointAndContainerErrorsUseTheApiResponseShape() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.test.routes=true")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "errep@example.com", "password", "Password123!",
+                    "fullName", "Errep"));
+            String token = data(reg).path("accessToken").asText();
+
+            // direct GET /error (no error attributes): ApiResponse 404, not Boot's {"status":999,"error":"None"}
+            var direct = send(ctx, "GET", "/error", null, null, token);
+            assertJsonError(direct, 404);
+            assertThat(direct.body()).doesNotContain("\"status\"").doesNotContain("timestamp");
+
+            // Unauthenticated request whose handler calls response.sendError(409): the container forwards to /error
+            // as an ERROR dispatch. That dispatch must be permitted, otherwise the real status is rewritten to 401.
+            var sent = send(ctx, "POST", "/api/v1/auth/test-send-error", "application/json", "{}", null);
+            assertJsonError(sent, 409);
+            assertThat(JSON.readTree(sent.body()).path("message").asText()).isEqualTo("Conflict");
+        }
+    }
+
+    @Test
+    void unauthenticatedRequestsToProtectedOrUnknownRoutesAre401ByDesign() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.test.routes=true")) {
+            // "authenticated by default": the security layer answers before routing, so unknown routes, wrong
+            // methods and handler errors all look like 401 to an unauthenticated caller (pinned on purpose).
+            assertUnauthorizedJson(send(ctx, "GET", "/api/v1/nope", null, null, null));
+            assertUnauthorizedJson(send(ctx, "PUT", "/api/v1/auth/login", "application/json", "{}", null));
+            assertUnauthorizedJson(send(ctx, "GET", "/api/v1/test-only/boom", null, null, null));
+            assertUnauthorizedJson(send(ctx, "GET", "/error", null, null, null));
+        }
+    }
+
+    @Test
+    void knownLimitationInvalidPercentEncodingIsRejectedByTomcatBeforeSpringSeesIt() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            String res = raw(ctx, "GET /api/v1/%zz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+            assertThat(res).startsWith("HTTP/1.1 400"); // Tomcat's own (HTML) page, documented in LOCAL_SETUP.md
+        }
+    }
+
+    // ---- V-1: fullName must not be blank on update ----------------------------------------------------------------
+
+    @Test
+    void profileUpdateRejectsBlankFullNameAndKeepsNullAsUnchanged() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var reg = post(ctx, "/auth/register", Map.of("email", "vname@example.com", "password", "Password123!",
+                    "fullName", "Vera Name"));
+            String token = data(reg).path("accessToken").asText();
+            String json = "application/json";
+            for (String blank : new String[] {"", "   "}) {
+                var r = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"" + blank + "\"}", token);
+                assertJsonError(r, 400);
+                assertThat(JSON.readTree(r.body()).path("message").asText()).isEqualTo("fullName must not be blank");
+            }
+            // null / absent = unchanged; other fields still update
+            var ok = send(ctx, "PUT", "/api/v1/users/me", json, "{\"locale\":\"en-GB\"}", token);
+            assertThat(ok.statusCode()).isEqualTo(200);
+            assertThat(JSON.readTree(ok.body()).path("data").path("fullName").asText()).isEqualTo("Vera Name");
+            // a real name is accepted and trimmed
+            var renamed = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"  Vera N  \"}", token);
+            assertThat(JSON.readTree(renamed.body()).path("data").path("fullName").asText()).isEqualTo("Vera N");
+            // register has the same rule
+            var badReg = post(ctx, "/auth/register", Map.of("email", "blank@example.com", "password", "Password123!",
+                    "fullName", "   "));
+            assertThat(badReg.statusCode()).isEqualTo(400);
+        }
+    }
 }
