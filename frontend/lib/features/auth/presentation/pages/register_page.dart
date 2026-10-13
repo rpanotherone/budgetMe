@@ -363,10 +363,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 onPressed: loading
                     ? null
                     : () {
+                        // The mode lives in the URL (replace, not push: Back must not step through toggles) so a
+                        // reload or a shared link keeps it.
+                        final router = GoRouter.maybeOf(context);
                         setState(() {
-                          _loginMode = !_loginMode;
                           _formError = null;
+                          if (router == null) {
+                            _loginMode = !_loginMode; // no router (isolated widget): local toggle
+                          }
                         });
+                        router?.replace(_loginMode ? '/register' : loginPath);
                       },
                 child: Text(
                   _loginMode

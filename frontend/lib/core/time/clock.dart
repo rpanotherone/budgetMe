@@ -7,13 +7,12 @@ typedef Clock = DateTime Function();
 
 final Provider<Clock> clockProvider = Provider<Clock>((ref) => DateTime.now);
 
-/// Greeting for the local hour: 05-11 morning, 12-16 afternoon, 17-20 evening, otherwise night.
+/// Greeting for the local hour (owner/CTO rule): morning 05:00-11:59, afternoon 12:00-16:59, evening 17:00-04:59.
 String greetingFor(DateTime now) {
   final h = now.hour;
   if (h >= 5 && h < 12) return 'Good morning';
   if (h >= 12 && h < 17) return 'Good afternoon';
-  if (h >= 17 && h < 21) return 'Good evening';
-  return 'Good night';
+  return 'Good evening';
 }
 
 /// "May 2026".

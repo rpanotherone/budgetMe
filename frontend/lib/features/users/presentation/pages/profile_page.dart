@@ -308,6 +308,7 @@ class _EditProfileDialog extends ConsumerStatefulWidget {
 }
 
 class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
   late final TextEditingController _name =
       TextEditingController(text: widget.user.fullName ?? '');
   late final TextEditingController _phone =
@@ -316,6 +317,8 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
       TextEditingController(text: widget.user.preferredCurrency ?? 'INR');
   late final TextEditingController _locale =
       TextEditingController(text: widget.user.locale ?? 'en-IN');
+  String? _serverError;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -327,19 +330,30 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
   }
 
   Future<void> _save() async {
-    final messenger = ScaffoldMessenger.of(context);
+    if (_saving || !(_form.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _serverError = null;
+    });
     final navigator = Navigator.of(context);
     try {
       await ref.read(authSessionControllerProvider.notifier).updateProfile(
-            fullName: _name.text,
-            phone: _phone.text,
-            preferredCurrency: _currency.text,
-            locale: _locale.text,
+            fullName: _name.text.trim(),
+            phone: _phone.text.trim(),
+            preferredCurrency: _currency.text.trim(),
+            locale: _locale.text.trim(),
           );
     } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(apiErrorMessage(error))),
-      );
+      // Keep the dialog open with everything the user typed and show the (friendly) reason inline.
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _serverError = apiErrorMessage(error);
+        });
+      }
+      return;
     }
     if (mounted) {
       navigator.pop();
@@ -348,6 +362,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    const textStyle = TextStyle(color: AppColors.textPrimary);
     return AlertDialog(
       backgroundColor: AppColors.surfaceHigh,
       title: const Text(
@@ -355,41 +370,76 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
         style: TextStyle(color: AppColors.textPrimary),
       ),
       content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: _name,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Full name'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _phone,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Phone'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _currency,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Currency'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _locale,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Locale'),
-            ),
-          ],
+        child: Form(
+          key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextFormField(
+                controller: _name,
+                style: textStyle,
+                decoration: const InputDecoration(labelText: 'Full name'),
+                validator: (v) {
+                  final t = (v ?? '').trim();
+                  if (t.isEmpty) return 'Full name is required';
+                  if (t.length > 100) {
+                    return 'Full name must be at most 100 characters';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _phone,
+                style: textStyle,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone'),
+                validator: (v) => (v ?? '').trim().length > 20
+                    ? 'Phone must be at most 20 characters'
+                    : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _currency,
+                style: textStyle,
+                decoration: const InputDecoration(labelText: 'Currency'),
+                validator: (v) => (v ?? '').trim().length == 3
+                    ? null
+                    : 'Use a 3-letter currency code (e.g. INR)',
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _locale,
+                style: textStyle,
+                decoration: const InputDecoration(labelText: 'Locale'),
+                validator: (v) => (v ?? '').trim().length > 10
+                    ? 'Locale must be at most 10 characters'
+                    : null,
+              ),
+              if (_serverError != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _serverError!,
+                    style: const TextStyle(color: AppColors.danger),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        TextButton(onPressed: _save, child: const Text('Save')),
+        TextButton(
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? 'Saving...' : 'Save'),
+        ),
       ],
     );
   }

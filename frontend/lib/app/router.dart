@@ -66,26 +66,47 @@ String? resolveRedirect({
         authenticated: authenticated,
         onboardingSeen: onboardingSeen,
         sessionKeptOffline: sessionKeptOffline,
+        fullLocation: target,
       );
       return redirected ?? target;
     }
     if (authenticated) {
       return '/home';
     }
-    return onboardingSeen
-        ? (sessionKeptOffline ? loginPath : '/register')
-        : '/';
+    return _entry(onboardingSeen, sessionKeptOffline);
   }
   final isPublic = publicPaths.contains(location);
   if (authenticated && isPublic) {
+    // After a login that happened on the offline-retry screen, continue to where the user was heading.
+    final target = _safeFrom(from);
+    if (target != null && !publicPaths.contains(Uri.parse(target).path)) {
+      return target;
+    }
     return '/home';
   }
   if (!authenticated && !isPublic) {
-    return onboardingSeen
-        ? (sessionKeptOffline ? loginPath : '/register')
-        : '/';
+    return _entry(
+      onboardingSeen,
+      sessionKeptOffline,
+      // Remember the protected page only for the offline case (tokens are kept, so Retry can still succeed).
+      sessionKeptOffline ? _safeFrom(fullLocation) : null,
+    );
   }
   return null;
+}
+
+/// Where an unauthenticated user goes: onboarding on first run, else the login form (when a session is being kept
+/// because the server is unreachable, carrying the page they wanted so Retry/login can return to it) or register.
+String _entry(bool onboardingSeen, bool sessionKeptOffline, [String? target]) {
+  if (!onboardingSeen) {
+    return '/';
+  }
+  if (!sessionKeptOffline) {
+    return '/register';
+  }
+  return target == null
+      ? loginPath
+      : '$loginPath&from=${Uri.encodeQueryComponent(target)}';
 }
 
 /// `?mock=loading|empty|error|data` previews the shared states on mock-backed pages. Ignored in release builds.

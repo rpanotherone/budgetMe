@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_text_styles.dart';
@@ -25,22 +27,71 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   int? _expiresInSeconds;
   bool _loading = false;
 
+  /// Seconds left before another code may be requested (0 = allowed). Starts after every successful send and, on a
+  /// 429, from the server's Retry-After.
+  int _cooldown = 0;
+  String? _cooldownNotice;
+  Timer? _timer;
+
+  /// Resend wait used when the server does not say (matches the backend default).
+  static const int defaultCooldownSeconds = 30;
+
+  void _startCooldown(int seconds, {String? notice}) {
+    _timer?.cancel();
+    setState(() {
+      _cooldown = seconds;
+      _cooldownNotice = notice;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_cooldown <= 1) {
+        t.cancel();
+        setState(() {
+          _cooldown = 0;
+          _cooldownNotice = null;
+        });
+      } else {
+        setState(() => _cooldown--);
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     _destinationController.dispose();
     _otpController.dispose();
     super.dispose();
   }
 
   Future<void> _sendOtp() async {
+    if (_cooldown > 0) {
+      return;
+    }
     await _guard(() async {
-      final response = await ref
-          .read(authRepositoryProvider)
-          .sendOtp(_destinationController.text);
-      setState(() {
-        _devOtp = response.devOtp;
-        _expiresInSeconds = response.expiresInSeconds;
-      });
+      try {
+        final response = await ref
+            .read(authRepositoryProvider)
+            .sendOtp(_destinationController.text);
+        setState(() {
+          _devOtp = response.devOtp;
+          _expiresInSeconds = response.expiresInSeconds;
+        });
+        _startCooldown(defaultCooldownSeconds);
+      } catch (error) {
+        if (isTooManyRequests(error)) {
+          // The previous code is still valid; just wait. Use the server's wording and wait time.
+          _startCooldown(
+            retryAfterSeconds(error) ?? defaultCooldownSeconds,
+            notice: apiErrorMessage(error),
+          );
+          return;
+        }
+        rethrow;
+      }
     });
   }
 
@@ -126,10 +177,22 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             ),
             const SizedBox(height: 14),
             BmButton(
-              label: _loading ? 'Sending...' : 'Send OTP',
+              label: _loading
+                  ? 'Sending...'
+                  : (_cooldown > 0 ? 'Send OTP (wait ${_cooldown}s)' : 'Send OTP'),
               icon: Icons.sms_rounded,
-              onPressed: _loading ? null : _sendOtp,
+              onPressed: _loading || _cooldown > 0 ? null : _sendOtp,
             ),
+            if (_cooldownNotice != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _cooldownNotice!,
+                  style: const TextStyle(color: AppColors.amber, fontSize: 12),
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             BmTextField(
               controller: _otpController,
@@ -171,10 +234,16 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             const SizedBox(height: 12),
             Center(
               child: TextButton(
-                onPressed: _loading ? null : _sendOtp,
-                child: const Text(
-                  'Did not receive it? Resend',
-                  style: TextStyle(color: AppColors.lavender),
+                onPressed: _loading || _cooldown > 0 ? null : _sendOtp,
+                child: Text(
+                  _cooldown > 0
+                      ? 'Resend available in ${_cooldown}s'
+                      : 'Did not receive it? Resend',
+                  style: TextStyle(
+                    color: _cooldown > 0
+                        ? AppColors.textTertiary
+                        : AppColors.lavender,
+                  ),
                 ),
               ),
             ),

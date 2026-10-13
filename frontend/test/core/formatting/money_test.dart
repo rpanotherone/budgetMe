@@ -1,4 +1,4 @@
-import 'package:budgetme/core/format/money.dart';
+import 'package:budgetme/core/formatting/money.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,4 +1,4 @@
-import 'package:budgetme/core/format/money.dart';
+import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';

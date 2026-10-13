@@ -14,6 +14,9 @@ class FakeAuthRepository extends AuthRepository {
   int loginCalls = 0;
   int otpCalls = 0;
   int forgotCalls = 0;
+
+  /// When set, the next sendOtp throws it (and clears it).
+  Object? otpError;
   String? devOtp;
   String? devResetToken;
 
@@ -40,6 +43,11 @@ class FakeAuthRepository extends AuthRepository {
   @override
   Future<OtpSendResponse> sendOtp(String destination) async {
     otpCalls++;
+    final err = otpError;
+    if (err != null) {
+      otpError = null;
+      throw err;
+    }
     return OtpSendResponse(
       destination: destination,
       expiresInSeconds: 300,
