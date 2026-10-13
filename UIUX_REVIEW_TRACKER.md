@@ -27,7 +27,7 @@ Each design gets an ID (`UX-<module>-<n>`), a file under `design/<module>/` (HTM
 
 | Date | Design ID | Round | Reviewer | Verdict | Feedback | Designer response / new version |
 |------|-----------|-------|----------|---------|----------|---------------------------------|
-| 2026-10-13 | UX-THEME-1, UX-THEME-2 | 1 | (awaiting CTO) | In review | - | Submitted v1. Files: design/theme/ux-theme-1-tokens.html, ux-theme-2-toggle.html, tokens.md, notes.md, index.html. Summary: dark=today unchanged, light has 0 AA failures over 130+ pairs, brand hexes untouched, derived amber/violet marked OWNER DECISION PENDING; toggle = Appearance row + bottom sheet. Open questions: notes.md section Questions (Q1-Q7: 5 added roles, derived shades, save-failure alert, dark findings D-1..D-6, sheet stays open, row position, wide column width) |
+| 2026-10-13 | UX-THEME-1, UX-THEME-2 | 1 | (awaiting CTO) | In review | - | Submitted v1. Files: design/theme/ux-theme-1-tokens.html, ux-theme-2-toggle.html, tokens.md, notes.md, index.html. Summary: dark=today unchanged, light has 0 AA failures over 106 pairs, brand hexes untouched, derived amber/violet marked OWNER DECISION PENDING; toggle = Appearance row + bottom sheet. Open questions: notes.md section Questions (Q1-Q7: 5 added roles, derived shades, save-failure alert, dark findings D-1..D-6, sheet stays open, row position, wide column width) |
 
 ## Design decisions carried over (owner)
 
