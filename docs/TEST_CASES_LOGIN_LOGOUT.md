@@ -44,11 +44,11 @@ Known product behaviour the tests encode
 
 | Bug | Severity | Repro | Test (disabled) |
 |---|---|---|---|
-| BUG-LI-1 | Medium | No login throttling/lockout: `budgetme.security.rate-limiter.*` is configured but nothing implements it. 200 wrong passwords in a row are all answered 401 and the right password still works. | `LoginApiTest` LI-API-15 |
-| BUG-LI-2 | High | Banned/inactive user keeps minting tokens: `refreshToken()` never checks `UserStatus`. Login, set `users.status=BANNED`, `POST /auth/refresh-token` -> 200. | `LoginApiTest` LI-API-26 |
-| BUG-LI-3 | Low | NUL character in the login username (`"a\u0000b"`) -> PostgreSQL error -> `500 Unexpected error` instead of the generic 401. | `LoginApiTest` LI-API-11b |
-| BUG-LI-4 | Medium | Register with a password of 73-100 characters (allowed by `@Size(max=100)`) -> `500`, because BCrypt rejects more than 72 bytes. | `LoginApiTest` LI-API-10c |
-| BUG-LI-5 | High | `POST /auth/otp/verify` issues access+refresh tokens for a BANNED/INACTIVE account (password login for the same account is refused). | `LoginApiTest` LI-API-22 |
+| BE-202 | Medium | No login throttling/lockout: `budgetme.security.rate-limiter.*` is configured but nothing implements it. 200 wrong passwords in a row are all answered 401 and the right password still works. | `LoginApiTest` LI-API-15 |
+| BE-200 | High | Banned/inactive user keeps minting tokens: `refreshToken()` never checks `UserStatus`. Login, set `users.status=BANNED`, `POST /auth/refresh-token` -> 200. | `LoginApiTest` LI-API-26 |
+| BE-204 | Low | NUL character in the login username (`"a\u0000b"`) -> PostgreSQL error -> `500 Unexpected error` instead of the generic 401. | `LoginApiTest` LI-API-11b |
+| BE-203 | Medium | Register with a password of 73-100 characters (allowed by `@Size(max=100)`) -> `500`, because BCrypt rejects more than 72 bytes. | `LoginApiTest` LI-API-10c |
+| BE-201 | High | `POST /auth/otp/verify` issues access+refresh tokens for a BANNED/INACTIVE account (password login for the same account is refused). | `LoginApiTest` LI-API-22 |
 
 Observation (policy question, not a failing test): a still-valid access token of an account that is banned afterwards keeps
 working on `/users/me` (LI-API-27 accepts 200/401/403 and records the actual status in the failure message).
@@ -72,24 +72,24 @@ Preconditions: backend running with memory stores (or Redis), a registered ACTIV
 | LI-API-09 | Malformed requests | broken JSON, plain text, `[]`, `"str"`, empty body; form content type; GET | 400 (no stack trace/jackson text); 415; 401/403/405 | LoginApiTest |
 | LI-API-10 | Very long input | 200 000-char username and/or password | 400/401/413, never 500, fast, server stays healthy | LoginApiTest |
 | LI-API-10b | Longest valid password (72 chars) | register + login with 72 chars; 71 chars | 200 / 401 | LoginApiTest |
-| LI-API-10c | 73-100 char password at register | register with 100 chars | 201 or 400, never 500 | DISABLED (BUG-LI-4) |
+| LI-API-10c | 73-100 char password at register | register with 100 chars | 201 or 400, never 500 | DISABLED (BE-203) |
 | LI-API-11 | Injection-looking strings | SQL (`' OR '1'='1`, `x'; DROP TABLE users;--`), JNDI, HTML, JSON-escape tricks in username/password; NoSQL objects/arrays as values; extra property `role:ADMIN` | 401 generic (or 400 for non-string types), never 200 for bad credentials, never 500; extra property ignored; DB intact, legit login still works | LoginApiTest |
-| LI-API-11b | NUL byte in username | username `a\u0000b` | 401 generic | DISABLED (BUG-LI-3) |
+| LI-API-11b | NUL byte in username | username `a\u0000b` | 401 generic | DISABLED (BE-204) |
 | LI-API-12 | Refresh token per login, independent sessions | register, login twice | 3 distinct refresh tokens; each refreshable; a rotated token is single-use (replay 401); refreshing one does not affect the others | LoginApiTest |
 | LI-API-13 | Stale/garbage `Authorization` header on login | send `Bearer garbage` / 5000 chars | login still 200 (public endpoint) | LoginApiTest |
 | LI-API-14 | Password never echoed | wrong login, blank-username with password, truncated JSON | response bodies do not contain the password | LoginApiTest |
-| LI-API-15 | Brute force throttling | 200 rapid wrong passwords | some 429 (or lockout), correct password blocked during lockout | DISABLED (BUG-LI-1) |
+| LI-API-15 | Brute force throttling | 200 rapid wrong passwords | some 429 (or lockout), correct password blocked during lockout | DISABLED (BE-202) |
 | LI-API-16 | Redis outage | app with dead Redis: valid credentials; wrong password; unknown user; `{}` | 503 generic (no host/exception text); 401; 401; 400; healthy instance logs in fine | LoginApiTest |
 | LI-API-17 | OTP login success | `otp/send` (dev code) then `otp/verify` (destination upper-case + spaces) | 200, `verified:true`, `verificationToken`, `tokens` usable on `/users/me` and refreshable | LoginApiTest |
 | LI-API-18 | OTP wrong / never sent | wrong code; verify without send; too-short/blank otp; blank destination | 400 "OTP is invalid or expired" (identical for wrong and never-sent), 400 validation; right code still works after one miss | LoginApiTest |
 | LI-API-19 | OTP lockout | N (=3 in test) wrong attempts, then the right code | 400 for all, even the right code; a fresh `otp/send` starts a new counter and works | LoginApiTest (+ OtpConcurrencyTest, StoresContextTest) |
 | LI-API-20 | OTP single-use / resend | verify twice; send twice and use the first code | replay 400; superseded code 400 | LoginApiTest |
 | LI-API-21 | OTP for address without account | send+verify for a stranger address | 200 `verified:true` but `tokens:null` | LoginApiTest |
-| LI-API-22 | OTP for banned/inactive user | status BANNED, send+verify | 400 or `tokens:null` | DISABLED (BUG-LI-5) |
+| LI-API-22 | OTP for banned/inactive user | status BANNED, send+verify | 400 or `tokens:null` | DISABLED (BE-201) |
 | LI-API-23 | Reset then login | forgot -> reset with new password | new password 200, old 401, ALL earlier sessions' refresh tokens 401, reset token single-use | LoginApiTest |
 | LI-API-24 | Reset validation | new password too short/blank/101 chars | 400 each; old password still works; token not consumed by invalid attempts | LoginApiTest |
 | LI-API-25 | Forgot is generic | forgot for known vs unknown; reset with garbage token | both 200 (unknown: no token); garbage 400 | LoginApiTest |
-| LI-API-26 | Banned user's refresh | login, ban, refresh | 401 | DISABLED (BUG-LI-2) |
+| LI-API-26 | Banned user's refresh | login, ban, refresh | 401 | DISABLED (BE-200) |
 | LI-API-27 | Banned user's live access token | register, ban, `GET /users/me` with the old access token | policy: 200/401/403 accepted; actual status reported | LoginApiTest |
 | LI-API-28 | Token TTL | UNIT/config | access TTL default 15 min, refresh 30 days (config) | covered by LI-API-01 (exp window) + ConfigResolutionTest |
 | LI-UNIT-01 | `LoginRequest` validation | blank/null username/password | violation on the right property | LoginLogoutDtoValidationTest |
@@ -225,4 +225,4 @@ Preconditions: see `frontend/e2e/README.md`. Each test uses a unique account.
 | LO-MAN-01 | change-password feature not implemented (UI tile is a mock) |
 | OTP real expiry (10 min) | the TTL is a constant; expiry itself is covered at store level (`VerificationCodeStoreContractTest`), the API test covers "never sent / consumed / superseded" which share the same response |
 | Real Redis outage (not a closed port) | covered with a closed port; a real mid-session Redis kill is an ops drill |
-| Brute-force throttling | blocked by BUG-LI-1 (test disabled until implemented) |
+| Brute-force throttling | blocked by BE-202 (test disabled until implemented) |
