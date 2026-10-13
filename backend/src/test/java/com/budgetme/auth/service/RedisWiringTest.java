@@ -132,4 +132,20 @@ class RedisWiringTest {
         store.create(id, Instant.now().plus(Duration.ofDays(1))); // shorter: must not shrink the index TTL
         assertThat(redis.setTtl.get(RedisRefreshTokenStore.userIndexKey(id)).toDays()).isBetween(9L, 10L);
     }
+
+    @Test
+    void wrongTypeIndexFailsCleanlyWithoutPartialState() {
+        UUID id = UUID.randomUUID();
+        RedisRefreshTokenStore store = new RedisRefreshTokenStore(redis);
+        String index = RedisRefreshTokenStore.userIndexKey(id);
+        redis.data.put(index, new FakeStringRedisTemplate.Cell("corrupt", Long.MAX_VALUE));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.create(id, Instant.now().plusSeconds(60)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(redis.data).containsOnlyKeys(index); // no orphan token key
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.revokeAllForUser(id))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(redis.data).containsOnlyKeys(index);
+        assertThat(RedisRefreshTokenStore.CREATE_SCRIPT.getScriptAsString()).contains("TYPE").contains("return -1");
+        assertThat(RedisRefreshTokenStore.REVOKE_ALL_SCRIPT.getScriptAsString()).contains("TYPE").contains("return -1");
+    }
 }
