@@ -5,6 +5,7 @@ import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
+import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:flutter/material.dart';
 
 class MasterPageShell extends StatelessWidget {
@@ -14,6 +15,7 @@ class MasterPageShell extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.bottom,
+    this.showBottomNav = false,
     super.key,
   });
 
@@ -23,9 +25,13 @@ class MasterPageShell extends StatelessWidget {
   final List<Widget> children;
   final Widget? bottom;
 
+  /// Show the app bottom navigation (for pages that are one of its tabs, e.g. Groups).
+  final bool showBottomNav;
+
   @override
   Widget build(BuildContext context) {
     return BmPage(
+      bottomNavigationBar: showBottomNav ? const BmBottomNav() : null,
       body: Column(
         children: <Widget>[
           BmPageHeader(
