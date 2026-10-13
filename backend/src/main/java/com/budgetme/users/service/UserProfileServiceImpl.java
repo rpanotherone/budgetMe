@@ -1,6 +1,7 @@
 package com.budgetme.users.service;
 
 import com.budgetme.common.exception.ResourceNotFoundException;
+import com.budgetme.common.validation.NotBlankUnicodeValidator;
 import com.budgetme.common.exception.UnauthorizedException;
 import com.budgetme.users.dto.UpdateUserProfileRequest;
 import com.budgetme.users.dto.UserProfileResponse;
@@ -37,7 +38,7 @@ public class UserProfileServiceImpl implements UserProfileService {
             user.setPhone(request.phone());
         }
         if (request.fullName() != null) {
-            user.setFullName(request.fullName().trim());
+            user.setFullName(NotBlankUnicodeValidator.clean(request.fullName()));
         }
         if (request.avatarUrl() != null) {
             user.setAvatarUrl(request.avatarUrl());

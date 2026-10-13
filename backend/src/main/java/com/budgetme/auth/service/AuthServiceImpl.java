@@ -18,6 +18,7 @@ import com.budgetme.common.exception.BadRequestException;
 import com.budgetme.common.exception.ConflictException;
 import com.budgetme.common.exception.ResourceNotFoundException;
 import com.budgetme.common.exception.UnauthorizedException;
+import com.budgetme.common.validation.NotBlankUnicodeValidator;
 import com.budgetme.config.properties.BudgetMeProperties;
 import com.budgetme.users.entity.User;
 import com.budgetme.users.repository.UserRepository;
@@ -80,7 +81,7 @@ public class AuthServiceImpl implements AuthService {
         user.setEmail(email);
         user.setPhone(normalizeNullable(request.phone()));
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setFullName(request.fullName().trim());
+        user.setFullName(NotBlankUnicodeValidator.clean(request.fullName()));
         user.setStatus(UserStatus.ACTIVE);
         user.setPreferredCurrency(normalizeCurrency(request.preferredCurrency()));
         user.setLocale(normalizeLocale(request.locale()));

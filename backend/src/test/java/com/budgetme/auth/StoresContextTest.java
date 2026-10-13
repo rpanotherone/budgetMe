@@ -603,7 +603,7 @@ class StoresContextTest {
                     "fullName", "Vera Name"));
             String token = data(reg).path("accessToken").asText();
             String json = "application/json";
-            for (String blank : new String[] {"", "   "}) {
+            for (String blank : new String[] {"", "   ", "\u2003", "\u00A0", "\u200B", "\uFEFF", " \u200B\u2003 "}) {
                 var r = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"" + blank + "\"}", token);
                 assertJsonError(r, 400);
                 assertThat(JSON.readTree(r.body()).path("message").asText()).isEqualTo("fullName must not be blank");
@@ -615,10 +615,16 @@ class StoresContextTest {
             // a real name is accepted and trimmed
             var renamed = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"  Vera N  \"}", token);
             assertThat(JSON.readTree(renamed.body()).path("data").path("fullName").asText()).isEqualTo("Vera N");
+            // a name with Unicode whitespace around real text is trimmed (Unicode-aware)
+            var uni = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"\u2003Vera Z\u00A0\u200B\"}", token);
+            assertThat(JSON.readTree(uni.body()).path("data").path("fullName").asText()).isEqualTo("Vera Z");
             // register has the same rule
             var badReg = post(ctx, "/auth/register", Map.of("email", "blank@example.com", "password", "Password123!",
                     "fullName", "   "));
             assertThat(badReg.statusCode()).isEqualTo(400);
+            var badReg2 = post(ctx, "/auth/register", Map.of("email", "blank2@example.com", "password", "Password123!",
+                    "fullName", " ​ "));
+            assertThat(badReg2.statusCode()).isEqualTo(400);
         }
     }
 }

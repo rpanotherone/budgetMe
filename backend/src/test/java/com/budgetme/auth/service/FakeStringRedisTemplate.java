@@ -166,6 +166,9 @@ class FakeStringRedisTemplate extends StringRedisTemplate {
         scriptKeys.add(new ArrayList<>(keys));
         scriptArgs.add(List.of(args));
         if (s.contains("'SADD'") && s.contains("'SET'")) { // refresh create: SET + SADD + PEXPIRE(max)
+            if (live(keys.get(1)) != null) { // index key holds a string: foreign type, refuse before any write
+                return (T) Long.valueOf(-1);
+            }
             long ttlMs = Long.parseLong((String) args[1]);
             data.put(keys.get(0), new Cell((String) args[0], System.currentTimeMillis() + ttlMs));
             lastTtl.put(keys.get(0), Duration.ofMillis(ttlMs));
@@ -177,6 +180,9 @@ class FakeStringRedisTemplate extends StringRedisTemplate {
             return (T) Long.valueOf(1);
         }
         if (s.contains("'SMEMBERS'")) { // refresh revoke-all
+            if (live(keys.get(0)) != null) {
+                return (T) Long.valueOf(-1);
+            }
             Set<String> members = sets.remove(keys.get(0));
             setTtl.remove(keys.get(0));
             long n = 0;
