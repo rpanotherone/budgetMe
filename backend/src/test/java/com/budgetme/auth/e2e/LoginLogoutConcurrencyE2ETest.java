@@ -1,8 +1,8 @@
-package com.budgetme.auth;
+package com.budgetme.auth.e2e;
 
-import static com.budgetme.auth.AuthApiHarness.PASSWORD;
-import static com.budgetme.auth.AuthApiHarness.data;
-import static com.budgetme.auth.AuthApiHarness.uniqueEmail;
+import static com.budgetme.auth.e2e.AuthApiHarness.PASSWORD;
+import static com.budgetme.auth.e2e.AuthApiHarness.data;
+import static com.budgetme.auth.e2e.AuthApiHarness.uniqueEmail;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** Concurrency cases (catalogue IDs CC-API-xx): parallel logins, logout/refresh races, mixed traffic. */
-class LoginLogoutConcurrencyTest {
+class LoginLogoutConcurrencyE2ETest {
 
     private static AuthApiHarness api;
     private static ExecutorService pool;

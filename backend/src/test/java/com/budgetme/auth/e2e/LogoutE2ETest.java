@@ -1,9 +1,9 @@
-package com.budgetme.auth;
+package com.budgetme.auth.e2e;
 
-import static com.budgetme.auth.AuthApiHarness.PASSWORD;
-import static com.budgetme.auth.AuthApiHarness.data;
-import static com.budgetme.auth.AuthApiHarness.json;
-import static com.budgetme.auth.AuthApiHarness.uniqueEmail;
+import static com.budgetme.auth.e2e.AuthApiHarness.PASSWORD;
+import static com.budgetme.auth.e2e.AuthApiHarness.data;
+import static com.budgetme.auth.e2e.AuthApiHarness.json;
+import static com.budgetme.auth.e2e.AuthApiHarness.uniqueEmail;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.budgetme.auth.service.RefreshTokenStore;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
  * Logout test cases (catalogue: docs/TEST_CASES_LOGIN_LOGOUT.md, IDs LO-API-xx). Logout is stateless on the access
  * token (JWT, not blacklisted) and revokes exactly the presented refresh token.
  */
-class LogoutApiTest {
+class LogoutE2ETest {
 
     private static AuthApiHarness api;
     private static AuthApiHarness redisDown;

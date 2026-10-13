@@ -1,4 +1,4 @@
-package com.budgetme.auth;
+package com.budgetme.auth.e2e;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 

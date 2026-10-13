@@ -1,9 +1,9 @@
-package com.budgetme.auth;
+package com.budgetme.auth.e2e;
 
-import static com.budgetme.auth.AuthApiHarness.PASSWORD;
-import static com.budgetme.auth.AuthApiHarness.data;
-import static com.budgetme.auth.AuthApiHarness.json;
-import static com.budgetme.auth.AuthApiHarness.uniqueEmail;
+import static com.budgetme.auth.e2e.AuthApiHarness.PASSWORD;
+import static com.budgetme.auth.e2e.AuthApiHarness.data;
+import static com.budgetme.auth.e2e.AuthApiHarness.json;
+import static com.budgetme.auth.e2e.AuthApiHarness.uniqueEmail;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * Login test cases (catalogue: docs/TEST_CASES_LOGIN_LOGOUT.md, IDs LI-API-xx). Real application, real security chain,
  * real Postgres (scratch DB), memory session stores; one extra instance with a dead Redis for the outage cases.
  */
-class LoginApiTest {
+class LoginE2ETest {
 
     private static final String GENERIC = "Invalid username or password";
     private static AuthApiHarness api;
@@ -316,7 +316,7 @@ class LoginApiTest {
 
 
     @Test
-    @Disabled("BE-204 (production, low): a NUL character in the login username makes PostgreSQL reject the"
+    @Disabled("BE-044 (production, low): a NUL character in the login username makes PostgreSQL reject the"
             + " lookup (invalid byte sequence 0x00) and the API answers 500 'Unexpected error' instead of the generic 401."
             + " Repro: POST /auth/login with a NUL char inside the username. Enable after the fix.")
     @DisplayName("LI-API-11b NUL byte in username is a generic 401, not a 500")
@@ -328,7 +328,7 @@ class LoginApiTest {
     }
 
     @Test
-    @Disabled("BE-203 (production, medium): registering with a password of 73-100 characters (allowed by @Size(max=100))"
+    @Disabled("BE-043 (production, medium): registering with a password of 73-100 characters (allowed by @Size(max=100))"
             + " returns 500 because BCrypt rejects >72 bytes. Repro: POST /auth/register with a 100-char password. Expected:"
             + " 400 with a clear message (or cap @Size at 72 bytes). Enable after the fix.")
     @DisplayName("LI-API-10c a 73..100 char password at register time is a clean 400/201, never a 500")
@@ -341,7 +341,7 @@ class LoginApiTest {
     // ---- brute force ------------------------------------------------------------------------------------------
 
     @Test
-    @Disabled("BE-202 (production): no login throttling/lockout exists. budgetme.security.rate-limiter.* is configured"
+    @Disabled("BE-042 (production): no login throttling/lockout exists. budgetme.security.rate-limiter.* is configured"
             + " in application.yml/BudgetMeProperties but no filter implements it, so unlimited password guesses are"
             + " possible. Enable once the Developer adds a limiter (expected: 429 or 423 after N failures).")
     @DisplayName("LI-API-15 repeated wrong passwords are throttled (429 after a burst of failures)")
@@ -477,7 +477,7 @@ class LoginApiTest {
     }
 
     @Test
-    @Disabled("BE-201 (production, HIGH): POST /auth/otp/verify issues access+refresh tokens for an existing account without checking UserStatus, so a BANNED/INACTIVE user can sign in via OTP although password login is refused. Repro: set users.status=BANNED, otp/send, otp/verify -> 200 with tokens. Enable after the fix (expected 400 or tokens=null).")
+    @Disabled("BE-041 (production, HIGH): POST /auth/otp/verify issues access+refresh tokens for an existing account without checking UserStatus, so a BANNED/INACTIVE user can sign in via OTP although password login is refused. Repro: set users.status=BANNED, otp/send, otp/verify -> 200 with tokens. Enable after the fix (expected 400 or tokens=null).")
     @DisplayName("LI-API-22 banned/inactive user cannot obtain a session through OTP")
     void otpDoesNotBypassAccountStatus() throws Exception {
         String email = uniqueEmail("li22");
@@ -550,14 +550,14 @@ class LoginApiTest {
     // ---- account status vs. existing sessions -----------------------------------------------------------------
 
     @Test
-    @Disabled("BE-200 (production, HIGH): AuthServiceImpl.refreshToken() never checks UserStatus, so a banned/inactive account keeps minting new access tokens indefinitely with any refresh token it already holds. Repro: login, set users.status=BANNED, POST /auth/refresh-token -> 200. Enable after the fix (expected 401, ideally also revoke the user sessions).")
+    @Disabled("BE-040 (production, HIGH): AuthServiceImpl.refreshToken() never checks UserStatus, so a banned/inactive account keeps minting new access tokens indefinitely with any refresh token it already holds. Repro: login, set users.status=BANNED, POST /auth/refresh-token -> 200. Enable after the fix (expected 401, ideally also revoke the user sessions).")
     @DisplayName("LI-API-26 after an account is banned its refresh tokens stop working")
     void bannedUserCannotRefresh() throws Exception {
         String email = uniqueEmail("li26");
         JsonNode reg = api.register(email);
         api.setStatus(email, "BANNED");
         HttpResponse<String> r = api.refresh(reg.path("refreshToken").asText());
-        // BE-200: AuthServiceImpl.refreshToken() never checks UserStatus, so a banned account keeps minting tokens.
+        // BE-040: AuthServiceImpl.refreshToken() never checks UserStatus, so a banned account keeps minting tokens.
         assertThat(r.statusCode()).as("banned user's refresh must be 401: " + r.body()).isEqualTo(401);
     }
 
