@@ -46,6 +46,12 @@ Future<bool> loadRoboto() async {
     }
   }
   if (any) await loader.load();
+  final icons = File('$root/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
+  if (icons.existsSync()) {
+    final iconLoader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
+    await iconLoader.load();
+  }
   return any;
 }
 
@@ -106,6 +112,7 @@ Future<GoRouter> pumpAppPage(
         ...overrides,
       ],
       child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
         theme: buildLightTheme(),
         routerConfig: router,
       ),
