@@ -84,8 +84,8 @@ No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, sta
   **503** with a generic message. This is intentional (no silent fallback to memory). Exceptions by design:
   `/auth/password/forgot` still returns its generic 200 (no enumeration oracle; the reset token is simply not issued) and
   a login with a wrong password is a plain 401 (it fails before any Redis access). The app needs no restart and
-  recovers on its own once Redis is reachable again: measured about 22 s after Redis was back following a 3.5 min
-  outage; allow roughly 30-60 s as a worst case because of the Redis client's reconnect backoff.
+  recovers on its own once Redis is reachable again: measured at roughly 6-22 s after Redis was back (3.5 min outage)
+  and allow up to about 30-60 s as a worst case because of the Redis client's reconnect backoff.
 - Health: with `stores.type=redis`, `/actuator/health` includes a Redis check and goes **DOWN (503)** while Redis is down,
   but `/actuator/health/liveness` and `/actuator/health/readiness` stay UP (they do not depend on Redis). With
   `BUDGETME_STORES_TYPE=memory` the Redis health check is disabled, so `/actuator/health` is UP without a Redis.
@@ -100,7 +100,7 @@ Values:
 | `otp` | HMAC-SHA256 (key derived from the JWT secret) over `(destination, code)` — never the 6 digits. Compared in constant time. Changing `JWT_SECRET` invalidates outstanding OTPs (10 min TTL). |
 | `otp-attempts` | integer counter, bound to one OTP (the key includes its digest), created on the first attempt with a ~10 min TTL. A resend or a success starts a fresh counter for the new OTP; the old one is never reset, it just expires. It survives a lockout until its TTL and can count past the limit (every over-limit attempt is rejected without comparing; the OTP is not deleted by it). |
 | `reset` | the user id (UUID), not the email |
-| `refresh` | `expiresAtEpoch|userId`, not the email. A per-user index `budgetme:refresh-user:<sha256(userId)>` (set of token hashes) lets a successful password reset revoke ALL of the user's refresh sessions at once. |\|userId`, not the email |
+| `refresh` | `expiresAtEpoch\|userId`, not the email. A per-user index `budgetme:refresh-user:<sha256(userId)>` (set of token hashes, one per login, TTL = the newest session's) lets a successful password reset revoke ALL of the user's refresh sessions in one atomic Lua script; create is atomic too. |
 | `otp-verified` | the verified destination (email/phone) — the only place a destination is stored, because the token must later prove *which* destination was verified |
 
 TTLs are enforced by Redis. Single-use secrets (OTP, reset token, refresh token) are consumed atomically (`GETDEL`), so
@@ -115,6 +115,14 @@ With `EXPOSE_DEV_CODES=true` (the `local` default) `/auth/otp/send` returns `dev
 `devResetToken` — and the latter only for existing, active accounts. That makes account existence observable **in the local
 profile only**; it is a known, accepted limitation of the dev convenience. It defaults to `false` everywhere else; never
 enable it outside local development.
+
+### Known behaviours and limitations
+- A successful password reset revokes all **refresh** sessions, but access JWTs that were already issued (default 15 min,
+  `JWT_ACCESS_TOKEN_TTL_MINUTES`) stay valid until they expire; there is no access-token denylist.
+- Unauthenticated requests to unknown routes or wrong methods return 401 (everything is "authenticated by default"); the
+  real 404/405/400/415/500 are only visible to authenticated callers.
+- A request URL with invalid percent-encoding (e.g. `GET /api/v1/%zz`) is rejected by Tomcat itself with its own HTML
+  400 page before Spring sees it, so that one response is not in the JSON `ApiResponse` shape. Known limitation.
 
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
