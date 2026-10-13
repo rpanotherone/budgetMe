@@ -4,6 +4,7 @@ import 'package:budgetme/features/auth/application/auth_session_controller.dart'
 import 'package:budgetme/features/users/data/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -91,6 +92,24 @@ void _fabA11yAndClearanceTests() {
       await tester.pumpAndSettle();
       while (tester.takeException() != null) {}
       expect(find.bySemanticsLabel('Add expense'), findsOneWidget);
+      // exactly ONE node in the semantics tree carries the name (nested duplicates break role-based lookups)
+      var named = 0;
+      void walk(SemanticsNode n) {
+        if (n.label.contains('Add expense') ||
+            n.tooltip.contains('Add expense')) {
+          named++;
+        }
+        n.visitChildren((c) {
+          walk(c);
+          return true;
+        });
+      }
+
+      // ignore: deprecated_member_use
+      walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+      expect(named, 1, reason: 'one semantics node named Add expense');
+      final node = tester.getSemantics(find.bySemanticsLabel('Add expense'));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       handle.dispose();
     });
 

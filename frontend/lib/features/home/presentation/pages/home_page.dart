@@ -16,16 +16,17 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      floatingActionButton: Semantics(
-        label: 'Add expense',
-        button: true,
-        child: FloatingActionButton(
-          tooltip: 'Add expense',
-          onPressed: () => context.go('/add-expense'),
-          backgroundColor: AppColors.brand,
-          foregroundColor: Colors.white,
-          shape: const CircleBorder(),
-          child: const Icon(Icons.add_rounded),
+      // One merged node: the label and the tap action live on the same node (a nested duplicate would break lookups).
+      floatingActionButton: MergeSemantics(
+        child: Semantics(
+          label: 'Add expense',
+          child: FloatingActionButton(
+            onPressed: () => context.go('/add-expense'),
+            backgroundColor: AppColors.brand,
+            foregroundColor: Colors.white,
+            shape: const CircleBorder(),
+            child: const Icon(Icons.add_rounded),
+          ),
         ),
       ),
       // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
