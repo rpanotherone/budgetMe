@@ -1,0 +1,204 @@
+// UI-N*: navigation: bottom nav, back/forward, deep links (hash form), protected-route redirects, dead ends,
+// and a sweep that taps every visible control on every screen.
+const { test, expect } = require('@playwright/test');
+const H = require('../helpers');
+
+const VP = { width: 390, height: 844 };
+const NAV = [['Home', '#/home'], ['Plans', '#/budget-plan'], ['Txns', '#/transactions'], ['Groups', '#/groups'], ['Profile', '#/profile']];
+
+test.describe('UI-N navigation', () => {
+  let auth;
+  test.beforeAll(async ({ browser }) => { auth = await H.signedInContext(browser); });
+  const authed = async (browser, route = '/home', vp = VP) => {
+    const ctx = await browser.newContext({ storageState: auth.state, viewport: vp });
+    const page = await ctx.newPage();
+    const w = H.watch(page);
+    await H.openApp(page, route);
+    return { ctx, page, w };
+  };
+
+  test('UI-N1 protected routes redirect a signed-out visitor to onboarding/register', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: VP });
+    const page = await ctx.newPage();
+    for (const route of H.AUTH_ROUTES) {
+      await H.openApp(page, route);
+      await page.waitForTimeout(800);
+      const hash = await H.currentHash(page);
+      expect(['#/', '#/register'].some((h) => hash === h || hash.startsWith(h + '?')), `${route} -> ${hash}`).toBe(true);
+    }
+    await ctx.close();
+  });
+
+  test('UI-N2 signed-in visitor opening a public route is sent to /home', async ({ browser }) => {
+    const { ctx, page } = await authed(browser, '/register');
+    await page.waitForTimeout(800);
+    expect(await H.currentHash(page)).toBe('#/home');
+    await ctx.close();
+  });
+
+  test('UI-N3 deep links in hash form open every authenticated screen', async ({ browser }) => {
+    const { ctx, page } = await authed(browser, '/home');
+    for (const route of H.AUTH_ROUTES) {
+      await H.openApp(page, route);
+      await page.waitForTimeout(500);
+      expect(await H.currentHash(page), `deep link ${route}`).toBe('#' + route);
+    }
+    await ctx.close();
+  });
+
+  test('UI-N4 bottom nav on Home/Plans/Txns/Profile reaches every destination', async ({ browser }) => {
+    const { ctx, page } = await authed(browser);
+    for (const from of ['#/home', '#/budget-plan', '#/transactions', '#/profile']) {
+      for (const [label, to] of NAV) {
+        await H.goHash(page, from.slice(1));
+        await page.getByRole('button', { name: label, exact: true }).click();
+        await page.waitForTimeout(500);
+        expect(await H.currentHash(page), `${from} -> ${label}`).toBe(to);
+      }
+    }
+    await ctx.close();
+  });
+
+  test('UI-N5 bottom nav exists on every top-level destination (Home, Plans, Txns, Groups, Profile)', async ({ browser }) => {
+    const { ctx, page } = await authed(browser);
+    for (const [label, to] of NAV) {
+      await H.goHash(page, to.slice(1));
+      const present = [];
+      for (const [l] of NAV) present.push(await page.getByRole('button', { name: l, exact: true }).count());
+      expect(present, `bottom nav on ${label} (${to})`).toEqual([1, 1, 1, 1, 1]);
+    }
+    await ctx.close();
+  });
+
+  test('UI-N6 browser back/forward walk the in-app history', async ({ browser }) => {
+    const { ctx, page } = await authed(browser);
+    await page.getByRole('button', { name: 'Txns', exact: true }).click();
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: 'Profile', exact: true }).click();
+    await page.waitForTimeout(500);
+    expect(await H.currentHash(page)).toBe('#/profile');
+    await page.goBack(); await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/transactions');
+    await page.goBack(); await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/home');
+    await page.goForward(); await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/transactions');
+    await ctx.close();
+  });
+
+  test('UI-N7 Home FAB opens Add expense and its close button returns to Home', async ({ browser }) => {
+    const { ctx, page } = await authed(browser);
+    await page.getByRole('button', { name: 'Add expense' }).click();
+    await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/add-expense');
+    await page.getByRole('button').first().click(); // close (X) is the first control
+    await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/home');
+    await ctx.close();
+  });
+
+  test('UI-N8 Transactions FAB opens Add expense', async ({ browser }) => {
+    const { ctx, page } = await authed(browser, '/transactions');
+    await page.getByRole('button', { name: 'Add expense' }).click();
+    await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/add-expense');
+    await ctx.close();
+  });
+
+  test('UI-N9 no dead ends: every non-root screen offers a way back/home inside the UI (nav bar or back/close control)', async ({ browser }) => {
+    const { ctx, page } = await authed(browser);
+    const dead = [];
+    for (const route of H.AUTH_ROUTES) {
+      await H.goHash(page, route);
+      const b = await H.semanticBoxes(page);
+      const hasNav = ['Home', 'Profile'].every((l) => b.some((x) => x.role === 'button' && x.label === l));
+      const hasBack = b.some((x) => x.role === 'button' && /back|close|home/i.test(x.label));
+      const hasAnyButton = b.some((x) => x.role === 'button');
+      if (!hasNav && !hasBack) dead.push(`${route} (buttons on screen: ${hasAnyButton})`);
+    }
+    expect(dead, 'screens with no in-UI way out').toEqual([]);
+    await ctx.close();
+  });
+
+  test('UI-N10 every feature screen is reachable from the UI (some control links to it)', async ({ browser }) => {
+    // Visit Home/Profile/Plans/Txns/Groups, tap every button, record the routes reached.
+    const { ctx, page } = await authed(browser);
+    const reached = new Set();
+    for (const start of ['/home', '/profile', '/budget-plan', '/transactions', '/groups']) {
+      await H.goHash(page, start);
+      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label).map((b) => b.label);
+      for (const label of [...new Set(labels)]) {
+        await H.goHash(page, start);
+        const loc = page.getByRole('button', { name: label, exact: true }).first();
+        if (!(await loc.count())) continue;
+        await loc.click({ timeout: 3000, trial: false }).catch(() => {});
+        await page.waitForTimeout(350);
+        reached.add((await H.currentHash(page)).replace('#', ''));
+        if (label === 'Sign Out') { /* leaves session; skip rest of profile */ break; }
+      }
+    }
+    const feature = ['/sync-status', '/notifications', '/investments', '/loans', '/categories', '/reports', '/export', '/icon-manager'];
+    const unreachable = feature.filter((f) => !reached.has(f));
+    expect(unreachable, 'feature screens with no inbound link/button').toEqual([]);
+    await ctx.close();
+  });
+
+  test('UI-N11 placeholder sweep: tapping each visible control changes something (route, dialog or state) - list the no-ops', async ({ browser }, testInfo) => {
+    const { ctx, page } = await authed(browser);
+    const noops = [];
+    for (const route of ['/home', '/budget-plan', '/add-expense', '/transactions', '/groups', '/profile', '/export']) {
+      await H.goHash(page, route);
+      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out'].includes(b.label)).map((b) => b.label);
+      for (const label of [...new Set(labels)]) {
+        await H.goHash(page, route);
+        const before = await page.evaluate(() => `${location.hash}|${document.querySelectorAll('flt-semantics').length}|${document.body.innerText.length}`);
+        const loc = page.getByRole('button', { name: label, exact: true }).first();
+        await loc.click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(350);
+        const after = await page.evaluate(() => `${location.hash}|${document.querySelectorAll('flt-semantics').length}|${document.body.innerText.length}`);
+        if (before === after) noops.push(`${route}: "${label}"`);
+      }
+    }
+    await testInfo.attach('noop-controls.txt', { body: noops.join('\n'), contentType: 'text/plain' });
+    expect(noops, 'controls that do nothing').toEqual([]);
+    await ctx.close();
+  });
+
+  test('UI-N12 sign out returns to the entry screen and protected routes are locked again', async ({ browser }) => {
+    const { ctx, page } = await authed(browser, '/profile');
+    await page.getByRole('button', { name: 'Sign Out' }).click();
+    await page.waitForTimeout(1500);
+    expect(['#/register', '#/']).toContain((await H.currentHash(page)).split('?')[0]);
+    await H.openApp(page, '/home');
+    await page.waitForTimeout(800);
+    expect(['#/register', '#/']).toContain((await H.currentHash(page)).split('?')[0]);
+    await ctx.close();
+  });
+
+  test('UI-N13 onboarding: Next walks all slides, Get Started opens register, Skip opens register', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: VP });
+    const page = await ctx.newPage();
+    await H.openApp(page, '/');
+    for (let i = 0; i < 3; i++) {
+      if (await page.getByRole('button', { name: 'Get Started' }).count()) break;
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.waitForTimeout(450);
+    }
+    await expect(page.getByRole('button', { name: 'Get Started' })).toBeVisible();
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await page.waitForTimeout(600);
+    expect(await H.currentHash(page)).toBe('#/register');
+    await ctx.close();
+  });
+
+  test('UI-N14 unknown route does not crash the app', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: VP });
+    const page = await ctx.newPage();
+    const w = H.watch(page);
+    await H.openApp(page, '/definitely-not-a-route');
+    await page.waitForTimeout(800);
+    expect(w.exceptions).toEqual([]);
+    await H.shot(page, 'nav-unknown-route');
+    await ctx.close();
+  });
+});

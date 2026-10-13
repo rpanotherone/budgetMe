@@ -1,0 +1,15 @@
+{
+  "name": "budgetme-e2e-ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright UI specs (layout, a11y, navigation, forms, console hygiene, perf) for the BudgetMe Flutter web build",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:all": "playwright test --project=chromium --project=msedge --project=firefox --project=webkit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@axe-core/playwright": "^4.10.0"
+  }
+}
