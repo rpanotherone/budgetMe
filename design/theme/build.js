@@ -8,19 +8,23 @@ const C = require('./contrast');
 const { shell } = require('./src/lib');
 const ux1 = require('./src/ux1');
 const ux2 = require('./src/ux2');
+const auth = require('./src/auth');
+const home = require('./src/home');
 
 const out = (f, s) => fs.writeFileSync(path.join(__dirname, f), s);
 const res = C.run();
 
 out('ux-theme-1-tokens.html', ux1.build());
 out('ux-theme-2-toggle.html', ux2.build());
+out('ux-theme-4-auth.html', auth.build());
+out('ux-theme-7-home.html', home.build());
 
 // ---------- index.html ----------
 const hasShot = (f) => fs.existsSync(path.join(__dirname, 'shots', f));
 const shotPair = (a, b) => (hasShot(a) && hasShot(b))
   ? `<div class="pair" style="margin:10px 0"><div><img src="shots/${a}" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/${b}" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div>` : '';
 const planned = [
-  ['UX-THEME-4', 'Register / Login', 1], ['UX-THEME-7', 'Home', 2], ['UX-THEME-11', 'Profile', 3], ['UX-THEME-12', 'Edit-profile dialog', 4],
+  ['UX-THEME-11', 'Profile', 3], ['UX-THEME-12', 'Edit-profile dialog', 4],
   ['UX-THEME-3', 'Splash + onboarding', 5], ['UX-THEME-5', 'OTP page', 6], ['UX-THEME-6', 'Forgot + Reset password', 7],
   ['UX-THEME-8', 'Transactions list', 8], ['UX-THEME-9', 'Add expense', 9], ['UX-THEME-10', 'Budget plan', 10], ['UX-THEME-13', 'Master page (Categories)', 11],
 ];
@@ -36,7 +40,10 @@ out('index.html', shell({
   <h2>Delivered (In review)</h2>
   <h3><a href="ux-theme-1-tokens.html">UX-THEME-1 Tokens and palette sheet</a></h3>${shotPair('ux1-dark.png', 'ux1-light.png')}
   <h3><a href="ux-theme-2-toggle.html">UX-THEME-2 Theme toggle (Appearance row + bottom sheet)</a></h3>${shotPair('ux2-dark.png', 'ux2-light.png')}
-  <h2>Planned (not started; starts after the CTO reviews UX-THEME-1 and 2)</h2>
+  <h3><a href="ux-theme-4-auth.html">UX-THEME-4 Register / Login (lockout, offline, errors)</a> <span class="badge">v1 In review</span></h3>${shotPair('ux4-dark.png', 'ux4-light.png')}
+  <h3><a href="ux-theme-7-home.html">UX-THEME-7 Home (default, over budget, empty, 1200 px)</a> <span class="badge">v1 In review</span></h3>${shotPair('ux7-dark.png', 'ux7-light.png')}
+  <p>Also: UX-THEME-1 v1.1 (dark a11y column) is in <a href="ux-theme-1-tokens.html#v11">ux-theme-1-tokens.html#v11</a>.</p>
+  <h2>Planned (not started; next batch: 11, 12, then 3, 5, 6, 8, 9, 10, 13)</h2>
   <table class="t"><thead><tr><th>Order</th><th>ID</th><th>Page</th></tr></thead><tbody>
   ${planned.map(([id, n, o]) => `<tr><td>${o}</td><td>${id}</td><td>${n}</td></tr>`).join('')}
   </tbody></table>

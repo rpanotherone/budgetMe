@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BudgetMe Home</title>
+<style>
+/* ===== BudgetMe theme mockups: shared base (generated into every page by build.js) =====
+   Component classes mirror the Flutter kit (BmScreen, BmCard, BmButton, BmPill, BmTextField, BmOtpBoxes,
+   BmBottomNav, BmSettingsTile, BmStepIndicator). Every colour is a role variable, named exactly as the role. */
+:root {
+  --r-xs: 8px; --r-sm: 10px; --r-md: 12px; --r-lg: 14px; --r-xl: 18px; /* AppRadius */
+  --s-xs: 4px; --s-sm: 8px; --s-md: 12px; --s-lg: 16px; --s-xl: 20px; --s-xxl: 24px; /* AppSpacing */
+  --ts: 1; /* text scale (1.3 on the large-text frame) */
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #E9E4F5; color: #1B1530; line-height: 1.45;
+}
+/* ---- documentation chrome (NOT part of the app; not roles) ---- */
+.doc { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+.doc h1 { font-size: 26px; margin: 0 0 4px; }
+.doc h2 { font-size: 19px; margin: 36px 0 6px; }
+.doc h3 { font-size: 15px; margin: 18px 0 6px; }
+.doc p, .doc li { font-size: 14px; max-width: 78ch; }
+.doc .lead { color: #4A4466; }
+.doc code { background: #D9D1EE; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.doc a { color: #4B1FC0; }
+.doc nav.top a { margin-right: 14px; font-size: 13px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #D9D1EE; color: #2B1F55; vertical-align: middle; }
+.badge.new { background: #FDE68A; color: #5B3A06; }
+.badge.derived { background: #CFE8DD; color: #0B4A33; }
+.badge.fail { background: #F9C9C9; color: #7A1010; }
+.badge.pass { background: #CFE8DD; color: #0B4A33; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 24px; align-items: start; justify-items: center; }
+.pair > * { min-width: 0; width: 100%; max-width: 390px; justify-self: center; }
+.pair.wide > *, .pair.one > * { max-width: none; }
+.pair.one { grid-template-columns: minmax(0, 1fr); }
+.pair.wide { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+@media (max-width: 560px) { .pair, .pair.wide, .demo-wrap { grid-template-columns: minmax(0, 1fr); } }
+.cap { font-size: 12px; color: #4A4466; margin: 8px 0 0; text-align: center; max-width: 390px; }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+table.t { border-collapse: collapse; width: 100%; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid #E4DEF3; text-align: left; vertical-align: top; }
+table.t th { background: #F3EFFB; font-size: 11.5px; position: sticky; top: 0; }
+table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sw { display: inline-block; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); vertical-align: middle; }
+.swp { display: inline-block; vertical-align: middle; position: relative; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); overflow: hidden;
+  background-image: linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,#fff 25%,#fff 75%,#ccc 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px; }
+.swp i { position: absolute; inset: 0; }
+.scroll { overflow-x: auto; }
+.chip-ok { color: #0B6B45; font-weight: 700; } .chip-bad { color: #A31B1B; font-weight: 700; }
+
+/* ---- the app frame (phone) ---- */
+.frame {
+  position: relative; width: min(390px, 100%); overflow: hidden; border-radius: 26px;
+  background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8;
+  font-size: calc(var(--ts) * 14px); isolation: isolate;
+}
+.frame.h-fixed { height: 780px; display: flex; flex-direction: column; }
+.frame.anim, .frame.anim * { transition: background-color .25s ease-in-out, color .25s ease-in-out, border-color .25s ease-in-out, box-shadow .25s ease-in-out, fill .25s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .frame.anim, .frame.anim * { transition: none; } }
+.frame button { font-family: inherit; }
+.statusbar { display: flex; justify-content: space-between; padding: 8px 20px 0; font-size: 11px; color: var(--textTertiary); }
+.statusbar b { font-weight: 600; color: var(--textSecondary); }
+
+/* BmScreen / headers */
+.hero { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--backgroundGradientEnd) 62%); }
+.hdr { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); padding: 16px var(--s-xl) 20px; }
+.caption { color: var(--textTertiary); font-size: calc(var(--ts) * 12px); line-height: 1.4; }
+.label { color: var(--textSecondary); font-size: calc(var(--ts) * 12px); font-weight: 500; }
+.body { color: var(--textSecondary); font-size: calc(var(--ts) * 14px); line-height: 1.5; }
+.t-title { color: var(--textPrimary); font-size: calc(var(--ts) * 24px); font-weight: 800; line-height: 1.18; }
+.t-page { color: var(--textPrimary); font-size: calc(var(--ts) * 22px); font-weight: 800; line-height: 1.2; }
+.t-sec { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); font-weight: 700; }
+.sec-label { color: var(--textTertiary); font-size: calc(var(--ts) * 11px); font-weight: 800; text-transform: uppercase; padding: 0 2px 8px; }
+
+/* BmCard */
+.bm-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; box-shadow: 0 2px 12px var(--shadow); }
+.bm-card.flush { padding: 0; }
+.bm-card.high { background: var(--cardHigh); }
+
+/* BmButton: min height 48 */
+.bm-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 14px 16px; border-radius: var(--r-lg);
+  font-size: calc(var(--ts) * 14px); font-weight: 700; border: 1px solid transparent; cursor: pointer; background: transparent; color: var(--textSecondary); }
+.bm-btn.primary { background: var(--brand); color: var(--onBrand); }
+.bm-btn.secondary { border-color: var(--borderStrong); }
+.bm-btn.danger { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 25%, transparent); color: var(--dangerText); }
+.bm-btn.ghost { }
+.bm-btn.inline { width: auto; }
+.bm-btn[disabled], .bm-btn.disabled { opacity: .45; cursor: not-allowed; }
+.bm-btn.loading::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bm-btn.loading::before { animation: none; } }
+.bm-btn.pressed.primary { background: color-mix(in srgb, var(--brandDeep) 70%, var(--brand)); }
+.bm-btn.pressed { filter: brightness(.94); }
+.bm-btn.hover.primary { background: color-mix(in srgb, var(--brandDeep) 35%, var(--brand)); }
+.focus, .focus-ring { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+
+/* BmPill */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; font-size: calc(var(--ts) * 11px); font-weight: 700; white-space: nowrap; }
+.pill svg { width: 13px; height: 13px; flex: none; }
+.pill.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accentText); }
+.pill.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amberText); }
+.pill.success { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--successText); }
+.pill.danger { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--dangerText); }
+
+/* BmTextField */
+.fld { display: block; }
+.fld .label { display: block; margin-bottom: 6px; }
+.fld .in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md);
+  color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.fld .in svg { width: 18px; height: 18px; flex: none; color: var(--textTertiary); }
+.fld .in .ph { color: var(--textTertiary); }
+.fld .in.focused { border-color: var(--brand); border-width: 1.2px; }
+.fld .in.error { border-color: var(--danger); }
+.fld .in.disabled { opacity: .5; }
+.fld .msg { display: flex; gap: 6px; margin-top: 6px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); }
+.fld .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+
+/* BmOtpBoxes: 42 x 48, 8 gap */
+.otp { display: flex; justify-content: center; gap: 8px; }
+.otp b { width: 42px; height: 48px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--field); border: 1px solid var(--borderStrong); color: var(--textPrimary); font-size: 20px; font-weight: 800; }
+.otp b.filled { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--brand); }
+.otp b.active { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--amber); }
+.otp b.err { border-color: var(--danger); }
+
+/* BmSettingsTile (min height 54) */
+.tile { display: flex; align-items: center; gap: 12px; padding: 11px 12px; min-height: 56px; border-bottom: 1px solid var(--border); background: transparent; width: 100%; text-align: left; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; cursor: pointer; }
+.tile:last-child { border-bottom: 0; }
+.tile .ic { width: 32px; height: 32px; border-radius: var(--r-xs); display: grid; place-items: center; flex: none; }
+.tile .ic svg { width: 18px; height: 18px; }
+.tile .ic.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accentText); }
+.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.tile .ic.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--dangerText); }
+.tile .tx { flex: 1; min-width: 0; }
+.tile .tt { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+.tile .st { font-size: calc(var(--ts) * 11px); color: var(--textTertiary); margin-top: 2px; }
+.tile .chev { width: 24px; height: 24px; color: var(--textTertiary); flex: none; }
+.tile.hover { background: var(--cardHigh); }
+.tile.pressed { background: color-mix(in srgb, var(--accent) 16%, var(--cardHigh)); }
+.tile.focus { outline-offset: -2px; }
+.tile.hl { box-shadow: inset 3px 0 0 var(--accentText); }
+
+/* progress */
+.prog { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.prog i { display: block; height: 100%; border-radius: 99px; background: var(--amber); }
+.prog i.danger { background: var(--danger); } .prog i.success { background: var(--success); } .prog i.accent { background: var(--accentText); }
+
+/* summary card + stat */
+.summary { background: var(--brandContainer); border: 1px solid var(--brandContainerBorder); border-radius: 16px; padding: 16px; }
+.stat { text-align: left; }
+.stat .v { font-size: calc(var(--ts) * 14px); font-weight: 800; margin-top: 2px; }
+.stat .v.success { color: var(--successText); } .stat .v.danger { color: var(--dangerText); } .stat .v.accent { color: var(--accentText); }
+
+/* avatar ring */
+.ring { width: 40px; height: 40px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--amber)); flex: none; }
+.ring span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--surface); color: var(--textPrimary); font-weight: 900; font-size: 12px; }
+.ring.big { width: 72px; height: 72px; padding: 3px; } .ring.big span { font-size: 22px; }
+.chipc { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.chipc .dot { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 1.5px solid var(--surface); }
+.chipc i { width: 36px; height: 36px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--textSecondary); border: 1px solid var(--border); }
+.chipc svg { width: 18px; height: 18px; }
+
+/* bottom nav */
+.nav { display: flex; justify-content: space-around; background: var(--surfaceHigh); border-top: 1px solid var(--border); padding: 6px 0 8px; margin-top: auto; }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 48px; color: var(--textTertiary); font-size: calc(var(--ts) * 10px); font-weight: 500; text-decoration: none; border-radius: 12px; }
+.nav a svg { width: 22px; height: 22px; }
+.nav a.active { color: var(--navActive, var(--brand)); font-weight: 700; }
+
+/* banner (offline) */
+.banner { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-md); background: var(--warningContainer); border: 1px solid var(--amberText); color: var(--onWarningContainer); font-size: calc(var(--ts) * 13px); line-height: 1.35; }
+.banner svg { width: 20px; height: 20px; color: var(--amberText); flex: none; }
+.banner .retry { color: var(--amberText); font-weight: 700; background: none; border: 0; min-height: 48px; min-width: 48px; font-size: inherit; }
+
+/* step indicator */
+.steps { display: flex; align-items: center; }
+.steps .c { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--field); color: var(--textTertiary); flex: none; }
+.steps .c.on { background: var(--brand); color: var(--onBrand); }
+.steps .l { flex: 1; height: 2px; background: var(--field); } .steps .l.on { background: var(--brand); }
+
+/* ---- dark: TODAY's rendering vs dark a11y v1.1 (CTO-approved D-1..D-5, D-7 proposal) ---- */
+[data-theme="dark"] .nav a.active { color: var(--brand); }                        /* D-2 today */
+[data-theme="dark"] .pill.danger { color: var(--danger); }                        /* D-4 today */
+[data-theme="dark"] .pill.success { color: var(--success); }
+[data-theme="darkA11y"] .nav a.active { color: var(--accentText); }               /* D-2 v1.1 */
+[data-theme="darkA11y"] .fld .in.focused { border-color: var(--focusRing); border-width: 2px; } /* D-3 v1.1 */
+[data-theme="darkA11y"] .pill.accent { color: var(--textPrimary); }               /* D-7 proposal: white label, lavender icon */
+[data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
+.fld .in.focused { border-width: 1.2px; }
+.nav a.active svg { color: inherit; }
+/* icon sprite helper */
+svg.i { width: 1em; height: 1em; fill: currentColor; }
+
+/* ---- Theme tokens (generated) ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0F0A1E;
+  --backgroundGradientStart: #2A0F6E;
+  --backgroundGradientEnd: #0F0A1E;
+  --surface: #1A1030;
+  --surfaceHigh: #251840;
+  --card: rgba(255,255,255,0.08);
+  --cardHigh: rgba(255,255,255,0.13);
+  --field: rgba(255,255,255,0.10);
+  --border: rgba(255,255,255,0.12);
+  --borderStrong: rgba(255,255,255,0.12);
+  --textPrimary: #FFFFFF;
+  --textSecondary: rgba(255,255,255,0.70);
+  --textTertiary: rgba(255,255,255,0.45);
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #A78BFA;
+  --amber: #F59E0B;
+  --amberText: #FCD34D;
+  --success: #10B981;
+  --successText: #6EE7B7;
+  --danger: #EF4444;
+  --dangerText: #FCA5A5;
+  --scrim: rgba(0,0,0,0.54);
+  --shadow: rgba(0,0,0,0);
+  --focusRing: #A78BFA;
+  --warningContainer: #3B2F0B;
+  --onWarningContainer: #FDE68A;
+  --brandContainer: rgba(108,46,250,0.30);
+  --brandContainerBorder: rgba(108,46,250,0.40);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #F4F0FF;
+  --backgroundGradientStart: #E4DAFF;
+  --backgroundGradientEnd: #F4F0FF;
+  --surface: #F8F6FF;
+  --surfaceHigh: #FFFFFF;
+  --card: #FFFFFF;
+  --cardHigh: #EFE9FF;
+  --field: #ECE7FA;
+  --border: #E2DBF3;
+  --borderStrong: #837CA0;
+  --textPrimary: #0F0A1E;
+  --textSecondary: #4A4466;
+  --textTertiary: #59527A;
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #5B21D9;
+  --amber: #C2620A;
+  --amberText: #92400E;
+  --success: #059669;
+  --successText: #065F46;
+  --danger: #EF4444;
+  --dangerText: #A31B1B;
+  --scrim: rgba(15,10,30,0.48);
+  --shadow: rgba(46,20,110,0.12);
+  --focusRing: #5B21D9;
+  --warningContainer: #FEF3C7;
+  --onWarningContainer: #78350F;
+  --brandContainer: rgba(108,46,250,0.08);
+  --brandContainerBorder: rgba(108,46,250,0.24);
+}
+
+
+
+.hcol { display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--surface); color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.hcol.frame { }
+.hcol .hdr { flex: none; }
+.hcol .scrollarea { flex: 1; overflow: hidden; padding: 0 16px; }
+.hcol .inner { padding-top: 16px; display: block; }
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.stat { text-align: center; padding: 12px 10px; }
+.amt { font-size: calc(var(--ts) * 24px); font-weight: 900; color: var(--textPrimary); margin-top: 4px; }
+.amt .of { font-size: calc(var(--ts) * 13px); font-weight: 500; color: var(--textTertiary); }
+.insight { display: flex; gap: 12px; padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--amber) 12%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 25%, transparent); margin-bottom: 8px; }
+.insight svg { width: 24px; height: 24px; color: var(--amberText); flex: none; }
+.insight .it { font-size: calc(var(--ts) * 12px); font-weight: 900; color: var(--amberText); }
+.insight .ib { font-size: calc(var(--ts) * 12px); line-height: 1.45; color: var(--textSecondary); margin-top: 3px; }
+.sh { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; min-height: 48px; }
+.sh span { font-size: calc(var(--ts) * 15px); font-weight: 800; color: var(--textPrimary); }
+.sh a { color: var(--accentText); font-size: calc(var(--ts) * 12px); font-weight: 700; text-decoration: none; min-height: 48px; display: inline-flex; align-items: center; padding: 0 8px; }
+.crow, .trow { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.crow.last, .trow:last-child { border-bottom: 0; }
+.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; }
+.ci svg { width: 19px; height: 19px; }
+.cm { flex: 1; min-width: 0; } .cn { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+.cbar { height: 4px; border-radius: 99px; background: var(--field); margin-top: 6px; overflow: hidden; } .cbar i { display: block; height: 100%; border-radius: 99px; }
+.cr { text-align: right; } .ca { font-size: calc(var(--ts) * 13px); font-weight: 800; color: var(--textPrimary); } .cc { font-size: calc(var(--ts) * 11px); font-weight: 700; margin-top: 2px; }
+.bm-card.empty { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 24px 16px; }
+.bm-card.empty svg { width: 40px; height: 40px; color: var(--textTertiary); margin-bottom: 4px; }
+.fab { position: absolute; right: 16px; bottom: 84px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--brand); color: var(--onBrand); display: grid; place-items: center; box-shadow: 0 6px 16px color-mix(in srgb, var(--brand) 40%, transparent), 0 2px 6px rgba(0,0,0,.25); cursor: pointer; z-index: 2; }
+.fab svg { width: 28px; height: 28px; }
+.fab:focus-visible { outline: 2px solid var(--focusRing); outline-offset: 3px; }
+.chipc { border: 0; background: transparent; padding: 0; }
+.wideframe.home { position: relative; width: min(1200px, 100%); height: 760px; background: var(--background); display: flex; justify-content: center; }
+.wideframe.home .wcol { width: 560px; max-width: 100%; height: 100%; position: relative; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--surface); }
+.hcol.inwide { width: 100%; height: 100%; border-radius: 0; }
+.wideframe.home .note { position: absolute; left: 16px; top: 16px; font-size: 11px; color: var(--textTertiary); max-width: 200px; line-height: 1.4; }
+.redline td:first-child { white-space: nowrap; }
+
+</style>
+</head>
+<body>
+<div class="doc">
+  <nav class="top"><a href="index.html">Index</a> <a href="ux-theme-1-tokens.html">UX-THEME-1</a> <a href="ux-theme-4-auth.html">UX-THEME-4</a> <a href="notes-ux-theme-7.md">notes</a></nav>
+  <h1>UX-THEME-7: Home <span class="badge">v1 - In review</span></h1>
+  <p class="lead">Fixed header (greeting, notification, avatar ring, budget summary card, three stat cards) over a scrolling body (AI insight, Top Categories, Recent Transactions) with the Add-expense FAB floating above the bottom nav (<code>HomePage</code>). Light = counterpart of dark with the approved roles. The header gradient runs <code>backgroundGradientStart</code> to <code>surface</code>. Amounts use the rupee sign and Indian grouping (the build currently prints "Rs"). Dark frames show today's dark values.</p>
+  <h2>1. Default, top of page</h2><div class="pair"><div><div class="hcol frame anim" data-theme="dark" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Dark (390 x 844)</p></div><div><div class="hcol frame anim" data-theme="light" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Light (390 x 844)</p></div></div>
+  <h2>2. Scrolled to the end (FAB over the bottom spacer, nothing hidden)</h2><div class="pair"><div><div class="hcol frame anim" data-theme="dark" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-330px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Dark (scrolled)</p></div><div><div class="hcol frame anim" data-theme="light" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-330px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Light (scrolled)</p></div></div>
+  <h2>3. Over budget</h2><p>Summary pill becomes the <code>danger</code> pill with an error icon and the label "111% used"; the bar is full in <code>danger</code>; "Over by: ₹6,800" in <code>dangerText</code>. State is carried by text and icon, not colour alone. <code>role=progressbar</code> label states "over budget".</p><div class="pair"><div><div class="hcol frame anim" data-theme="dark" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+      <div class="amt">₹66,800 <span class="of">/ ₹60,000</span></div></div><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>111% used</span></div>
+      <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="111" aria-valuemin="0" aria-valuemax="100" aria-label="111% of budget used, over budget"><i class="danger" style="width:100%"></i></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹66,800</span><span class="caption" style="color:var(--dangerText);font-weight:800">Over by: ₹6,800</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹66,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹18,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">You have crossed this month’s budget by ₹6,800. Dining and Shopping drove most of it.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Dark (over budget)</p></div><div><div class="hcol frame anim" data-theme="light" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+      <div class="amt">₹66,800 <span class="of">/ ₹60,000</span></div></div><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>111% used</span></div>
+      <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="111" aria-valuemin="0" aria-valuemax="100" aria-label="111% of budget used, over budget"><i class="danger" style="width:100%"></i></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹66,800</span><span class="caption" style="color:var(--dangerText);font-weight:800">Over by: ₹6,800</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹66,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹18,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">You have crossed this month’s budget by ₹6,800. Dining and Shopping drove most of it.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Light (over budget)</p></div></div>
+  <h2>4. Empty (new account, no transactions)</h2><div class="pair"><div><div class="hcol frame anim" data-theme="dark" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+      <div class="amt">₹0 <span class="of">/ ₹60,000</span></div></div><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>0% used</span></div>
+      <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="0% of budget used"><i style="width:0%"></i></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹0</span><span class="caption">Left: ₹60,000</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹0</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹0</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹0</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Add a few expenses and BudgetMe will start spotting patterns for you.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card empty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14zM9 7h6v2H9zM16 7h2v2h-2zM16 10h2v2h-2zM9 10h6v2H9z"/></svg><div class="t-sec">No spending yet</div><div class="caption">Your top categories appear here once you add expenses.</div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card empty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14zM9 7h6v2H9zM16 7h2v2h-2zM16 10h2v2h-2zM9 10h6v2H9z"/></svg><div class="t-sec">No transactions yet</div><div class="caption">Add your first expense to see it here.</div><button class="bm-btn secondary inline" style="margin-top:12px">Add expense</button></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Dark (empty)</p></div><div><div class="hcol frame anim" data-theme="light" style="--ts:1;height:844px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+      <div class="amt">₹0 <span class="of">/ ₹60,000</span></div></div><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>0% used</span></div>
+      <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="0% of budget used"><i style="width:0%"></i></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹0</span><span class="caption">Left: ₹60,000</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹0</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹0</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹0</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Add a few expenses and BudgetMe will start spotting patterns for you.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card empty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14zM9 7h6v2H9zM16 7h2v2h-2zM16 10h2v2h-2zM9 10h6v2H9z"/></svg><div class="t-sec">No spending yet</div><div class="caption">Your top categories appear here once you add expenses.</div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card empty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14zM9 7h6v2H9zM16 7h2v2h-2zM16 10h2v2h-2zM9 10h6v2H9z"/></svg><div class="t-sec">No transactions yet</div><div class="caption">Add your first expense to see it here.</div><button class="bm-btn secondary inline" style="margin-top:12px">Add expense</button></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Light (empty)</p></div></div>
+  <h2>5. Wide screen, 1200 px: the 560 px column in both themes</h2>
+  <p>Confirms <code>BmLayout.maxContentWidth = 560</code>: the column is centred, the header gradient, FAB and bottom nav live inside it (FAB 16 px from the column's right edge, nav exactly the column width), and the area outside is <code>background</code> with a 1 px <code>border</code> on each column edge. At 1200 the column leaves 320 px each side; at 561-1024 px the same rule applies; at 560 and below the column is the full width (no side borders). 560 is approved as the value (matches 1024 and 1200 balance; larger values make the stat cards and amounts float apart).</p>
+  <div class="pair one"><div><div class="wideframe home anim" data-theme="dark"><div class="note">Outside the column: <code>background</code></div><div class="wcol"><div class="hcol inwide anim"  style="--ts:1;height:760px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div></div></div><p class="cap" style="max-width:none">Dark, 1200 x 760</p></div><div><div class="wideframe home anim" data-theme="light"><div class="note">Outside the column: <code>background</code></div><div class="wcol"><div class="hcol inwide anim"  style="--ts:1;height:760px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div></div></div><p class="cap" style="max-width:none">Light, 1200 x 760</p></div></div>
+  <h2>6. Large text (1.3)</h2><div class="pair"><div><div class="hcol frame anim" data-theme="dark" style="--ts:1.3;height:900px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Dark (text scale 1.3)</p></div><div><div class="hcol frame anim" data-theme="light" style="--ts:1.3;height:900px">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
+      <button class="chipc" aria-label="Notifications, 3 unread"><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></i><span class="dot"></span></button>
+      <div class="ring"><span>PS</span></div>
+    </div>
+    <div style="margin-top:18px"><div class="summary"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="caption">October 2026 Budget</div>
+    <div class="amt">₹42,800 <span class="of">/ ₹60,000</span></div></div><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>71% used</span></div>
+    <div class="prog" style="margin-top:12px" role="progressbar" aria-valuenow="71" aria-valuemin="0" aria-valuemax="100" aria-label="71% of budget used"><i style="width:71%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><span class="caption">Spent: ₹42,800</span><span class="caption">Left: ₹17,200</span></div></div></div>
+    <div class="stats3">
+      <div class="bm-card stat"><div class="caption">Income</div><div class="v success">₹85,000</div></div>
+      <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">₹42,800</div></div>
+      <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">₹42,200</div></div>
+    </div>
+  </div>
+  <div class="scrollarea"><div class="inner" style="transform:translateY(-0px)"><div class="insight" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg><div><div class="it">AI Insight</div><div class="ib">Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.</div></div></div>
+  <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="crow ">
+  <span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span>
+  <div class="cm"><div class="cn">Dining</div><div class="cbar"><i style="width:92%;background:var(--danger)"></i></div></div>
+  <div class="cr"><div class="ca">₹9,200</div><div class="cc" style="color:var(--dangerText)">92% of ₹10k</div></div></div>
+    <div class="crow ">
+  <span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+  <div class="cm"><div class="cn">Groceries</div><div class="cbar"><i style="width:65%;background:var(--success)"></i></div></div>
+  <div class="cr"><div class="ca">₹6,500</div><div class="cc" style="color:var(--successText)">65% of ₹10k</div></div></div>
+    <div class="crow last">
+  <span class="ci" style="--c:var(--accentText)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+  <div class="cm"><div class="cn">Transport</div><div class="cbar"><i style="width:48%;background:var(--accentText)"></i></div></div>
+  <div class="cr"><div class="ca">₹4,800</div><div class="cc" style="color:var(--accentText)">48% of ₹10k</div></div></div></div>
+  <div class="sh"><span>Recent Transactions</span><a href="#">See all</a></div>
+  <div class="bm-card" style="padding:4px 12px">
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></span><div class="cm"><div class="cn">Pizza Palace</div><div class="caption">Dining | Today 7:30 PM</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹680</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--success)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></span><div class="cm"><div class="cn">Salary Credit</div><div class="caption">Income | Oct 1</div></div><b style="color:var(--successText);font-size:calc(var(--ts)*14px);font-weight:900">+₹85,000</b></div>
+    <div class="trow"><span class="ci" style="--c:var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></span><div class="cm"><div class="cn">Reliance Fresh</div><div class="caption">Groceries | Oct 12</div></div><b style="color:var(--dangerText);font-size:calc(var(--ts)*14px);font-weight:900">-₹1,240</b></div></div>
+  <div style="height:84px"></div></div></div>
+  <button class="fab" aria-label="Add expense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+  <nav class="nav " aria-label="Main"><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Groups</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav>
+</div><p class="cap">Light (text scale 1.3)</p></div></div>
+  <h2>7. Redlines and roles</h2>
+  <div class="scroll"><table class="t"><thead><tr><th>Element</th><th>Spec</th></tr></thead><tbody>
+  <tr><td>Header</td><td>gradient <code>backgroundGradientStart</code> to <code>surface</code> (135 deg); padding 20 / 16 + status bar / 20 / 16; greeting caption 12 <code>textTertiary</code>, name 18/800 <code>textPrimary</code></td></tr>
+  <tr><td>Bell</td><td>48 x 48 target, 36 circle <code>card</code> + 1 px <code>border</code>, icon <code>textSecondary</code>; unread dot 9 px <code>danger</code> with a 1.5 px <code>surface</code> ring; semantics "Notifications, N unread"</td></tr>
+  <tr><td>Avatar ring</td><td>40 px, 2 px gradient <code>brand</code> to <code>amber</code> (light amber is the derived #C2620A), inner <code>surface</code>, initials 12/900 <code>textPrimary</code></td></tr>
+  <tr><td>Summary card</td><td><code>brandContainer</code> + 1 px <code>brandContainerBorder</code>, radius 16, padding 16; amount 24/900 <code>textPrimary</code>, "/ total" 13 <code>textTertiary</code>; bar 7 px: fill <code>amber</code> (&lt;100 %) or <code>danger</code> (&gt;=100 %) on <code>border</code> track; captions 12 <code>textTertiary</code>; pill per state (amber, danger, accent)</td></tr>
+  <tr><td>Stat cards</td><td><code>BmCard</code> padding 12 x 10: caption 12 <code>textTertiary</code>, value 14/900 in <code>successText</code> / <code>dangerText</code> / <code>accentText</code></td></tr>
+  <tr><td>AI insight</td><td>fill <code>amber</code> 12 %, 1 px <code>amber</code> 25 %, radius 12, padding 14; icon 24 + title 12/900 <code>amberText</code>; body 12 <code>textSecondary</code>. (amberText 6.0-7.0:1, textSecondary 6.8:1+ on the tint, both themes)</td></tr>
+  <tr><td>Section header</td><td>15/800 <code>textPrimary</code>; "See all" 12/700 <code>accentText</code>, 48 px high target</td></tr>
+  <tr><td>Category row</td><td>icon tile 34 (radius 8, 18 % tint of the row colour, icon 19), name 13/700, bar 4 px on <code>field</code>, amount 13/800, caption 11/700 in the row's *Text role; row colours: <code>danger</code>, <code>success</code>, <code>accentText</code> (lavender is a graphic here, so the text-capable role is used in both themes); divider <code>border</code></td></tr>
+  <tr><td>Transaction row</td><td>same tile; title 13/700, subtitle 12 <code>textTertiary</code>, amount 14/900 <code>successText</code> (+) / <code>dangerText</code> (-); sign character and colour both carry income vs expense</td></tr>
+  <tr><td>FAB</td><td>56 circle, <code>brand</code>, icon <code>onBrand</code> 28, 16 from the right, 12 above the nav; shadow 0 6 16 brand 40 % (+ Material default); focus ring <code>focusRing</code>; semantics "Add expense"</td></tr>
+  <tr><td>Bottom nav</td><td>as UX-THEME-1: <code>surfaceHigh</code>, 1 px <code>border</code>; active <code>brand</code> today (dark v1.1: <code>accentText</code>; light brand 6.2:1), inactive <code>textTertiary</code></td></tr>
+  <tr><td>Empty cards</td><td><code>BmCard</code> centred, icon 40 <code>textTertiary</code>, title 14/700, caption 12, secondary button "Add expense" (48 high)</td></tr>
+  </tbody></table></div>
+</div>
+
+</body>
+</html>

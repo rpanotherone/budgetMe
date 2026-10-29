@@ -35,6 +35,9 @@ const STACKS = {
   summary: ['surface', 'brandContainer'],
   summaryOnGrad: ['backgroundGradientStart', 'brandContainer'],
   dangerBtn: ['surface', { role: 'danger', a: 0.12 }],
+  insight: ['surface', { role: 'amber', a: 0.12 }],
+  insightOnGrad: ['backgroundGradientStart', { role: 'danger', a: 0.12 }],
+  dangerBannerCard: ['surface', 'card', { role: 'danger', a: 0.12 }],
   cardHighOnRaised: ['surfaceHigh', 'cardHigh'],
 };
 const tint = (role, base) => [...STACKS[base], { role, a: 0.18 }];
@@ -96,6 +99,13 @@ function checks(theme) {
     add('Summary card', 'textSecondary', b, 'text', 'label on summary card');
     add('Summary card', 'textTertiary', b, 'text', '"/ Rs 60,000" caption on summary card');
   }
+  // Home AI-insight banner (amber 12%), auth error banner (danger 12%), accent used as graphic (category bars)
+  add('Banners', 'amberText', 'insight', 'text', 'AI Insight title on amber-12% banner');
+  add('Banners', 'textSecondary', 'insight', 'text', 'AI Insight body on amber-12% banner');
+  add('Banners', 'dangerText', 'dangerBtn', 'text', 'auth error banner text on danger-12% over page');
+  add('Banners', 'dangerText', 'dangerBannerCard', 'text', 'error banner on a card');
+  add('Banners', 'dangerText', 'insightOnGrad', 'text', 'error banner over gradient start (worst case)');
+  for (const b of ['page', 'card', 'cardHigh', 'raised']) add('Graphics', 'accentText', b, 'ui', 'lavender category bar / icon (accentText)');
   add('Buttons', 'dangerText', 'dangerBtn', 'text', 'BmButton danger label on danger-12% fill');
   add('Buttons', 'textSecondary', 'page', 'text', 'BmButton secondary/ghost label');
   // extra surfaces for the tertiary/secondary roles

@@ -12,10 +12,10 @@ Each design gets an ID (`UX-<module>-<n>`), a file under `design/<module>/` (HTM
 | UX-THEME-1 | P0 theme | Token table and palette sheet (dark + light roles, contrast) | v1 (Approved) / v1.1 | v1 Approved; v1.1 In review | UI/UX Designer | - | - | - |
 | UX-THEME-2 | P0 theme | Theme toggle (Appearance row + sheet) | v1 (Approved) / v1.1 note | v1 Approved; v1.1 note In review | UI/UX Designer | - | - | - |
 | UX-THEME-3 | P0 theme | Splash + onboarding | - | Draft (Not started) | Designer | - | - | - |
-| UX-THEME-4 | P0 theme | Register / Login | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-4 | P0 theme | Register / Login | v1 | In review | UI/UX Designer | - | - | - |
 | UX-THEME-5 | P0 theme | OTP page (with resend countdown) | - | Draft (Not started) | Designer | - | - | - |
 | UX-THEME-6 | P0 theme | Forgot / Reset password | - | Draft (Not started) | Designer | - | - | - |
-| UX-THEME-7 | P0 theme | Home | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-7 | P0 theme | Home | v1 | In review | UI/UX Designer | - | - | - |
 | UX-THEME-8 | P0 theme | Transactions list | - | Draft (Not started) | Designer | - | - | - |
 | UX-THEME-9 | P0 theme | Add expense | - | Draft (Not started) | Designer | - | - | - |
 | UX-THEME-10 | P0 theme | Budget plan | - | Draft (Not started) | Designer | - | - | - |
