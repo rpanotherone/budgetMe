@@ -207,7 +207,7 @@ class PasswordAndNameE2ETest {
     @Test
     @DisplayName("NM-API-04 interior control characters (NUL, newline, tab) are 400, never a 500")
     void interiorControlCharacters() {
-        for (String n : List.of("Ada\u0000Lovelace", "Ada\nLovelace", "Ada\tLovelace", "Ada\u0007")) {
+        for (String n : List.of("Ada\u0000Lovelace", "Ada\nLovelace", "Ada\tLovelace", "Ada\u0007Lovelace")) {
             HttpResponse<String> r = registerName(n);
             assertThat(r.statusCode()).as("name with control char -> " + r.body()).isEqualTo(400);
         }

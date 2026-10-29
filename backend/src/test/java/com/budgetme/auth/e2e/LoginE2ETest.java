@@ -103,8 +103,12 @@ class LoginE2ETest {
     void emailCaseInsensitiveAndTrimmed() {
         String email = uniqueEmail("li03");
         api.register(email);
-        for (String username : List.of(email.toUpperCase(), "   " + email + "\t", " " + email.toUpperCase() + " ")) {
+        for (String username : List.of(email.toUpperCase(), "   " + email + "   ", " " + email.toUpperCase() + " ")) {
             assertThat(api.login(username, PASSWORD).statusCode()).as(username).isEqualTo(200);
+        }
+        // BE-044 side effect (accepted): TAB / newline are control characters, refused as a generic 401 BEFORE trimming
+        for (String username : List.of(email + "\t", "\n" + email, email + "\r\n")) {
+            assertThat(api.login(username, PASSWORD).statusCode()).as("control char in username").isEqualTo(401);
         }
     }
 
@@ -317,10 +321,12 @@ class LoginE2ETest {
     @Test
     @DisplayName("LI-API-11b NUL byte in username is a generic 401, not a 500")
     void nulByteInUsername() {
-        for (String u : new String[] {"a\u0000b", "a\u0000b@example.com", "\u0000"}) {
+        for (String u : new String[] {"a\u0000b", "a\u0000b@example.com", "\u0001abc", "ab\u007f"}) {
             HttpResponse<String> r = api.login(u, PASSWORD);
             assertThat(r.statusCode()).as(r.body()).isEqualTo(401);
         }
+        // a username that is ONLY a NUL is blank for bean validation: 400, never 5xx
+        assertThat(api.login("\u0000", PASSWORD).statusCode()).isEqualTo(400);
     }
 
     @Test
