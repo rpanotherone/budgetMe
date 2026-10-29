@@ -144,6 +144,47 @@ enable it outside local development.
 - **Flyway** logs a warning when the database is PostgreSQL 18 ("newer than tested"). Accepted: the migrations run fine
   on 16.4 and 18; the warning disappears when Flyway is upgraded.
 
+- **BE-025:** Token revocation uses a Lua script that touches two keys (the token key and the per-user index). This is
+  atomic on a single Redis (the supported topology). It is NOT Redis-Cluster-safe, because the keys can hash to different
+  slots. If clustering is ever needed, the keys must share a hash tag (for example `{userId}`) and this script must be
+  revisited (module 17).
+- **BE-027:** A malformed percent-encoding in the URL path (for example `/api/v1/%zz`) is rejected by the embedded Tomcat
+  before Spring sees it, so the 400 response is Tomcat's HTML page rather than the ApiResponse JSON. The app never sends
+  such URLs.
+- **BE-028:** Password reset revokes all refresh sessions, but (1) a login that had already verified the old password just
+  before the reset can still complete and create a session (measured 18 of 951 in-flight logins), and (2) an access JWT
+  issued before the reset stays valid until it expires (default 15 minutes, `JWT_ACCESS_TOKEN_TTL_MINUTES`). Accepted:
+  access tokens are stateless by design. If instant invalidation is ever required, add a per-user `tokenVersion` claim
+  checked by `JwtAuthenticationFilter`.
+- **BE-030:** Flyway logs a warning when the database is newer than the PostgreSQL version it was tested with (the
+  developer's native PG 18). The supported local version is PostgreSQL 16 (docker compose). The warning is harmless;
+  upgrade Flyway when the target PG version moves.
+- **BE-045:** Access tokens are stateless JWTs. If an account is deactivated or banned after a token was issued, endpoints
+  that do not load the user row keep accepting that token until it expires (default 15 minutes,
+  `JWT_ACCESS_TOKEN_TTL_MINUTES`). Refresh and login refuse inactive accounts immediately, so the exposure is bounded by
+  the access-token lifetime. Instant invalidation requires a per-user `tokenVersion` claim checked on each request
+  (planned with account administration). `/users/me` loads the row and answers 401 for a non-active account. Whoever adds
+  account deactivation must also revoke that user's refresh sessions (`RefreshTokenStore.revokeAllForUser`).
+
+### OTP resend cooldown and login lockout
+| Setting (env) | Default | Meaning |
+|---|---|---|
+| `budgetme.security.otp-resend-cooldown-seconds` (`OTP_RESEND_COOLDOWN_SECONDS`) | 30 | minimum seconds between `POST /auth/otp/send` for one destination; `0` disables; must be 0..600 |
+| `...login-throttle.enabled` (`LOGIN_THROTTLE_ENABLED`) | true | failed-login lockout on/off |
+| `...login-throttle.window-minutes` (`LOGIN_WINDOW_MINUTES`) | 15 | fixed window of the three counters |
+| `...login-throttle.max-failures-per-identifier-ip` (`LOGIN_MAX_FAILURES`) | 10 | failures per username + client IP |
+| `...login-throttle.max-failures-per-identifier` (`LOGIN_MAX_FAILURES_IDENTIFIER`) | 50 | failures per username (any IP) |
+| `...login-throttle.max-failures-per-ip` (`LOGIN_MAX_FAILURES_IP`) | 100 | failures per client IP (any username) |
+
+Blocked requests answer **429** with a `Retry-After` header and the usual `ApiResponse` error body. The OTP cooldown never
+looks up accounts (a 429 is identical for every destination) and a blocked request leaves the pending OTP valid;
+`forgot-password` is deliberately not covered (a 429 there would reveal which accounts exist). The login lock is checked
+before the password (a correct password during a lockout is refused too), wrong/unknown/inactive users are counted
+identically, a success resets only the username+IP counter, and the lock ends with the window (no permanent lock). The
+client IP is `request.getRemoteAddr()`; behind a reverse proxy set `server.forward-headers-strategy` (the app never parses
+`X-Forwarded-For` by hand), otherwise every user looks like the proxy. The general request rate limiter
+(`rate-limiter.*`) is not implemented yet (module 17).
+
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
 Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.
