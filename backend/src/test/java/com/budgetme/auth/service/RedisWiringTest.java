@@ -140,10 +140,10 @@ class RedisWiringTest {
         String index = RedisRefreshTokenStore.userIndexKey(id);
         redis.data.put(index, new FakeStringRedisTemplate.Cell("corrupt", Long.MAX_VALUE));
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.create(id, Instant.now().plusSeconds(60)))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(com.budgetme.common.exception.SessionStoreUnavailableException.class);
         assertThat(redis.data).containsOnlyKeys(index); // no orphan token key
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.revokeAllForUser(id))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(com.budgetme.common.exception.SessionStoreUnavailableException.class);
         assertThat(redis.data).containsOnlyKeys(index);
         assertThat(RedisRefreshTokenStore.CREATE_SCRIPT.getScriptAsString()).contains("TYPE").contains("return -1");
         assertThat(RedisRefreshTokenStore.REVOKE_ALL_SCRIPT.getScriptAsString()).contains("TYPE").contains("return -1");

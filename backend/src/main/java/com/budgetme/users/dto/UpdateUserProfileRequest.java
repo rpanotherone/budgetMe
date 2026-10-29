@@ -1,13 +1,13 @@
 package com.budgetme.users.dto;
 
-import com.budgetme.common.validation.NotBlankUnicode;
+import com.budgetme.common.validation.NoControlChars;
 import jakarta.validation.constraints.Size;
 
 public record UpdateUserProfileRequest(
-        @Size(max = 20) String phone,
-        @Size(max = 100) @NotBlankUnicode String fullName, // limit checked on the submitted text, before trimming
-        String avatarUrl,
-        @Size(min = 3, max = 3) String preferredCurrency,
-        @Size(max = 10) String locale
+        @Size(max = 20) @NoControlChars String phone,
+        String fullName, // null = unchanged; otherwise validated by NameRules (service layer)
+        @NoControlChars String avatarUrl,
+        @Size(min = 3, max = 3) @NoControlChars String preferredCurrency,
+        @Size(max = 10) @NoControlChars String locale
 ) {
 }

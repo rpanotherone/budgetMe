@@ -1,16 +1,17 @@
 package com.budgetme.auth.dto;
 
-import com.budgetme.common.validation.NotBlankUnicode;
+import com.budgetme.common.validation.MaxUtf8Bytes;
+import com.budgetme.common.validation.NoControlChars;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
-        @Email @NotBlank String email,
-        @Size(max = 20) String phone,
-        @NotBlank @Size(min = 8, max = 100) String password,
-        @NotBlank @NotBlankUnicode @Size(max = 100) String fullName,
-        @Size(min = 3, max = 3) String preferredCurrency,
-        @Size(max = 10) String locale
+        @Email @NotBlank @NoControlChars String email,
+        @Size(max = 20) @NoControlChars String phone,
+        @NotBlank @Size(min = 8, message = "must be at least 8 characters") @MaxUtf8Bytes(72) String password,
+        @NotBlank String fullName, // length and visible-character rules: NameRules (service layer)
+        @Size(min = 3, max = 3) @NoControlChars String preferredCurrency,
+        @Size(max = 10) @NoControlChars String locale
 ) {
 }

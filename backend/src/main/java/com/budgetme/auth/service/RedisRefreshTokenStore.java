@@ -7,6 +7,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.budgetme.common.exception.SessionStoreUnavailableException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -83,46 +84,59 @@ public class RedisRefreshTokenStore implements RefreshTokenStore {
             Long result = redis.execute(CREATE_SCRIPT, List.of(redisKey(token), userIndexKey(userId)),
                     expiresAt.getEpochSecond() + "|" + userId, String.valueOf(ttl.toMillis()),
                     RedisKeys.sha256Hex(token));
-            requireWritable(result);
+            requireWritable(result, userIndexKey(userId));
         }
         return token;
     }
 
     @Override
     public Optional<RefreshTokenSession> consume(String refreshToken) {
-        return parse(refreshToken, redis.opsForValue().getAndDelete(redisKey(refreshToken)));
+        return parse(refreshToken, redis.opsForValue().getAndDelete(redisKey(refreshToken)), false);
     }
 
     @Override
     public void revoke(String refreshToken) {
         // GETDEL (not DEL) so the owner is known and the per-user index can be kept clean.
-        parse(refreshToken, redis.opsForValue().getAndDelete(redisKey(refreshToken)));
+        // Strict: a corrupted index answers 503 (the token itself is already gone, so a retried logout is a no-op 200).
+        parse(refreshToken, redis.opsForValue().getAndDelete(redisKey(refreshToken)), true);
     }
 
     @Override
     public void revokeAllForUser(UUID userId) {
-        requireWritable(redis.execute(REVOKE_ALL_SCRIPT, List.of(userIndexKey(userId)), PREFIX));
+        requireWritable(redis.execute(REVOKE_ALL_SCRIPT, List.of(userIndexKey(userId)), PREFIX), userIndexKey(userId));
     }
 
-    /** Best effort: a stale index member is harmless (revoke-all just deletes a missing key), so a corrupted index must
-     *  not turn a rotation/logout into an error. */
-    private void dropFromIndex(UUID userId, String refreshToken) {
+    /**
+     * Drops the token from the user's index. A stale member is harmless (revoke-all just deletes a missing key), so for
+     * rotation ({@code strict=false}) a corrupted index is ignored; for logout ({@code strict=true}) it is reported as 503.
+     */
+    private void dropFromIndex(UUID userId, String refreshToken, boolean strict) {
         try {
             redis.opsForSet().remove(userIndexKey(userId), RedisKeys.sha256Hex(refreshToken));
         } catch (org.springframework.data.redis.RedisSystemException wrongTypeOrServerError) {
-            // ignore
+            if (strict) {
+                logCorruptIndex(userIndexKey(userId));
+                throw new SessionStoreUnavailableException("Refresh session index unavailable");
+            }
         }
     }
 
-    private static void requireWritable(Long scriptResult) {
+    private static void requireWritable(Long scriptResult, String indexKey) {
         if (scriptResult != null && scriptResult == WRONG_TYPE) {
-            // Nothing was written or deleted. Generic 500 JSON via the catch-all handler (no key names leak).
-            throw new IllegalStateException("Refresh session index has an unexpected type");
+            // Nothing was written or deleted. 503 with the generic message (no key names leak to the client).
+            logCorruptIndex(indexKey);
+            throw new SessionStoreUnavailableException("Refresh session index has an unexpected type");
         }
+    }
+
+    private static void logCorruptIndex(String indexKey) {
+        // The key name only contains sha256(userId): no raw identifiers.
+        org.slf4j.LoggerFactory.getLogger(RedisRefreshTokenStore.class)
+                .error("Refresh session index has an unexpected type (key {})", indexKey);
     }
 
     /** Parses a consumed value and drops the token from the user's index. Corrupt value: fail closed, no exception. */
-    private Optional<RefreshTokenSession> parse(String refreshToken, String value) {
+    private Optional<RefreshTokenSession> parse(String refreshToken, String value, boolean strictIndex) {
         if (value == null) {
             return Optional.empty();
         }
@@ -133,7 +147,7 @@ public class RedisRefreshTokenStore implements RefreshTokenStore {
             }
             Instant expiresAt = Instant.ofEpochSecond(Long.parseLong(parts[0]));
             UUID userId = UUID.fromString(parts[1]);
-            dropFromIndex(userId, refreshToken);
+            dropFromIndex(userId, refreshToken, strictIndex);
             if (expiresAt.isBefore(Instant.now())) {
                 return Optional.empty();
             }

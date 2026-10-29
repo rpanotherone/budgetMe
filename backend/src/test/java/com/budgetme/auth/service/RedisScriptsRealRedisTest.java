@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.budgetme.common.exception.SessionStoreUnavailableException;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -191,8 +192,8 @@ class RedisScriptsRealRedisTest {
         created.add(index);
         redis.opsForValue().set(index, "corrupt");
         assertThatThrownBy(() -> store.create(user, Instant.now().plusSeconds(60)))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("unexpected type");
-        assertThatThrownBy(() -> store.revokeAllForUser(user)).isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(SessionStoreUnavailableException.class).hasMessageContaining("unexpected type");
+        assertThatThrownBy(() -> store.revokeAllForUser(user)).isInstanceOf(SessionStoreUnavailableException.class);
         assertThat(redis.opsForValue().get(index)).isEqualTo("corrupt");
     }
 
@@ -237,5 +238,105 @@ class RedisScriptsRealRedisTest {
         assertThat(redis.hasKey(k)).isFalse();
         assertThat(redis.execute(RedisVerificationCodeStore.DELETE_IF_EQUALS_SCRIPT, List.of(key("missing")), "x"))
                 .isEqualTo(0L);
+    }
+
+    // ---- BE-029 (real Lua/TTL) ----
+
+    @Test
+    void cooldownCounterWindowIsFixedAndRemainingTtlIsReported() throws Exception {
+        RedisVerificationCodeStore store = new RedisVerificationCodeStore(redis);
+        String logical = "otp-cd:" + UUID.randomUUID() + "@example.com";
+        created.add(RedisVerificationCodeStore.redisKey(logical));
+        assertThat(store.increment(logical, Duration.ofSeconds(2))).isEqualTo(1L);
+        assertThat(store.remainingTtl(logical).orElseThrow().toMillis()).isBetween(1L, 2000L);
+        Thread.sleep(700);
+        assertThat(store.increment(logical, Duration.ofSeconds(2))).as("blocked attempt").isEqualTo(2L);
+        Thread.sleep(1500); // 2.2 s after the first one: the blocked attempt did not extend the window
+        assertThat(store.remainingTtl(logical)).isEmpty();
+        assertThat(store.increment(logical, Duration.ofSeconds(2))).as("allowed again").isEqualTo(1L);
+    }
+
+    // ---- BE-024 end to end on real stores: corrupted index -> 503 outcomes, nothing stray, token restored ----
+
+    @Test
+    void corruptedIndexGives503OutcomesWithoutStrayKeysAndResetTokenSurvives() {
+        RedisVerificationCodeStore codes = new RedisVerificationCodeStore(redis);
+        RedisRefreshTokenStore sessions = new RedisRefreshTokenStore(redis);
+        UUID userId = UUID.randomUUID();
+        String index = RedisRefreshTokenStore.userIndexKey(userId);
+        created.add(index);
+
+        org.springframework.security.crypto.password.PasswordEncoder enc =
+                org.mockito.Mockito.mock(org.springframework.security.crypto.password.PasswordEncoder.class);
+        org.mockito.Mockito.when(enc.encode(org.mockito.ArgumentMatchers.any())).thenReturn("enc");
+        com.budgetme.users.repository.UserRepository users =
+                org.mockito.Mockito.mock(com.budgetme.users.repository.UserRepository.class);
+        com.budgetme.users.entity.User u = new com.budgetme.users.entity.User();
+        u.setId(userId);
+        u.setEmail("real-redis@example.com");
+        u.setStatus(com.budgetme.common.enums.UserStatus.ACTIVE);
+        org.mockito.Mockito.when(users.findByEmailIgnoreCase("real-redis@example.com"))
+                .thenReturn(java.util.Optional.of(u));
+        org.mockito.Mockito.when(users.findById(userId)).thenReturn(java.util.Optional.of(u));
+        com.budgetme.config.properties.BudgetMeProperties props = new com.budgetme.config.properties.BudgetMeProperties();
+        props.getSecurity().setExposeDevCodes(true);
+        props.getSecurity().setOtpResendCooldownSeconds(0);
+        AuthServiceImpl service = new AuthServiceImpl(users, enc, org.mockito.Mockito.mock(
+                com.budgetme.auth.security.JwtService.class), sessions, codes, props);
+
+        // a healthy session first, then corrupt the index ("SET idxKey x" where a set is expected)
+        String healthy = sessions.create(userId, Instant.now().plusSeconds(300));
+        created.add(RedisRefreshTokenStore.redisKey(healthy));
+        String resetToken = service.forgotPassword(
+                new com.budgetme.auth.dto.ForgotPasswordRequest("real-redis@example.com")).devResetToken();
+        created.add(RedisVerificationCodeStore.redisKey("reset:" + resetToken));
+        redis.delete(index);
+        redis.opsForValue().set(index, "x");
+
+        // refresh issue -> 503-type error and NO stray token key
+        long keysBefore = countKeys();
+        assertThatThrownBy(() -> sessions.create(userId, Instant.now().plusSeconds(300)))
+                .isInstanceOf(SessionStoreUnavailableException.class);
+        assertThat(countKeys()).as("no stray token key").isEqualTo(keysBefore);
+        // logout of the healthy session -> 503-type error (token already deleted, retry is a no-op)
+        assertThatThrownBy(() -> sessions.revoke(healthy)).isInstanceOf(SessionStoreUnavailableException.class);
+        sessions.revoke(healthy);
+        // reset -> 503-type error, the password change is not applied by the failed attempt and the token is restored
+        assertThatThrownBy(() -> service.resetPassword(
+                new com.budgetme.auth.dto.ResetPasswordRequest(resetToken, "newPass123")))
+                .isInstanceOf(SessionStoreUnavailableException.class);
+        assertThat(codes.remainingTtl("reset:" + resetToken)).as("token restored with a TTL").isPresent();
+        // repair the index: the SAME reset token now works, exactly once
+        redis.delete(index);
+        assertThat(service.resetPassword(
+                new com.budgetme.auth.dto.ResetPasswordRequest(resetToken, "newPass123")).accepted()).isTrue();
+        assertThatThrownBy(() -> service.resetPassword(
+                new com.budgetme.auth.dto.ResetPasswordRequest(resetToken, "newPass123")))
+                .isInstanceOf(com.budgetme.common.exception.BadRequestException.class);
+    }
+
+    private long countKeys() {
+        return redis.keys("budgetme:refresh:*").size();
+    }
+
+    @Test
+    void loginThrottleCountersWorkOnRealRedisAndExpireWithTheWindow() throws Exception {
+        RedisVerificationCodeStore store = new RedisVerificationCodeStore(redis);
+        com.budgetme.config.properties.BudgetMeProperties p = new com.budgetme.config.properties.BudgetMeProperties();
+        p.getSecurity().getLoginThrottle().setMaxFailuresPerIdentifierIp(2);
+        String id = "throttle-" + UUID.randomUUID() + "@example.com";
+        for (String k : new String[] {"login-fail:pair|" + id + "|1.1.1.1", "login-fail:id|" + id, "login-fail:ip|1.1.1.1"}) {
+            created.add(RedisVerificationCodeStore.redisKey(k));
+        }
+        LoginThrottle throttle = new LoginThrottle(store, p, Duration.ofSeconds(1));
+        throttle.begin(id, "1.1.1.1");
+        throttle.recordFailure(id, "1.1.1.1");
+        throttle.begin(id, "1.1.1.1");
+        assertThatThrownBy(() -> throttle.begin(id, "1.1.1.1"))
+                .isInstanceOf(com.budgetme.common.exception.TooManyRequestsException.class);
+        assertThat(store.getCounter("login-fail:id|" + id)).isEqualTo(1L);
+        Thread.sleep(1300);
+        throttle.begin(id, "1.1.1.1");
+        assertThat(store.getCounter("login-fail:id|" + id)).isZero();
     }
 }

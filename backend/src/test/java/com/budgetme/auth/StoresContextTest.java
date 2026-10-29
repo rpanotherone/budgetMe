@@ -72,9 +72,14 @@ class StoresContextTest {
             "--spring.data.redis.host=127.0.0.1",
             "--spring.data.redis.timeout=500",
         };
-        String[] all = new String[base.length + extra.length];
-        System.arraycopy(base, 0, all, 0, base.length);
-        System.arraycopy(extra, 0, all, base.length, extra.length);
+        boolean cooldownGiven = java.util.Arrays.stream(extra)
+                .anyMatch(a -> a.startsWith("--budgetme.security.otp-resend-cooldown-seconds="));
+        java.util.List<String> args = new java.util.ArrayList<>(java.util.List.of(base));
+        if (!cooldownGiven) {
+            args.add("--budgetme.security.otp-resend-cooldown-seconds=0"); // most tests send repeatedly
+        }
+        args.addAll(java.util.List.of(extra));
+        String[] all = args.toArray(new String[0]);
         return new SpringApplicationBuilder(BudgetMeApplication.class).web(WebApplicationType.SERVLET).run(all);
     }
 
@@ -625,6 +630,185 @@ class StoresContextTest {
             var badReg2 = post(ctx, "/auth/register", Map.of("email", "blank2@example.com", "password", "Password123!",
                     "fullName", " ​ "));
             assertThat(badReg2.statusCode()).isEqualTo(400);
+        }
+    }
+
+    // ---- BE-029: OTP resend cooldown over HTTP ---------------------------------------------------------------------
+
+    @Test
+    void otpResendCooldownGives429WithRetryAfterAndApiResponseBody() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.otp-resend-cooldown-seconds=30")) {
+            Map<String, Object> body = Map.of("destination", "cool@example.com");
+            assertThat(post(ctx, "/auth/otp/send", body).statusCode()).isEqualTo(200);
+            var blocked = post(ctx, "/auth/otp/send", body);
+            assertThat(blocked.statusCode()).isEqualTo(429);
+            long retryAfter = Long.parseLong(blocked.headers().firstValue("Retry-After").orElseThrow());
+            assertThat(retryAfter).isBetween(1L, 30L);
+            var n = JSON.readTree(blocked.body());
+            assertThat(n.path("success").asBoolean(true)).isFalse();
+            assertThat(n.path("message").asText()).isEqualTo("Please wait " + retryAfter
+                    + " seconds before requesting another code");
+            assertThat(n.path("data").isNull()).isTrue();
+            // another destination and forgot-password (excluded) are not affected
+            assertThat(post(ctx, "/auth/otp/send", Map.of("destination", "other@example.com")).statusCode())
+                    .isEqualTo(200);
+            for (int i = 0; i < 3; i++) {
+                assertThat(post(ctx, "/auth/password/forgot", Map.of("destination", "cool@example.com")).statusCode())
+                        .isEqualTo(200);
+            }
+        }
+    }
+
+    @Test
+    void invalidCooldownConfigurationFailsStartupNamingTheProperty() {
+        for (String bad : new String[] {"-1", "601", "abc"}) {
+            assertThatThrownBy(() -> boot("--budgetme.stores.type=memory",
+                    "--budgetme.security.otp-resend-cooldown-seconds=" + bad))
+                    .hasStackTraceContaining("budgetme.security.otp-resend-cooldown-seconds");
+        }
+    }
+
+    // ---- BE-040/041/043/044/045 ---------------------------------------------------------------------------------
+
+    private static void setStatus(String email, String status) throws SQLException {
+        try (Connection c = db.connect(); var ps = c.prepareStatement("update users set status=?::user_status where email=?")) {
+            ps.setString(1, status);
+            ps.setString(2, email);
+            assertThat(ps.executeUpdate()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void inactiveOrBannedAccountsGetNoTokensFromRefreshOrOtpVerifyAndMeIsRefused() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            for (String status : new String[] {"BANNED", "INACTIVE"}) {
+                String email = status.toLowerCase() + "@example.com";
+                var reg = post(ctx, "/auth/register", Map.of("email", email, "password", "Password123!",
+                        "fullName", "Status User"));
+                String access = data(reg).path("accessToken").asText();
+                String refresh1 = data(reg).path("refreshToken").asText();
+                String refresh2 = data(post(ctx, "/auth/login", Map.of("username", email,
+                        "password", "Password123!"))).path("refreshToken").asText();
+                assertThat(getWith(ctx, "/api/v1/users/me", "Authorization", "Bearer " + access).statusCode())
+                        .isEqualTo(200);
+
+                setStatus(email, status);
+
+                // BE-040: refresh refuses with the generic 401 and ends the user's other sessions too
+                var r1 = post(ctx, "/auth/refresh-token", Map.of("refreshToken", refresh1));
+                assertThat(r1.statusCode()).isEqualTo(401);
+                assertThat(JSON.readTree(r1.body()).path("message").asText())
+                        .isEqualTo("Refresh token is invalid or expired");
+                assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", refresh2)).statusCode())
+                        .isEqualTo(401);
+                // BE-041: OTP verify gives no tokens, same shape as for an unknown account
+                String otp = JSON.readTree(post(ctx, "/auth/otp/send", Map.of("destination", email)).body())
+                        .path("data").path("devOtp").asText();
+                var v = post(ctx, "/auth/otp/verify", Map.of("destination", email, "otp", otp));
+                assertThat(v.statusCode()).isEqualTo(200);
+                assertThat(data(v).path("verified").asBoolean()).isTrue();
+                assertThat(data(v).path("tokens").isNull()).isTrue();
+                // BE-045 (1): the profile endpoint loads the row and refuses a non-active account
+                assertUnauthorizedJson(getWith(ctx, "/api/v1/users/me", "Authorization", "Bearer " + access));
+            }
+        }
+    }
+
+    @Test
+    void passwordLongerThan72BytesIs400WithAClearMessageEverywhere() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            for (String pw : new String[] {"a".repeat(73), "a".repeat(100), "é".repeat(40)}) { // 80 bytes
+                var r = post(ctx, "/auth/register", Map.of("email", "long@example.com", "password", pw,
+                        "fullName", "Long Pw"));
+                assertThat(r.statusCode()).as(pw.length() + " chars").isEqualTo(400);
+                assertThat(JSON.readTree(r.body()).path("message").asText())
+                        .startsWith("password must be at most 72 bytes");
+            }
+            assertThat(post(ctx, "/auth/register", Map.of("email", "ok72@example.com", "password", "a".repeat(72),
+                    "fullName", "Ok Pw")).statusCode()).isEqualTo(201);
+            assertThat(post(ctx, "/auth/register", Map.of("email", "short@example.com", "password", "short",
+                    "fullName", "Short")).statusCode()).isEqualTo(400);
+            String reset = JSON.readTree(post(ctx, "/auth/password/forgot", Map.of("destination", "ok72@example.com"))
+                    .body()).path("data").path("devResetToken").asText();
+            var tooLong = post(ctx, "/auth/password/reset", Map.of("resetToken", reset, "newPassword", "b".repeat(80)));
+            assertThat(tooLong.statusCode()).isEqualTo(400);
+            assertThat(JSON.readTree(tooLong.body()).path("message").asText())
+                    .startsWith("newPassword must be at most 72 bytes");
+            // the rejected request did not consume the token
+            assertThat(post(ctx, "/auth/password/reset", Map.of("resetToken", reset, "newPassword", "b".repeat(72)))
+                    .statusCode()).isEqualTo(200);
+            // login with a > 72 byte password is a generic 401, never a 500
+            assertThat(post(ctx, "/auth/login", Map.of("username", "ok72@example.com", "password", "c".repeat(100)))
+                    .statusCode()).isEqualTo(401);
+        }
+    }
+
+    @Test
+    void controlCharactersAreRejectedAtTheBoundaryNever500() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var login = post(ctx, "/auth/login", Map.of("username", "a\u0000b@example.com", "password", "Password123!"));
+            assertThat(login.statusCode()).isEqualTo(401);
+            assertThat(JSON.readTree(login.body()).path("message").asText()).isEqualTo("Invalid username or password");
+            var unknown = post(ctx, "/auth/login", Map.of("username", "nobody@example.com", "password", "Password123!"));
+            assertThat(JSON.readTree(unknown.body())).isEqualTo(JSON.readTree(login.body()));
+
+            record Case(String path, Map<String, Object> body) {
+            }
+            for (Case c : java.util.List.of(
+                    new Case("/auth/otp/send", Map.of("destination", "a\u0000b")),
+                    new Case("/auth/otp/verify", Map.of("destination", "a\u0000b", "otp", "123456")),
+                    new Case("/auth/password/forgot", Map.of("destination", "a\u0000b")),
+                    new Case("/auth/register", Map.of("email", "a\u0000b@example.com", "password", "Password123!",
+                            "fullName", "Name")),
+                    new Case("/auth/register", Map.of("email", "nul-name@example.com", "password", "Password123!",
+                            "fullName", "Na\u0000me")),
+                    new Case("/auth/register", Map.of("email", "nul-phone@example.com", "password", "Password123!",
+                            "fullName", "Name", "phone", "+91\u0000123")))) {
+                var r = post(ctx, c.path(), c.body());
+                assertThat(r.statusCode()).as(c.path() + " " + c.body()).isEqualTo(400);
+            }
+            var reg = post(ctx, "/auth/register", Map.of("email", "ctl@example.com", "password", "Password123!",
+                    "fullName", "Ctl"));
+            String token = data(reg).path("accessToken").asText();
+            for (String body : new String[] {"{\"phone\":\"1\\u00002\"}", "{\"fullName\":\"A\\u0000B\"}",
+                    "{\"locale\":\"e\\u0000n\"}", "{\"avatarUrl\":\"x\\u0000\"}"}) {
+                var r = send(ctx, "PUT", "/api/v1/users/me", "application/json", body, token);
+                assertThat(r.statusCode()).as(body).isEqualTo(400);
+            }
+        }
+    }
+
+    // ---- BE-042 over HTTP -------------------------------------------------------------------------------------------
+
+    @Test
+    void loginLockoutGives429WithRetryAfterAndInvalidConfigFailsStartup() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory",
+                "--budgetme.security.login-throttle.max-failures-per-identifier-ip=3")) {
+            post(ctx, "/auth/register", Map.of("email", "lock@example.com", "password", "Password123!",
+                    "fullName", "Lock User"));
+            for (int i = 0; i < 3; i++) {
+                assertThat(post(ctx, "/auth/login", Map.of("username", "lock@example.com", "password", "wrong-pw1"))
+                        .statusCode()).isEqualTo(401);
+            }
+            // even the correct password is refused while locked
+            var locked = post(ctx, "/auth/login", Map.of("username", "lock@example.com", "password", "Password123!"));
+            assertThat(locked.statusCode()).isEqualTo(429);
+            assertThat(Long.parseLong(locked.headers().firstValue("Retry-After").orElseThrow())).isBetween(1L, 900L);
+            var n = JSON.readTree(locked.body());
+            assertThat(n.path("success").asBoolean(true)).isFalse();
+            assertThat(n.path("message").asText()).startsWith("Too many failed login attempts. Try again in ");
+            // unknown user: same status and shape after the same number of failures
+            for (int i = 0; i < 3; i++) {
+                post(ctx, "/auth/login", Map.of("username", "ghost@example.com", "password", "wrong-pw1"));
+            }
+            var ghost = post(ctx, "/auth/login", Map.of("username", "ghost@example.com", "password", "wrong-pw1"));
+            assertThat(ghost.statusCode()).isEqualTo(429);
+            assertThat(ghost.body()).isEqualTo(locked.body());
+        }
+        for (String bad : new String[] {"0", "-5", "x"}) {
+            assertThatThrownBy(() -> boot("--budgetme.stores.type=memory",
+                    "--budgetme.security.login-throttle.max-failures-per-ip=" + bad))
+                    .hasStackTraceContaining("login-throttle.max-failures-per-ip");
         }
     }
 }

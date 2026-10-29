@@ -116,6 +116,16 @@ class OtpConcurrencyTest {
         }
 
         @Override
+        public java.util.Optional<Duration> remainingTtl(String key) {
+            return delegate.remainingTtl(key);
+        }
+
+        @Override
+        public long getCounter(String key) {
+            return delegate.getCounter(key);
+        }
+
+        @Override
         public long increment(String key, Duration ttl) {
             holdIfLate();
             long n = delegate.increment(key, ttl);
@@ -131,6 +141,7 @@ class OtpConcurrencyTest {
     }
 
     private static AuthServiceImpl service(VerificationCodeStore store, BudgetMeProperties props) {
+        props.getSecurity().setOtpResendCooldownSeconds(0); // these tests resend on purpose; see OtpResendCooldownTest
         UserRepository users = mock(UserRepository.class);
         User u = new User();
         u.setId(USER_ID);
@@ -339,6 +350,16 @@ class OtpConcurrencyTest {
             }
 
             @Override
+            public java.util.Optional<Duration> remainingTtl(String key) {
+                throw fail("remainingTtl");
+            }
+
+            @Override
+            public long getCounter(String key) {
+                throw fail("getCounter");
+            }
+
+            @Override
             public long increment(String key, Duration ttl) {
                 throw fail("increment");
             }
@@ -422,6 +443,16 @@ class OtpConcurrencyTest {
             @Override
             public void removeIfEquals(String key, String expectedValue) {
                 store.removeIfEquals(key, expectedValue);
+            }
+
+            @Override
+            public java.util.Optional<Duration> remainingTtl(String key) {
+                return store.remainingTtl(key);
+            }
+
+            @Override
+            public long getCounter(String key) {
+                return store.getCounter(key);
             }
 
             @Override
@@ -553,6 +584,16 @@ class OtpConcurrencyTest {
             }
 
             @Override
+            public java.util.Optional<Duration> remainingTtl(String key) {
+                return store.remainingTtl(key);
+            }
+
+            @Override
+            public long getCounter(String key) {
+                return store.getCounter(key);
+            }
+
+            @Override
             public long increment(String key, Duration ttl) {
                 return store.increment(key, ttl);
             }
@@ -614,6 +655,16 @@ class OtpConcurrencyTest {
         @Override
         public void removeIfEquals(String key, String expectedValue) {
             delegate.removeIfEquals(key, expectedValue);
+        }
+
+        @Override
+        public java.util.Optional<Duration> remainingTtl(String key) {
+            return delegate.remainingTtl(key);
+        }
+
+        @Override
+        public long getCounter(String key) {
+            return delegate.getCounter(key);
         }
 
         @Override

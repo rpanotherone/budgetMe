@@ -135,6 +135,15 @@ class FakeStringRedisTemplate extends StringRedisTemplate {
     }
 
     @Override
+    public synchronized Long getExpire(String key, java.util.concurrent.TimeUnit unit) {
+        Cell c = live(key);
+        if (c == null) {
+            return -2L;
+        }
+        return unit.convert(Math.max(1, c.expiresAtMs() - System.currentTimeMillis()), java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    @Override
     public synchronized Boolean expire(String key, Duration timeout) {
         if (!sets.containsKey(key) && !data.containsKey(key)) {
             return false;
