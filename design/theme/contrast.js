@@ -36,6 +36,11 @@ const STACKS = {
   summaryOnGrad: ['backgroundGradientStart', 'brandContainer'],
   dangerBtn: ['surface', { role: 'danger', a: 0.12 }],
   insight: ['surface', { role: 'amber', a: 0.12 }],
+  pillAccentMid: ['backgroundGradientEnd', { role: 'backgroundGradientStart', a: 0.6 }, { role: 'accent', a: 0.18 }],
+  pillAmberMid: ['backgroundGradientEnd', { role: 'backgroundGradientStart', a: 0.6 }, { role: 'amber', a: 0.18 }],
+  pillSuccessMid: ['backgroundGradientEnd', { role: 'backgroundGradientStart', a: 0.6 }, { role: 'success', a: 0.18 }],
+  pillDangerMid: ['backgroundGradientEnd', { role: 'backgroundGradientStart', a: 0.6 }, { role: 'danger', a: 0.18 }],
+  chipSel: ['surface', 'card'],
   badgeBrand: ['surface', { role: 'brand', a: 0.2 }],
   badgeAmber: ['surface', { role: 'amber', a: 0.18 }],
   badgeSuccess: ['surface', { role: 'success', a: 0.18 }],
@@ -72,7 +77,7 @@ function checks(theme) {
     }
   }
   // 4. graphics / icons / progress fills (3:1) against the surfaces they sit on
-  for (const r of ['brand', 'amber', 'success', 'danger']) {
+  for (const r of ['brand', 'amber', 'success', 'danger', 'chartBlue']) {
     if (theme === 'darkA11y' && r === 'brand') continue; // D-6 rule: brand is a fill with onBrand text in dark, never a lone graphic
     for (const b of ['page', 'card', 'cardHigh', 'raised']) add('Graphics', r, b, 'ui', 'meaningful icon / progress fill / switch track');
   }
@@ -103,6 +108,21 @@ function checks(theme) {
     add('Summary card', 'textTertiary', b, 'text', '"/ Rs 60,000" caption on summary card');
   }
   // Home AI-insight banner (amber 12%), auth error banner (danger 12%), accent used as graphic (category bars)
+  // onboarding: pills over the gradient (stop 0.4 = where the content sits), step dot over the gradient start
+  const accLabel = theme === 'darkA11y' ? 'textPrimary' : 'accentText';
+  add('Onboarding', accLabel, 'pillAccentMid', 'text', 'accent pill label over gradient' + (theme === 'dark' ? ' (dark today)' : ''));
+  add('Onboarding', 'amberText', 'pillAmberMid', 'text', 'amber pill text over gradient');
+  add('Onboarding', 'successText', 'pillSuccessMid', 'text', 'success pill text over gradient');
+  add('Onboarding', 'dangerText', 'pillDangerMid', 'text', 'danger pill text over gradient');
+  add('Onboarding', theme === 'dark' ? 'brand' : 'accentText', 'gradStart', 'ui', theme === 'dark' ? 'active step dot = brand (today, finding D-9)' : 'active step dot = accentText');
+  // glyph on its own 18% tint: dark = graphic role (today), light = *Text role (graphic roles are only 2.1-2.9:1 on their own tint)
+  const G = theme === 'light' ? { amber: 'amberText', success: 'successText', danger: 'dangerText', accent: 'accentText', blue: 'chartBlue' } : { amber: 'amber', success: 'success', danger: 'danger', accent: 'accentText', blue: 'chartBlue' };
+  const TINT = { amber: 'amber', success: 'success', danger: 'danger', accent: 'accent', blue: 'chartBlue' };
+  for (const tone of Object.keys(G)) {
+    for (const base of ['card', 'page', 'mid']) {
+      add('Glyphs', G[tone], null, 'ui', 'icon glyph (' + tone + ') on its 18% tile tint over ' + base, { bgStack: [...(base === 'card' ? ['surface', 'card'] : base === 'page' ? ['surface'] : ['backgroundGradientEnd', { role: 'backgroundGradientStart', a: 0.6 }]), { role: TINT[tone], a: 0.18 }], bgLabel: tone + '@18% over ' + base });
+    }
+  }
   add('Badges', 'accentText', 'badgeBrand', 'ui', 'OTP icon badge glyph on brand-20% tint (graphic)');
   add('Badges', 'amberText', 'badgeAmber', 'ui', 'forgot-password badge glyph');
   add('Badges', 'successText', 'badgeSuccess', 'ui', 'success badge glyph');

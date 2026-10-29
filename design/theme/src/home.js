@@ -2,12 +2,12 @@
 // UX-THEME-7: Home (default, over budget, empty), 390 px and 1200 px wide, both themes.
 const { shell, ic, nav } = require('./lib');
 
-const tone = { danger: ['danger', 'dangerText'], success: ['success', 'successText'], accent: ['accentText', 'accentText'] };
+const tone = { danger: ['danger', 'dangerText', 'gDanger'], success: ['success', 'successText', 'gSuccess'], accent: ['accentText', 'accentText', 'gAccent'] };
 const catRow = ({ icon, t, name, amount, cap, pct, last }) => `<div class="crow ${last ? 'last' : ''}">
-  <span class="ci" style="--c:var(--${tone[t][0]})">${ic(icon)}</span>
+  <span class="ci" style="--c:var(--${tone[t][0]});--g:var(--${tone[t][2]})">${ic(icon)}</span>
   <div class="cm"><div class="cn">${name}</div><div class="cbar"><i style="width:${pct}%;background:var(--${tone[t][0]})"></i></div></div>
   <div class="cr"><div class="ca">${amount}</div><div class="cc" style="color:var(--${tone[t][1]})">${cap}</div></div></div>`;
-const txRow = ({ icon, t, title, sub, amount }) => `<div class="trow"><span class="ci" style="--c:var(--${tone[t][0]})">${ic(icon)}</span><div class="cm"><div class="cn">${title}</div><div class="caption">${sub}</div></div><b style="color:var(--${tone[t][1]});font-size:calc(var(--ts)*14px);font-weight:900">${amount}</b></div>`;
+const txRow = ({ icon, t, title, sub, amount }) => `<div class="trow"><span class="ci" style="--c:var(--${tone[t][0]});--g:var(--${tone[t][2]})">${ic(icon)}</span><div class="cm"><div class="cn">${title}</div><div class="caption">${sub}</div></div><b style="color:var(--${tone[t][1]});font-size:calc(var(--ts)*14px);font-weight:900">${amount}</b></div>`;
 
 function summary(state) {
   if (state === 'over') {
@@ -91,7 +91,7 @@ const CSS = `
 .sh a { color: var(--accentText); font-size: calc(var(--ts) * 12px); font-weight: 700; text-decoration: none; min-height: 48px; display: inline-flex; align-items: center; padding: 0 8px; }
 .crow, .trow { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
 .crow.last, .trow:last-child { border-bottom: 0; }
-.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; }
+.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--g, var(--c)); flex: none; }
 .ci svg { width: 19px; height: 19px; }
 .cm { flex: 1; min-width: 0; } .cn { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
 .cbar { height: 4px; border-radius: 99px; background: var(--field); margin-top: 6px; overflow: hidden; } .cbar i { display: block; height: 100%; border-radius: 99px; }

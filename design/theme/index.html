@@ -133,8 +133,8 @@ table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile .ic { width: 32px; height: 32px; border-radius: var(--r-xs); display: grid; place-items: center; flex: none; }
 .tile .ic svg { width: 18px; height: 18px; }
 .tile .ic.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accentText); }
-.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
-.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--gAmber); }
+.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--gSuccess); }
 .tile .ic.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--dangerText); }
 .tile .tx { flex: 1; min-width: 0; }
 .tile .tt { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
@@ -192,6 +192,12 @@ table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 [data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
 .fld .in.focused { border-width: 1.2px; }
 .nav a.active svg { color: inherit; }
+/* glyph colours on tinted tiles: dark = graphic roles (today), light = *Text roles (UX-THEME-8 check group "Glyphs") */
+[data-theme="dark"], [data-theme="darkA11y"] { --gAmber: var(--amber); --gSuccess: var(--success); --gDanger: var(--danger); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+[data-theme="light"] { --gAmber: var(--amberText); --gSuccess: var(--successText); --gDanger: var(--dangerText); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--g, var(--c)); flex: none; }
+.ci svg { width: 19px; height: 19px; }
+.cm { flex: 1; min-width: 0; } .cn { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
 /* icon sprite helper */
 svg.i { width: 1em; height: 1em; fill: currentColor; }
 
@@ -227,6 +233,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
   --focusRing: #A78BFA;
   --warningContainer: #3B2F0B;
   --onWarningContainer: #FDE68A;
+  --chartBlue: #93C5FD;
   --brandContainer: rgba(108,46,250,0.30);
   --brandContainerBorder: rgba(108,46,250,0.40);
 }
@@ -261,6 +268,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
   --focusRing: #5B21D9;
   --warningContainer: #FEF3C7;
   --onWarningContainer: #78350F;
+  --chartBlue: #1D4ED8;
   --brandContainer: rgba(108,46,250,0.08);
   --brandContainerBorder: rgba(108,46,250,0.24);
 }
@@ -283,11 +291,9 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
   <h3><a href="ux-theme-4-auth.html">UX-THEME-4 Register / Login (lockout, offline, errors)</a> <span class="badge">v1 In review</span></h3><div class="pair" style="margin:10px 0"><div><img src="shots/ux4-dark.png" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/ux4-light.png" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div>
   <h3><a href="ux-theme-7-home.html">UX-THEME-7 Home (default, over budget, empty, 1200 px)</a> <span class="badge">v1 In review</span></h3><div class="pair" style="margin:10px 0"><div><img src="shots/ux7-dark.png" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/ux7-light.png" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div>
   <h3><a href="ux-theme-11-profile.html">UX-THEME-11 Profile</a> <span class="badge">v1 In review</span> &middot; <a href="ux-theme-12-edit-profile.html">UX-THEME-12 Edit-profile dialog</a> <span class="badge">v1 In review</span> &middot; <a href="ux-theme-5-otp.html">UX-THEME-5 OTP</a> <span class="badge">v1 In review</span> &middot; <a href="ux-theme-6-forgot.html">UX-THEME-6 Forgot/Reset</a> <span class="badge">v1 In review</span></h3><div class="pair" style="margin:10px 0"><div><img src="shots/ux11-dark.png" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/ux11-light.png" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div><div class="pair" style="margin:10px 0"><div><img src="shots/ux5-dark.png" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/ux5-light.png" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div>
+  <h3><a href="ux-theme-3-onboarding.html">UX-THEME-3 Splash + onboarding</a> &middot; <a href="ux-theme-8-transactions.html">UX-THEME-8 Transactions</a> &middot; <a href="ux-theme-9-add-expense.html">UX-THEME-9 Add expense</a> &middot; <a href="ux-theme-10-budget-plan.html">UX-THEME-10 Budget plan</a> &middot; <a href="ux-theme-13-master-categories.html">UX-THEME-13 Master page (Categories)</a> <span class="badge">v1 In review</span></h3><div class="pair" style="margin:10px 0"><div><img src="shots/ux3-dark.png" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/ux3-light.png" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div><div class="pair" style="margin:10px 0"><div><img src="shots/ux9-dark.png" alt="dark" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Dark</p></div><div><img src="shots/ux9-light.png" alt="light" style="max-width:100%;border-radius:10px;border:1px solid #9C93B8"><p class="cap">Light</p></div></div>
   <p>Also: UX-THEME-1 v1.1 (dark a11y column) is in <a href="ux-theme-1-tokens.html#v11">ux-theme-1-tokens.html#v11</a>.</p>
-  <h2>Planned (not started; next: 3, 8, 9, 10, 13)</h2>
-  <table class="t"><thead><tr><th>Order</th><th>ID</th><th>Page</th></tr></thead><tbody>
-  <tr><td>1</td><td>UX-THEME-3</td><td>Splash + onboarding</td></tr><tr><td>2</td><td>UX-THEME-8</td><td>Transactions list</td></tr><tr><td>3</td><td>UX-THEME-9</td><td>Add expense</td></tr><tr><td>4</td><td>UX-THEME-10</td><td>Budget plan</td></tr><tr><td>5</td><td>UX-THEME-13</td><td>Master page (Categories)</td></tr>
-  </tbody></table>
+  <h2>All 13 designs submitted</h2><p>Remaining work: CTO review rounds and v1.x changes.</p>
 </div>
 
 </body>

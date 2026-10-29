@@ -11,6 +11,8 @@ const ux2 = require('./src/ux2');
 const auth = require('./src/auth');
 const home = require('./src/home');
 const b2 = require('./src/batch2');
+const b3a = require('./src/b3a');
+const b3b = require('./src/b3b');
 
 const out = (f, s) => fs.writeFileSync(path.join(__dirname, f), s);
 const res = C.run();
@@ -23,6 +25,11 @@ out('ux-theme-11-profile.html', b2.buildProfile());
 out('ux-theme-12-edit-profile.html', b2.buildDialog());
 out('ux-theme-5-otp.html', b2.buildOtp());
 out('ux-theme-6-forgot.html', b2.buildForgot());
+out('ux-theme-3-onboarding.html', b3a.build3());
+out('ux-theme-8-transactions.html', b3a.build8());
+out('ux-theme-9-add-expense.html', b3b.build9());
+out('ux-theme-10-budget-plan.html', b3b.build10());
+out('ux-theme-13-master-categories.html', b3b.build13());
 
 // ---------- index.html ----------
 const hasShot = (f) => fs.existsSync(path.join(__dirname, 'shots', f));
@@ -47,11 +54,9 @@ out('index.html', shell({
   <h3><a href="ux-theme-4-auth.html">UX-THEME-4 Register / Login (lockout, offline, errors)</a> <span class="badge">v1 In review</span></h3>${shotPair('ux4-dark.png', 'ux4-light.png')}
   <h3><a href="ux-theme-7-home.html">UX-THEME-7 Home (default, over budget, empty, 1200 px)</a> <span class="badge">v1 In review</span></h3>${shotPair('ux7-dark.png', 'ux7-light.png')}
   <h3><a href="ux-theme-11-profile.html">UX-THEME-11 Profile</a> <span class="badge">v1 In review</span> &middot; <a href="ux-theme-12-edit-profile.html">UX-THEME-12 Edit-profile dialog</a> <span class="badge">v1 In review</span> &middot; <a href="ux-theme-5-otp.html">UX-THEME-5 OTP</a> <span class="badge">v1 In review</span> &middot; <a href="ux-theme-6-forgot.html">UX-THEME-6 Forgot/Reset</a> <span class="badge">v1 In review</span></h3>${shotPair('ux11-dark.png', 'ux11-light.png')}${shotPair('ux5-dark.png', 'ux5-light.png')}
+  <h3><a href="ux-theme-3-onboarding.html">UX-THEME-3 Splash + onboarding</a> &middot; <a href="ux-theme-8-transactions.html">UX-THEME-8 Transactions</a> &middot; <a href="ux-theme-9-add-expense.html">UX-THEME-9 Add expense</a> &middot; <a href="ux-theme-10-budget-plan.html">UX-THEME-10 Budget plan</a> &middot; <a href="ux-theme-13-master-categories.html">UX-THEME-13 Master page (Categories)</a> <span class="badge">v1 In review</span></h3>${shotPair('ux3-dark.png', 'ux3-light.png')}${shotPair('ux9-dark.png', 'ux9-light.png')}
   <p>Also: UX-THEME-1 v1.1 (dark a11y column) is in <a href="ux-theme-1-tokens.html#v11">ux-theme-1-tokens.html#v11</a>.</p>
-  <h2>Planned (not started; next: 3, 8, 9, 10, 13)</h2>
-  <table class="t"><thead><tr><th>Order</th><th>ID</th><th>Page</th></tr></thead><tbody>
-  ${planned.map(([id, n, o]) => `<tr><td>${o}</td><td>${id}</td><td>${n}</td></tr>`).join('')}
-  </tbody></table>
+  <h2>All 13 designs submitted</h2><p>Remaining work: CTO review rounds and v1.x changes.</p>
 </div>`,
 }));
 

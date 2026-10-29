@@ -214,4 +214,4 @@ function buildForgot() {
   <tr><td>Copy</td><td>"Forgot password?", "Request a reset token, then set a new password for your account.", "Send Reset Token", "If the account exists, a reset code was sent. Enter it below.", "Reset Password", "Back to Login", "Reset token is invalid or has expired.", "Too many reset requests. Try again in N minutes."</td></tr></tbody></table></div></div>`;
   return shell({ title: 'BudgetMe Forgot Password', body, extraCss: CSS });
 }
-module.exports = { buildProfile, buildDialog, buildOtp, buildForgot };
+module.exports = { buildProfile, buildDialog, buildOtp, buildForgot, CSS, pair, topnav, cdBtn, banner429 };

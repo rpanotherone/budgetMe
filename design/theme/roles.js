@@ -33,6 +33,7 @@ const roles = [
   ['focusRing', '#A78BFA', '#5B21D9', true, 'NEW ROLE (proposed): 2 px keyboard-focus ring with 2 px offset on buttons, tiles, radios, nav items (web/desktop). Needed because brand is only 2.6-3.1:1 on dark surfaces. Dark has no custom focus ring today, so nothing existing changes.'],
   ['warningContainer', '#3B2F0B', '#FEF3C7', true, 'NEW ROLE (proposed): offline / warning banner fill (today raw Color(0xFF3B2F0B) in register_page; sync_status uses amber 20%). Needed so the banner has a role instead of an inline colour.'],
   ['onWarningContainer', '#FDE68A', '#78350F', true, 'NEW ROLE (proposed): text on warningContainer (today raw Color(0xFFFDE68A)). The banner border and icon use amberText.'],
+  ['chartBlue', '#93C5FD', '#1D4ED8', true, 'NEW ROLE (proposed): first member of the reserved chartPalette: blue category/chart colour (Utilities, Reports, info icon). Dark = #93C5FD already used raw in 4 places; light = derived (blue-300 is 1.8:1 on white).'],
   ['brandContainer', 'rgba(108,46,250,0.30)', 'rgba(108,46,250,0.08)', false, 'NEW ROLE (proposed): Home budget-summary card fill (today brand at 30 %). Light needs a much weaker tint: brand 30 % under dark text fails AA for the caption. Same brand hex, different alpha.'],
   ['brandContainerBorder', 'rgba(108,46,250,0.40)', 'rgba(108,46,250,0.24)', false, 'NEW ROLE (proposed): outline of the summary card (today brand at 40 %). Decorative.'],
 ];

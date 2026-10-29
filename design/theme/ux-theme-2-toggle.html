@@ -133,8 +133,8 @@ table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile .ic { width: 32px; height: 32px; border-radius: var(--r-xs); display: grid; place-items: center; flex: none; }
 .tile .ic svg { width: 18px; height: 18px; }
 .tile .ic.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accentText); }
-.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
-.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--gAmber); }
+.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--gSuccess); }
 .tile .ic.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--dangerText); }
 .tile .tx { flex: 1; min-width: 0; }
 .tile .tt { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
@@ -192,6 +192,12 @@ table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 [data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
 .fld .in.focused { border-width: 1.2px; }
 .nav a.active svg { color: inherit; }
+/* glyph colours on tinted tiles: dark = graphic roles (today), light = *Text roles (UX-THEME-8 check group "Glyphs") */
+[data-theme="dark"], [data-theme="darkA11y"] { --gAmber: var(--amber); --gSuccess: var(--success); --gDanger: var(--danger); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+[data-theme="light"] { --gAmber: var(--amberText); --gSuccess: var(--successText); --gDanger: var(--dangerText); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--g, var(--c)); flex: none; }
+.ci svg { width: 19px; height: 19px; }
+.cm { flex: 1; min-width: 0; } .cn { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
 /* icon sprite helper */
 svg.i { width: 1em; height: 1em; fill: currentColor; }
 
@@ -227,6 +233,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
   --focusRing: #A78BFA;
   --warningContainer: #3B2F0B;
   --onWarningContainer: #FDE68A;
+  --chartBlue: #93C5FD;
   --brandContainer: rgba(108,46,250,0.30);
   --brandContainerBorder: rgba(108,46,250,0.40);
 }
@@ -261,6 +268,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
   --focusRing: #5B21D9;
   --warningContainer: #FEF3C7;
   --onWarningContainer: #78350F;
+  --chartBlue: #1D4ED8;
   --brandContainer: rgba(108,46,250,0.08);
   --brandContainerBorder: rgba(108,46,250,0.24);
 }
@@ -1095,7 +1103,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
 <script>
 
 (function () {
-  var ROLES = {"dark":{"background":[15,10,30,1],"backgroundGradientStart":[42,15,110,1],"backgroundGradientEnd":[15,10,30,1],"surface":[26,16,48,1],"surfaceHigh":[37,24,64,1],"card":[255,255,255,0.08],"cardHigh":[255,255,255,0.13],"field":[255,255,255,0.1],"border":[255,255,255,0.12],"borderStrong":[255,255,255,0.12],"textPrimary":[255,255,255,1],"textSecondary":[255,255,255,0.7],"textTertiary":[255,255,255,0.45],"onBrand":[255,255,255,1],"brand":[108,46,250,1],"brandDeep":[79,70,229,1],"accent":[167,139,250,1],"accentText":[167,139,250,1],"amber":[245,158,11,1],"amberText":[252,211,77,1],"success":[16,185,129,1],"successText":[110,231,183,1],"danger":[239,68,68,1],"dangerText":[252,165,165,1],"scrim":[0,0,0,0.54],"shadow":[0,0,0,0],"focusRing":[167,139,250,1],"warningContainer":[59,47,11,1],"onWarningContainer":[253,230,138,1],"brandContainer":[108,46,250,0.3],"brandContainerBorder":[108,46,250,0.4]},"light":{"background":[244,240,255,1],"backgroundGradientStart":[228,218,255,1],"backgroundGradientEnd":[244,240,255,1],"surface":[248,246,255,1],"surfaceHigh":[255,255,255,1],"card":[255,255,255,1],"cardHigh":[239,233,255,1],"field":[236,231,250,1],"border":[226,219,243,1],"borderStrong":[131,124,160,1],"textPrimary":[15,10,30,1],"textSecondary":[74,68,102,1],"textTertiary":[89,82,122,1],"onBrand":[255,255,255,1],"brand":[108,46,250,1],"brandDeep":[79,70,229,1],"accent":[167,139,250,1],"accentText":[91,33,217,1],"amber":[194,98,10,1],"amberText":[146,64,14,1],"success":[5,150,105,1],"successText":[6,95,70,1],"danger":[239,68,68,1],"dangerText":[163,27,27,1],"scrim":[15,10,30,0.48],"shadow":[46,20,110,0.12],"focusRing":[91,33,217,1],"warningContainer":[254,243,199,1],"onWarningContainer":[120,53,15,1],"brandContainer":[108,46,250,0.08],"brandContainerBorder":[108,46,250,0.24]}};
+  var ROLES = {"dark":{"background":[15,10,30,1],"backgroundGradientStart":[42,15,110,1],"backgroundGradientEnd":[15,10,30,1],"surface":[26,16,48,1],"surfaceHigh":[37,24,64,1],"card":[255,255,255,0.08],"cardHigh":[255,255,255,0.13],"field":[255,255,255,0.1],"border":[255,255,255,0.12],"borderStrong":[255,255,255,0.12],"textPrimary":[255,255,255,1],"textSecondary":[255,255,255,0.7],"textTertiary":[255,255,255,0.45],"onBrand":[255,255,255,1],"brand":[108,46,250,1],"brandDeep":[79,70,229,1],"accent":[167,139,250,1],"accentText":[167,139,250,1],"amber":[245,158,11,1],"amberText":[252,211,77,1],"success":[16,185,129,1],"successText":[110,231,183,1],"danger":[239,68,68,1],"dangerText":[252,165,165,1],"scrim":[0,0,0,0.54],"shadow":[0,0,0,0],"focusRing":[167,139,250,1],"warningContainer":[59,47,11,1],"onWarningContainer":[253,230,138,1],"chartBlue":[147,197,253,1],"brandContainer":[108,46,250,0.3],"brandContainerBorder":[108,46,250,0.4]},"light":{"background":[244,240,255,1],"backgroundGradientStart":[228,218,255,1],"backgroundGradientEnd":[244,240,255,1],"surface":[248,246,255,1],"surfaceHigh":[255,255,255,1],"card":[255,255,255,1],"cardHigh":[239,233,255,1],"field":[236,231,250,1],"border":[226,219,243,1],"borderStrong":[131,124,160,1],"textPrimary":[15,10,30,1],"textSecondary":[74,68,102,1],"textTertiary":[89,82,122,1],"onBrand":[255,255,255,1],"brand":[108,46,250,1],"brandDeep":[79,70,229,1],"accent":[167,139,250,1],"accentText":[91,33,217,1],"amber":[194,98,10,1],"amberText":[146,64,14,1],"success":[5,150,105,1],"successText":[6,95,70,1],"danger":[239,68,68,1],"dangerText":[163,27,27,1],"scrim":[15,10,30,0.48],"shadow":[46,20,110,0.12],"focusRing":[91,33,217,1],"warningContainer":[254,243,199,1],"onWarningContainer":[120,53,15,1],"chartBlue":[29,78,216,1],"brandContainer":[108,46,250,0.08],"brandContainerBorder":[108,46,250,0.24]}};
   function css(c) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + Math.max(0, Math.min(1, c[3])).toFixed(3) + ')'; }
   function lerp(a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); }
   function ease(t) { return t * t * (3 - 2 * t); } // close to Curves.easeInOut
