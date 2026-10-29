@@ -120,8 +120,7 @@ class _HoldingsList extends StatelessWidget {
             color: context.bm.accent,
             title: 'Reliance Ind.',
             subtitle: 'NSE | 12 shares',
-            trailing:
-                _MoneyTrail(value: '₹36,240', meta: '+18.2%', good: true),
+            trailing: _MoneyTrail(value: '₹36,240', meta: '+18.2%', good: true),
           ),
           MasterIconRow(
             comingSoon: 'Holding details',
@@ -138,8 +137,7 @@ class _HoldingsList extends StatelessWidget {
             color: context.bm.amber,
             title: 'SGB Gold 2022',
             subtitle: '4g | Sovereign',
-            trailing:
-                _MoneyTrail(value: '₹62,800', meta: '+6.1%', good: true),
+            trailing: _MoneyTrail(value: '₹62,800', meta: '+6.1%', good: true),
           ),
           MasterIconRow(
             comingSoon: 'Holding details',
@@ -147,8 +145,7 @@ class _HoldingsList extends StatelessWidget {
             color: context.bm.danger,
             title: 'Zomato Ltd.',
             subtitle: 'NSE | 200 shares',
-            trailing:
-                _MoneyTrail(value: '₹24,600', meta: '-3.8%', good: false),
+            trailing: _MoneyTrail(value: '₹24,600', meta: '-3.8%', good: false),
             last: true,
           ),
         ],
@@ -184,7 +181,8 @@ class _MoneyTrail extends StatelessWidget {
         Text(
           meta,
           style: TextStyle(
-            color: context.bm.legible(good ? context.bm.success : context.bm.danger),
+            color: context.bm
+                .legible(good ? context.bm.success : context.bm.danger),
             fontWeight: FontWeight.w800,
             fontSize: 11,
           ),

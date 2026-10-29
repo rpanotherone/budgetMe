@@ -107,8 +107,7 @@ class _PlanSummaryCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('Total envelope: ₹60,000',
-                    style: context.bmText.caption),
+                Text('Total envelope: ₹60,000', style: context.bmText.caption),
               ],
             ),
           ),
@@ -219,9 +218,8 @@ class _AllocationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : Border(bottom: BorderSide(color: context.bm.border)),
+        border:
+            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -293,31 +291,31 @@ class _AddCategoryButton extends StatelessWidget {
       label: 'Add category',
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: context.bm.brand.withValues(alpha: 0.35),
-          style: BorderStyle.solid,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: context.bm.brand.withValues(alpha: 0.35),
+            style: BorderStyle.solid,
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(Icons.add_rounded, color: context.bm.brand, size: 18),
-            SizedBox(width: 6),
-            Text(
-              'Add category',
-              style: TextStyle(
-                color: context.bm.accent,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+        child: Padding(
+          padding: EdgeInsets.all(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(Icons.add_rounded, color: context.bm.brand, size: 18),
+              SizedBox(width: 6),
+              Text(
+                'Add category',
+                style: TextStyle(
+                  color: context.bm.accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -332,7 +330,8 @@ class _ThresholdNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(Icons.info_outline_rounded, color: context.bm.amberText, size: 18),
+          Icon(Icons.info_outline_rounded,
+              color: context.bm.amberText, size: 18),
           SizedBox(width: 8),
           Expanded(
             child: Text(

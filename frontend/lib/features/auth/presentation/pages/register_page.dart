@@ -312,7 +312,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   value: _passwordStrength.value,
                   minHeight: 6,
                   color: _passwordStrength.color,
-                  backgroundColor: context.bm.textPrimary.withValues(alpha: 0.1),
+                  backgroundColor:
+                      context.bm.textPrimary.withValues(alpha: 0.1),
                 ),
               ),
             ],
@@ -369,7 +370,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         setState(() {
                           _formError = null;
                           if (router == null) {
-                            _loginMode = !_loginMode; // no router (isolated widget): local toggle
+                            _loginMode =
+                                !_loginMode; // no router (isolated widget): local toggle
                           }
                         });
                         router?.replace(_loginMode ? '/register' : loginPath);

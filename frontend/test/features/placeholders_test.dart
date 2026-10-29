@@ -39,11 +39,13 @@ void main() {
     await pumpAppPage(tester, '/categories', const CategoriesPage(),
         size: const Size(430, 2400));
     await expectSoon(tester, find.byTooltip('Add category'), 'Add category');
-    await expectSoon(tester, find.bySemanticsLabel('Category details'),
-        'Category details');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Category details'), 'Category details');
     await expectSoon(tester, find.bySemanticsLabel('Expense'), 'Expense view');
-    await expectSoon(tester, find.bySemanticsLabel('Save Category'), 'Save Category');
-    await expectSoon(tester, find.bySemanticsLabel('Category name'), 'Category name');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Save Category'), 'Save Category');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Category name'), 'Category name');
   });
 
   testWidgets('Groups', (tester) async {
@@ -61,13 +63,15 @@ void main() {
   testWidgets('Investments and Loans', (tester) async {
     await pumpAppPage(tester, '/investments', const InvestmentsPage(),
         size: const Size(430, 2400));
-    await expectSoon(tester, find.byTooltip('Add investment'), 'Add investment');
+    await expectSoon(
+        tester, find.byTooltip('Add investment'), 'Add investment');
     await expectSoon(
         tester, find.bySemanticsLabel('Holding details'), 'Holding details');
     await pumpAppPage(tester, '/loans', const LoansPage(),
         size: const Size(430, 2400));
     await expectSoon(tester, find.byTooltip('Add loan'), 'Add loan');
-    await expectSoon(tester, find.bySemanticsLabel('Loan details'), 'Loan details');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Loan details'), 'Loan details');
     await expectSoon(
         tester, find.bySemanticsLabel('Record Repayment'), 'Record Repayment');
   });
@@ -86,8 +90,8 @@ void main() {
         size: const Size(430, 2400));
     await expectSoon(tester, find.bySemanticsLabel('PDF Report format'),
         'PDF Report format');
-    await expectSoon(tester, find.bySemanticsLabel('Share via Email'),
-        'Share via Email');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Share via Email'), 'Share via Email');
     await expectSoon(
         tester, find.bySemanticsLabel('Generate Export'), 'Generate Export');
   });
@@ -116,14 +120,16 @@ void main() {
     expect(find.bySemanticsLabel('Color 4, selected'), findsOneWidget);
     await expectSoon(tester, find.bySemanticsLabel('Apply to Category'),
         'Apply to Category');
-    await expectSoon(tester, find.bySemanticsLabel('Custom color'), 'Custom color');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Custom color'), 'Custom color');
   });
 
   testWidgets('Budget plan', (tester) async {
     await pumpAppPage(tester, '/budget-plan', const BudgetPlanPage(),
         size: const Size(430, 2400));
     await expectSoon(tester, find.bySemanticsLabel('Edit plan'), 'Edit plan');
-    await expectSoon(tester, find.bySemanticsLabel('Add category'), 'Add category');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Add category'), 'Add category');
     await expectSoon(tester, find.bySemanticsLabel('Edit Dining allocation'),
         'Edit Dining allocation');
     await expectSoon(tester, find.bySemanticsLabel('Continue to Review'),
@@ -136,9 +142,10 @@ void main() {
     await expectSoon(tester, find.byTooltip('Notification settings'),
         'Notification settings');
     await expectSoon(tester, find.text('Mark all read'), 'Mark all read');
-    await expectSoon(tester, find.bySemanticsLabel('Alerts notifications'),
-        'Alerts filter');
-    await expectSoon(tester, find.bySemanticsLabel('View budget'), 'View budget');
+    await expectSoon(
+        tester, find.bySemanticsLabel('Alerts notifications'), 'Alerts filter');
+    await expectSoon(
+        tester, find.bySemanticsLabel('View budget'), 'View budget');
 
     await pumpAppPage(tester, '/sync-status', const SyncStatusPage(),
         size: const Size(430, 2400));
@@ -155,10 +162,10 @@ void main() {
       await pumpAppPage(tester, '/profile', const ProfilePage(),
           size: const Size(430, 2000));
       drainOverflow(tester);
+      await expectSoon(tester, find.bySemanticsLabel(RegExp('^Currency')),
+          'Currency settings');
       await expectSoon(
-          tester, find.bySemanticsLabel(RegExp('^Currency')), 'Currency settings');
-      await expectSoon(tester, find.bySemanticsLabel('Change Password'),
-          'Change password');
+          tester, find.bySemanticsLabel('Change Password'), 'Change password');
       await expectSoon(tester, find.bySemanticsLabel(RegExp('^Language')),
           'Language settings');
     });

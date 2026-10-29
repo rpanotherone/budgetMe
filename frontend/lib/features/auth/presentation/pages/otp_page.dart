@@ -179,7 +179,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             BmButton(
               label: _loading
                   ? 'Sending...'
-                  : (_cooldown > 0 ? 'Send OTP (wait ${_cooldown}s)' : 'Send OTP'),
+                  : (_cooldown > 0
+                      ? 'Send OTP (wait ${_cooldown}s)'
+                      : 'Send OTP'),
               icon: Icons.sms_rounded,
               onPressed: _loading || _cooldown > 0 ? null : _sendOtp,
             ),

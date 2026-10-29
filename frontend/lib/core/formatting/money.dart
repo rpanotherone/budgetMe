@@ -30,9 +30,8 @@ String formatInr(
   final bool showDecimals = fixedDecimals || fraction != 0;
   final String decimals =
       showDecimals ? '.${fraction.toString().padLeft(2, '0')}' : '';
-  final String sign = negative && paise != 0
-      ? minusSign
-      : (showPlus && paise > 0 ? '+' : '');
+  final String sign =
+      negative && paise != 0 ? minusSign : (showPlus && paise > 0 ? '+' : '');
   return '$sign$rupeeSymbol$grouped$decimals';
 }
 
@@ -56,8 +55,7 @@ String _indianGroup(String digits) {
 /// Parses user-typed amount text ("1,250.5", "₹ 99"). Returns null when empty/invalid or when it has more
 /// than 2 decimals. Never throws.
 double? parseMoneyInput(String text) {
-  final String cleaned =
-      text.replaceAll(RegExp(r'[\s,₹]'), '');
+  final String cleaned = text.replaceAll(RegExp(r'[\s,₹]'), '');
   if (!RegExp(r'^\d+(\.\d{1,2})?$|^\.\d{1,2}$').hasMatch(cleaned)) {
     return null;
   }

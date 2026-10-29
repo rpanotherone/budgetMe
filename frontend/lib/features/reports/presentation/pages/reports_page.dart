@@ -57,9 +57,7 @@ class ReportsPage extends ConsumerWidget {
             MasterStat(
                 label: 'Actual', value: '₹42.8k', color: context.bm.danger),
             MasterStat(
-                label: 'Variance',
-                value: '+₹17.2k',
-                color: context.bm.success),
+                label: 'Variance', value: '+₹17.2k', color: context.bm.success),
           ],
         ),
         const MasterSectionLabel('Category breakdown'),
@@ -135,7 +133,8 @@ class _ReportBar extends StatelessWidget {
               Expanded(
                   child: Text(name,
                       style: TextStyle(
-                          color: context.bm.textPrimary, fontWeight: FontWeight.w800))),
+                          color: context.bm.textPrimary,
+                          fontWeight: FontWeight.w800))),
               Text(amount,
                   style: TextStyle(
                       color: color, fontSize: 12, fontWeight: FontWeight.w800)),

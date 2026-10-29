@@ -43,7 +43,12 @@ void main() {
   });
 
   // The four pages named in the owner's accessibility baseline get the full text-scale matrix.
-  for (final path in <String>['/home', '/transactions', '/add-expense', '/profile']) {
+  for (final path in <String>[
+    '/home',
+    '/transactions',
+    '/add-expense',
+    '/profile'
+  ]) {
     for (final scale in <double>[1.0, 1.3, 2.0]) {
       testWidgets('$path @360px text scale $scale: no overflow',
           (tester) async {

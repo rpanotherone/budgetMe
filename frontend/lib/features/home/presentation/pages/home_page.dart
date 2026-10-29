@@ -513,9 +513,8 @@ class _CategoryRow extends StatelessWidget {
     final percent = (progress * 100).round();
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : Border(bottom: BorderSide(color: context.bm.border)),
+        border:
+            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -529,7 +528,8 @@ class _CategoryRow extends StatelessWidget {
               child: SizedBox(
                 width: 34,
                 height: 34,
-                child: Icon(category.icon, color: context.bm.tone(category.tone), size: 19),
+                child: Icon(category.icon,
+                    color: context.bm.tone(category.tone), size: 19),
               ),
             ),
             const SizedBox(width: 12),
@@ -552,7 +552,8 @@ class _CategoryRow extends StatelessWidget {
                       value: progress.clamp(0, 1),
                       minHeight: 4,
                       color: context.bm.tone(category.tone),
-                      backgroundColor: context.bm.textPrimary.withValues(alpha: 0.08),
+                      backgroundColor:
+                          context.bm.textPrimary.withValues(alpha: 0.08),
                     ),
                   ),
                 ],
@@ -657,8 +658,8 @@ class _TransactionRow extends StatelessWidget {
           Text(
             formatInr(entry.signedAmount, showPlus: income),
             style: TextStyle(
-              color: context.bm.legible(
-                  income ? context.bm.success : context.bm.danger),
+              color: context.bm
+                  .legible(income ? context.bm.success : context.bm.danger),
               fontSize: 14,
               fontWeight: FontWeight.w900,
             ),

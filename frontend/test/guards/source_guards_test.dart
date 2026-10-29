@@ -9,7 +9,8 @@ List<File> _dartFiles(String dir) => Directory(dir)
     .where((f) => f.path.endsWith('.dart'))
     .toList();
 
-bool _isAuth(File f) => f.path.replaceAll('\\', '/').contains('/features/auth/');
+bool _isAuth(File f) =>
+    f.path.replaceAll('\\', '/').contains('/features/auth/');
 
 void main() {
   test('no "Rs" currency text anywhere in lib (use formatInr / the rupee sign)',
@@ -29,7 +30,8 @@ void main() {
 
   test('no silent no-op handlers in pages or shared widgets', () {
     final offenders = <String>[];
-    final noop = RegExp(r'on(Pressed|Tap|Changed)\s*:\s*(\(_?\)|\(\w*\))\s*\{\s*\}');
+    final noop =
+        RegExp(r'on(Pressed|Tap|Changed)\s*:\s*(\(_?\)|\(\w*\))\s*\{\s*\}');
     for (final f in <File>[
       ..._dartFiles('lib/features').where((f) => !_isAuth(f)),
       ..._dartFiles('lib/core/widgets'),
@@ -59,7 +61,8 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('no AppColors or raw Color(0x...) outside core/theme (use context.bm roles)',
+  test(
+      'no AppColors or raw Color(0x...) outside core/theme (use context.bm roles)',
       () {
     final offenders = <String>[];
     final raw = RegExp(r'AppColors\.|Color\(0x');
@@ -79,9 +82,11 @@ void main() {
 
   test('the old app/theme.dart alias is gone (FE-025)', () {
     expect(File('lib/app/theme.dart').existsSync(), isFalse);
-    final lightIsDark = RegExp(r'buildLightTheme\(\)\s*\{\s*return buildBudgetMeTheme');
+    final lightIsDark =
+        RegExp(r'buildLightTheme\(\)\s*\{\s*return buildBudgetMeTheme');
     for (final f in _dartFiles('lib')) {
-      expect(lightIsDark.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+      expect(lightIsDark.hasMatch(f.readAsStringSync()), isFalse,
+          reason: f.path);
     }
   });
 }

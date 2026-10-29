@@ -43,8 +43,8 @@ void main() {
     });
 
     test('a protected page opened while offline carries itself', () {
-      final r = _r('/transactions',
-          offline: true, full: '/transactions?mock=empty');
+      final r =
+          _r('/transactions', offline: true, full: '/transactions?mock=empty');
       expect(
           r,
           '/register?mode=login&from='

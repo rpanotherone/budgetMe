@@ -76,7 +76,8 @@ class _OfflineBannerState extends State<_OfflineBanner> {
               children: <Widget>[
                 Text('You are offline',
                     style: TextStyle(
-                        color: context.bm.amberText, fontWeight: FontWeight.w900)),
+                        color: context.bm.amberText,
+                        fontWeight: FontWeight.w900)),
                 Text('Changes saved locally. Will sync when online.',
                     style: context.bmText.caption),
               ],
@@ -288,7 +289,8 @@ class _ConflictCard extends StatelessWidget {
                 SizedBox(width: 8),
                 Text('Conflict detected',
                     style: TextStyle(
-                        color: context.bm.dangerText, fontWeight: FontWeight.w900)),
+                        color: context.bm.dangerText,
+                        fontWeight: FontWeight.w900)),
               ],
             ),
             const SizedBox(height: 8),

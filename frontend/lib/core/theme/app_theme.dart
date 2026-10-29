@@ -48,6 +48,29 @@ ThemeData buildTheme(BmColors c, ColorScheme scheme, Brightness brightness) {
       elevation: 0,
       centerTitle: false,
     ),
+    switchTheme: SwitchThemeData(
+      // D-8: the thumb is the page background role (7.0:1 on the success track in dark, 3.4:1 in light).
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? c.background
+            : c.textTertiary,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? c.success : c.field,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : c.borderStrong,
+      ),
+    ),
+    radioTheme: RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? c.accentText
+            : c.borderStrong,
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.field,
@@ -56,11 +79,11 @@ ThemeData buildTheme(BmColors c, ColorScheme scheme, Brightness brightness) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide(color: c.border),
+        borderSide: BorderSide(color: c.borderStrong),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide(color: c.brand, width: 1.2),
+        borderSide: BorderSide(color: c.focusRing, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),

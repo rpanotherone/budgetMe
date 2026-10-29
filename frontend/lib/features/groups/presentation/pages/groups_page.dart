@@ -108,7 +108,8 @@ class _GroupCard extends StatelessWidget {
               children: <Widget>[
                 Text(title,
                     style: TextStyle(
-                        color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
+                        color: context.bm.textPrimary,
+                        fontWeight: FontWeight.w900)),
                 Text(subtitle, style: context.bmText.caption),
               ],
             ),
@@ -207,7 +208,8 @@ class _MemberRow extends StatelessWidget {
               backgroundColor: color,
               child: Text(initials,
                   style: TextStyle(
-                      color: context.bm.textPrimary, fontWeight: FontWeight.w900))),
+                      color: context.bm.textPrimary,
+                      fontWeight: FontWeight.w900))),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -215,7 +217,8 @@ class _MemberRow extends StatelessWidget {
                 children: <Widget>[
                   Text(name,
                       style: TextStyle(
-                          color: context.bm.textPrimary, fontWeight: FontWeight.w800)),
+                          color: context.bm.textPrimary,
+                          fontWeight: FontWeight.w800)),
                   Text(subtitle, style: context.bmText.caption),
                 ]),
           ),
@@ -250,7 +253,8 @@ class _SplitExpenseCard extends StatelessWidget {
               status: 'Pending',
               color: context.bm.amber),
           SizedBox(height: 10),
-          BmComingSoonButton(label: 'Send reminders', variant: BmButtonVariant.secondary),
+          BmComingSoonButton(
+              label: 'Send reminders', variant: BmButtonVariant.secondary),
         ],
       ),
     );

@@ -57,7 +57,8 @@ void main() {
     });
 
     testWidgets('loading shows skeletons, not data', (tester) async {
-      await pumpAppPage(tester, '/home', const HomePage(scenario: MockScenario.loading),
+      await pumpAppPage(
+          tester, '/home', const HomePage(scenario: MockScenario.loading),
           settle: false, overrides: [_clock()]);
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.byType(BmLoading), findsOneWidget);
@@ -84,7 +85,8 @@ void main() {
           overrides: [_clock()]);
       drainOverflow(tester);
       expect(find.byType(BmErrorState), findsOneWidget);
-      expect(find.textContaining('Could not connect to the server'), findsOneWidget);
+      expect(find.textContaining('Could not connect to the server'),
+          findsOneWidget);
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.byType(BmErrorState), findsOneWidget); // mock error persists
@@ -99,7 +101,8 @@ void main() {
       drainOverflow(tester);
       expect(find.text('TODAY'), findsOneWidget);
       expect(find.text('YESTERDAY'), findsOneWidget);
-      expect(find.text('3 MAR 2026'), findsOneWidget); // 12 days before the 15th
+      expect(
+          find.text('3 MAR 2026'), findsOneWidget); // 12 days before the 15th
       expect(find.text('−₹680'), findsOneWidget);
       expect(find.text('−₹2,340'), findsOneWidget);
       expect(find.text('+₹85,000'), findsOneWidget);

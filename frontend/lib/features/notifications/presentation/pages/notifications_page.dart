@@ -107,19 +107,19 @@ class _NotificationsHeader extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.bm.track,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              decoration: BoxDecoration(
+                color: context.bm.track,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Row(
+                children: const <Widget>[
+                  _Tab(label: 'All', selected: true),
+                  _Tab(label: 'Alerts'),
+                  _Tab(label: 'Insights'),
+                  _Tab(label: 'System'),
+                ],
+              ),
             ),
-            child: Row(
-              children: const <Widget>[
-                _Tab(label: 'All', selected: true),
-                _Tab(label: 'Alerts'),
-                _Tab(label: 'Insights'),
-                _Tab(label: 'System'),
-              ],
-            ),
-          ),
           ),
         ],
       ),
@@ -141,9 +141,8 @@ class _Tab extends StatelessWidget {
         child: BmTap(
           label: '$label notifications',
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          onTap: selected
-              ? null
-              : () => showComingSoon(context, '$label filter'),
+          onTap:
+              selected ? null : () => showComingSoon(context, '$label filter'),
           child: Container(
             width: double.infinity,
             margin: const EdgeInsets.all(4),

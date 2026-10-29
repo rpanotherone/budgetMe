@@ -100,20 +100,21 @@ class _IconManagerPageState extends State<IconManagerPage> {
               onTap: () => setState(() => _icon = index),
               borderRadius: BorderRadius.circular(AppRadius.sm),
               child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: selected ? context.bm.brand : context.bm.card,
-                border: Border.all(
-                  color: selected ? context.bm.onBrand : context.bm.border,
-                  width: selected ? 2 : 1,
+                decoration: BoxDecoration(
+                  color: selected ? context.bm.brand : context.bm.card,
+                  border: Border.all(
+                    color: selected ? context.bm.onBrand : context.bm.border,
+                    width: selected ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
+                child: Icon(
+                  icons[index],
+                  color:
+                      selected ? context.bm.onBrand : context.bm.textSecondary,
+                  size: 20,
+                ),
               ),
-              child: Icon(
-                icons[index],
-                color: selected ? context.bm.onBrand : context.bm.textSecondary,
-                size: 20,
-              ),
-            ),
             );
           },
         ),
@@ -159,8 +160,8 @@ class _IconManagerPageState extends State<IconManagerPage> {
                     border: Border.all(color: context.bm.border),
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
-                  child: Icon(Icons.add_rounded,
-                      color: context.bm.textTertiary),
+                  child:
+                      Icon(Icons.add_rounded, color: context.bm.textTertiary),
                 ),
               ),
             ),
@@ -195,10 +196,11 @@ class _PreviewCard extends StatelessWidget {
               children: <Widget>[
                 Text('Dining Out',
                     style: TextStyle(
-                        color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
+                        color: context.bm.textPrimary,
+                        fontWeight: FontWeight.w900)),
                 Text('Selected icon and color preview',
-                    style:
-                        TextStyle(color: context.bm.textTertiary, fontSize: 11)),
+                    style: TextStyle(
+                        color: context.bm.textTertiary, fontSize: 11)),
               ],
             ),
           ),

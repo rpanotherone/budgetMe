@@ -127,7 +127,9 @@ class MasterToggle extends StatelessWidget {
                     entry.value,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected ? context.bm.onBrand : context.bm.textTertiary,
+                      color: selected
+                          ? context.bm.onBrand
+                          : context.bm.textTertiary,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -168,9 +170,8 @@ class MasterIconRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final row = DecoratedBox(
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : Border(bottom: BorderSide(color: context.bm.border)),
+        border:
+            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),

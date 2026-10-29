@@ -191,8 +191,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/home',
         name: 'home',
-        builder: (context, state) =>
-            HomePage(scenario: _mockScenario(state)),
+        builder: (context, state) => HomePage(scenario: _mockScenario(state)),
       ),
       GoRoute(
         path: '/budget-plan',

@@ -267,8 +267,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     _PickerField(
                       label: 'Category',
                       icon: _category?.icon ?? Icons.category_rounded,
-                      iconColor:
-                          _category == null ? null : context.bm.tone(_category!.tone),
+                      iconColor: _category == null
+                          ? null
+                          : context.bm.tone(_category!.tone),
                       value: _category?.name,
                       placeholder: 'Select a category',
                       errorText: categoryError,
@@ -618,8 +619,7 @@ class _RecurringCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.refresh_rounded,
-                  color: context.bm.accent, size: 20),
+              Icon(Icons.refresh_rounded, color: context.bm.accent, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Recurring', style: context.bmText.body),
@@ -756,8 +756,7 @@ class _PickerSheet<T> extends StatelessWidget {
                     title: Text(labelOf(item),
                         style: TextStyle(color: context.bm.textPrimary)),
                     trailing: item == selected
-                        ? Icon(Icons.check_rounded,
-                            color: context.bm.accent)
+                        ? Icon(Icons.check_rounded, color: context.bm.accent)
                         : null,
                     selected: item == selected,
                     onTap: () => Navigator.of(context).pop(item),

@@ -56,6 +56,7 @@ class BmIconAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+
   /// Defaults to the theme's secondary text colour.
   final Color? color;
 

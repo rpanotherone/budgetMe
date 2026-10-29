@@ -173,10 +173,12 @@ class BmColors extends ThemeExtension<BmColors> {
     cardHigh: Color(0x21FFFFFF),
     field: Color(0x1AFFFFFF),
     border: Color(0x1FFFFFFF),
-    borderStrong: Color(0x1FFFFFFF),
+    // Dark a11y v1.1 (D-1): control boundaries white 38% (3:1+); was 12% (1.4:1).
+    borderStrong: Color(0x61FFFFFF),
     textPrimary: Color(0xFFFFFFFF),
     textSecondary: Color(0xB3FFFFFF),
-    textTertiary: Color(0x99FFFFFF),
+    // Dark a11y v1.1 (D-5): white 58% (4.83:1 worst case); was 60% from the earlier A7 fix, 45% originally.
+    textTertiary: Color(0x94FFFFFF),
     onBrand: Color(0xFFFFFFFF),
     brand: Color(0xFF6C2EFA),
     brandDeep: Color(0xFF4F46E5),
@@ -194,8 +196,10 @@ class BmColors extends ThemeExtension<BmColors> {
     warningContainer: Color(0xFF3B2F0B),
     onWarningContainer: Color(0xFFFDE68A),
     // Float alphas (0.30 / 0.40 / 0.22) exactly as the pre-refactor code used (`withValues(alpha:)`), so dark pixels match.
-    brandContainer: Color.from(alpha: 0.3, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
-    brandContainerBorder: Color.from(alpha: 0.4, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
+    brandContainer: Color.from(
+        alpha: 0.3, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
+    brandContainerBorder: Color.from(
+        alpha: 0.4, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
     info: Color(0xFF93C5FD),
     track: Color.from(alpha: 0.22, red: 0, green: 0, blue: 0),
     chartPalette: _chart,
@@ -313,8 +317,10 @@ class BmColors extends ThemeExtension<BmColors> {
   }) {
     return BmColors(
       background: background ?? this.background,
-      backgroundGradientStart: backgroundGradientStart ?? this.backgroundGradientStart,
-      backgroundGradientEnd: backgroundGradientEnd ?? this.backgroundGradientEnd,
+      backgroundGradientStart:
+          backgroundGradientStart ?? this.backgroundGradientStart,
+      backgroundGradientEnd:
+          backgroundGradientEnd ?? this.backgroundGradientEnd,
       surface: surface ?? this.surface,
       surfaceHigh: surfaceHigh ?? this.surfaceHigh,
       card: card ?? this.card,
@@ -357,8 +363,10 @@ class BmColors extends ThemeExtension<BmColors> {
     Color l(Color a, Color b) => Color.lerp(a, b, t)!;
     return BmColors(
       background: l(background, other.background),
-      backgroundGradientStart: l(backgroundGradientStart, other.backgroundGradientStart),
-      backgroundGradientEnd: l(backgroundGradientEnd, other.backgroundGradientEnd),
+      backgroundGradientStart:
+          l(backgroundGradientStart, other.backgroundGradientStart),
+      backgroundGradientEnd:
+          l(backgroundGradientEnd, other.backgroundGradientEnd),
       surface: l(surface, other.surface),
       surfaceHigh: l(surfaceHigh, other.surfaceHigh),
       card: l(card, other.card),

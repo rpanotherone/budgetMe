@@ -107,10 +107,11 @@ class MockDashboardRepository implements DashboardRepository {
 
 final dashboardRepositoryProvider =
     Provider.family<DashboardRepository, MockScenario>(
-  (ref, scenario) => MockDashboardRepository(ref.watch(clockProvider), scenario),
+  (ref, scenario) =>
+      MockDashboardRepository(ref.watch(clockProvider), scenario),
 );
 
-final dashboardProvider = FutureProvider.autoDispose
-    .family<DashboardData, MockScenario>(
+final dashboardProvider =
+    FutureProvider.autoDispose.family<DashboardData, MockScenario>(
   (ref, scenario) => ref.watch(dashboardRepositoryProvider(scenario)).load(),
 );

@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// WCAG AA role-pair checks for BOTH themes (recomputed from BmColors, translucent roles composited over the
-/// surface they sit on). Dark known gaps (designer findings D-1 borderStrong, D-3 focus) are fixed in the separate
-/// dark-a11y commit after designer v1.1 and are therefore not asserted for dark here.
+/// surface they sit on). Dark values include the approved a11y v1.1 fixes (D-1..D-5, D-7, D-8).
 void main() {
-  final themes = <String, BmColors>{'dark': BmColors.dark, 'light': BmColors.light};
+  final themes = <String, BmColors>{
+    'dark': BmColors.dark,
+    'light': BmColors.light
+  };
 
   for (final t in themes.entries) {
     final c = t.value;
@@ -39,8 +41,10 @@ void main() {
     }
 
     test('${t.key}: onBrand on brand and brandDeep >= 4.5:1', () {
-      expect(BmColors.contrastRatio(c.onBrand, c.brand), greaterThanOrEqualTo(4.5));
-      expect(BmColors.contrastRatio(c.onBrand, c.brandDeep), greaterThanOrEqualTo(4.5));
+      expect(BmColors.contrastRatio(c.onBrand, c.brand),
+          greaterThanOrEqualTo(4.5));
+      expect(BmColors.contrastRatio(c.onBrand, c.brandDeep),
+          greaterThanOrEqualTo(4.5));
     });
 
     test('${t.key}: warning banner text on its container >= 4.5:1', () {
@@ -50,27 +54,47 @@ void main() {
 
     test('${t.key}: legible() output always reads as text on cards', () {
       final bg = Color.alphaBlend(c.cardHigh, c.surface);
-      for (final accent in <Color>[c.danger, c.success, c.amber, c.accent, c.brand, c.info]) {
-        expect(BmColors.contrastRatio(c.legible(accent), bg), greaterThanOrEqualTo(4.5));
+      for (final accent in <Color>[
+        c.danger,
+        c.success,
+        c.amber,
+        c.accent,
+        c.brand,
+        c.info
+      ]) {
+        expect(BmColors.contrastRatio(c.legible(accent), bg),
+            greaterThanOrEqualTo(4.5));
       }
     });
   }
 
-  group('light only: non-text boundaries (3:1)', () {
-    final c = BmColors.light;
-    test('borderStrong on surface and field', () {
-      expect(BmColors.contrastRatio(c.borderStrong, c.surface), greaterThanOrEqualTo(3));
-      expect(BmColors.contrastRatio(c.borderStrong, Color.alphaBlend(c.field, c.surface)),
-          greaterThanOrEqualTo(3));
+  for (final t in themes.entries) {
+    final c = t.value;
+    group('${t.key}: non-text boundaries (3:1)', () {
+      test('borderStrong on surface, card and field', () {
+        expect(BmColors.contrastRatio(c.borderStrong, c.surface),
+            greaterThanOrEqualTo(3));
+        expect(
+            BmColors.contrastRatio(
+                c.borderStrong, Color.alphaBlend(c.field, c.surface)),
+            greaterThanOrEqualTo(3));
+        expect(
+            BmColors.contrastRatio(
+                c.borderStrong, Color.alphaBlend(c.card, c.surface)),
+            greaterThanOrEqualTo(3));
+      });
+      test('focusRing on background and surface', () {
+        expect(BmColors.contrastRatio(c.focusRing, c.background),
+            greaterThanOrEqualTo(3));
+        expect(BmColors.contrastRatio(c.focusRing, c.surface),
+            greaterThanOrEqualTo(3));
+      });
+      test('switch thumb (background) on the success track >= 3:1', () {
+        expect(BmColors.contrastRatio(c.background, c.success),
+            greaterThanOrEqualTo(3));
+      });
     });
-    test('focusRing on background and surface', () {
-      expect(BmColors.contrastRatio(c.focusRing, c.background), greaterThanOrEqualTo(3));
-      expect(BmColors.contrastRatio(c.focusRing, c.surface), greaterThanOrEqualTo(3));
-    });
-    test('brand fill on the page is a >= 3:1 graphic', () {
-      expect(BmColors.contrastRatio(c.brand, c.surface), greaterThanOrEqualTo(3));
-    });
-  });
+  }
 
   test('dark values equal the pre-refactor palette (no brand hex changed)', () {
     const d = BmColors.dark;

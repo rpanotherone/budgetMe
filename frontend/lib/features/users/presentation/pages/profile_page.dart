@@ -206,7 +206,8 @@ class _ProfileContent extends ConsumerWidget {
                           icon: Icons.brightness_6_rounded,
                           iconColor: context.bm.accent,
                           title: 'Appearance',
-                          subtitle: themeModeLabel(ref.watch(themeModeProvider)),
+                          subtitle:
+                              themeModeLabel(ref.watch(themeModeProvider)),
                           semanticHint: 'Opens appearance options',
                           onTap: () => showAppearanceSheet(context),
                           showDivider: false,
@@ -474,9 +475,8 @@ class _ProfileStat extends StatelessWidget {
     return Expanded(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(right: BorderSide(color: context.bm.border)),
+          border:
+              last ? null : Border(right: BorderSide(color: context.bm.border)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),

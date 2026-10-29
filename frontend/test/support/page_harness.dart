@@ -40,13 +40,16 @@ Future<bool> loadRoboto() async {
   var any = false;
   for (final f in dir.listSync().whereType<File>()) {
     final name = f.uri.pathSegments.last;
-    if (name.startsWith('roboto-') && name.endsWith('.ttf') && !name.contains('italic')) {
+    if (name.startsWith('roboto-') &&
+        name.endsWith('.ttf') &&
+        !name.contains('italic')) {
       loader.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
       any = true;
     }
   }
   if (any) await loader.load();
-  final icons = File('$root/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
+  final icons = File(
+      '$root/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
   if (icons.existsSync()) {
     final iconLoader = FontLoader('MaterialIcons')
       ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
@@ -71,7 +74,8 @@ class FakeSession extends AuthSessionController {
 
 /// A router with [page] at [path] and a labelled stub ("ROUTE:/x") for every other app path, so navigation
 /// (go / push / pop) can be asserted without the real pages.
-GoRouter harnessRouter(String path, Widget page, {List<String> initial = const []}) {
+GoRouter harnessRouter(String path, Widget page,
+    {List<String> initial = const []}) {
   return GoRouter(
     initialLocation: path,
     routes: <RouteBase>[

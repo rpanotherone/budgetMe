@@ -334,9 +334,8 @@ class _SummaryCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.bm.surface,
           border: Border(
-            right: last
-                ? BorderSide.none
-                : BorderSide(color: context.bm.border),
+            right:
+                last ? BorderSide.none : BorderSide(color: context.bm.border),
             bottom: BorderSide(color: context.bm.border),
           ),
         ),
@@ -419,7 +418,8 @@ class _TransactionListRow extends StatelessWidget {
                 children: <Widget>[
                   Text(entry.title,
                       style: TextStyle(
-                          color: context.bm.textPrimary, fontWeight: FontWeight.w800)),
+                          color: context.bm.textPrimary,
+                          fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 6,

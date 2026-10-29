@@ -32,7 +32,7 @@ class BmOtpBoxes extends StatelessWidget {
                     ? context.bm.amber
                     : isFilled
                         ? context.bm.brand
-                        : context.bm.border,
+                        : context.bm.borderStrong,
               ),
             ),
             child: SizedBox(

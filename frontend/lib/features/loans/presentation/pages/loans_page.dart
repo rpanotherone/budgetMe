@@ -153,7 +153,8 @@ class _EmiRow extends StatelessWidget {
           children: <Widget>[
             Text(amount,
                 style: TextStyle(
-                    color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
+                    color: context.bm.textPrimary,
+                    fontWeight: FontWeight.w900)),
             BmPill(label: status, color: color),
           ],
         ),
@@ -171,8 +172,7 @@ class _RepaymentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('HDFC Home Loan repayment',
-              style: context.bmText.sectionTitle),
+          Text('HDFC Home Loan repayment', style: context.bmText.sectionTitle),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -192,8 +192,7 @@ class _RepaymentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          Text('30% complete | 15 years left',
-              style: context.bmText.caption),
+          Text('30% complete | 15 years left', style: context.bmText.caption),
         ],
       ),
     );
@@ -217,7 +216,8 @@ class _AmountTrail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
         Text(value,
-            style: TextStyle(color: context.bm.legible(color), fontWeight: FontWeight.w900)),
+            style: TextStyle(
+                color: context.bm.legible(color), fontWeight: FontWeight.w900)),
         Text(meta, style: context.bmText.caption),
       ],
     );

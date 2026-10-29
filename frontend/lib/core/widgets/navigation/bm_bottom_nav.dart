@@ -75,7 +75,7 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? context.bm.accent : context.bm.textTertiary;
+    final color = active ? context.bm.accentText : context.bm.textTertiary;
     return Semantics(
       selected: active,
       child: BmTap(

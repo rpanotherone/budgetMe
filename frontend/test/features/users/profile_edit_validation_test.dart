@@ -109,7 +109,8 @@ void main() {
     expect(session.saves, 0);
   });
 
-  testWidgets('server rejection: friendly inline message, dialog open, input kept',
+  testWidgets(
+      'server rejection: friendly inline message, dialog open, input kept',
       (tester) async {
     final session = await _openDialog(tester,
         failWith: _badRequest('fullName must not be blank'));
@@ -119,7 +120,8 @@ void main() {
     expect(session.saves, 1);
     expect(find.text("Full name can't be blank."), findsOneWidget);
     expect(find.text('Edit profile'), findsOneWidget);
-    expect(find.text('Ada King'), findsOneWidget); // what the user typed is kept
+    expect(
+        find.text('Ada King'), findsOneWidget); // what the user typed is kept
     expect(find.byType(SnackBar), findsNothing);
     // can retry
     await tester.tap(find.text('Save'));

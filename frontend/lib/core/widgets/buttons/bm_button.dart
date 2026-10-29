@@ -71,7 +71,7 @@ class BmButton extends StatelessWidget {
                 : BorderSide(
                     color: isDanger
                         ? context.bm.danger.withValues(alpha: 0.25)
-                        : context.bm.border,
+                        : context.bm.borderStrong,
                   ),
           ),
           textStyle: const TextStyle(

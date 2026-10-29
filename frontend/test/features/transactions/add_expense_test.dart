@@ -115,7 +115,8 @@ void main() {
     expect(_saveButton(tester).onPressed, isNull);
     expect(find.text('Enter an amount'), findsNothing);
     expect(find.text('Today, 15 Mar 2026'), findsOneWidget);
-    expect(find.text('March 2026'), findsOneWidget); // header subtitle follows the clock
+    expect(find.text('March 2026'),
+        findsOneWidget); // header subtitle follows the clock
     expect(find.textContaining('28 May'), findsNothing);
   });
 
@@ -171,7 +172,8 @@ void main() {
     expect(find.text('Add Income'), findsOneWidget);
     expect(find.text('Save Income'), findsOneWidget);
     // the expense category was cleared because it does not apply to income
-    expect(find.bySemanticsLabel('Category: Select a category'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel('Category: Select a category'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel(RegExp('^Category:')));
     await tester.pumpAndSettle();

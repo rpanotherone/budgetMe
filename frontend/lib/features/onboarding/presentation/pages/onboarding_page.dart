@@ -125,7 +125,8 @@ class _OnboardingSlideView extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             color: context.bm.tone(slide.tone).withValues(alpha: 0.18),
-            border: Border.all(color: context.bm.tone(slide.tone).withValues(alpha: 0.38)),
+            border: Border.all(
+                color: context.bm.tone(slide.tone).withValues(alpha: 0.38)),
             borderRadius: BorderRadius.circular(18),
           ),
           child: SizedBox(

@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/auth_fakes.dart';
 
-DioException _tooMany({String? retryAfter, String message = 'Please wait 12 seconds before requesting another code'}) {
+DioException _tooMany(
+    {String? retryAfter,
+    String message = 'Please wait 12 seconds before requesting another code'}) {
   final req = RequestOptions(path: '/api/v1/auth/otp/send');
   return DioException(
     requestOptions: req,
@@ -17,13 +19,20 @@ DioException _tooMany({String? retryAfter, String message = 'Please wait 12 seco
       headers: Headers.fromMap(<String, List<String>>{
         if (retryAfter != null) 'retry-after': <String>[retryAfter],
       }),
-      data: <String, dynamic>{'success': false, 'message': message, 'data': null},
+      data: <String, dynamic>{
+        'success': false,
+        'message': message,
+        'data': null
+      },
     ),
   );
 }
 
-TextButton _button(WidgetTester tester, String text) => tester.widget<TextButton>(
-    find.ancestor(of: find.textContaining(text), matching: find.byType(TextButton)).first);
+TextButton _button(WidgetTester tester, String text) =>
+    tester.widget<TextButton>(find
+        .ancestor(
+            of: find.textContaining(text), matching: find.byType(TextButton))
+        .first);
 
 void main() {
   late FakeAuthRepository repo;
@@ -43,7 +52,8 @@ void main() {
     });
   });
 
-  testWidgets('successful send starts a visible 30 s countdown', (tester) async {
+  testWidgets('successful send starts a visible 30 s countdown',
+      (tester) async {
     await pumpPage(tester, const OtpPage(), repo);
     await tester.tap(find.text('Send OTP'));
     await tester.pump();
@@ -69,7 +79,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('429 uses Retry-After, shows the friendly server message, no resend until 0',
+  testWidgets(
+      '429 uses Retry-After, shows the friendly server message, no resend until 0',
       (tester) async {
     final handle = tester.ensureSemantics();
     repo.otpError = _tooMany(retryAfter: '12');
@@ -77,13 +88,18 @@ void main() {
     await tester.tap(find.text('Send OTP'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Please wait 12 seconds before requesting another code'), findsOneWidget);
+    expect(find.text('Please wait 12 seconds before requesting another code'),
+        findsOneWidget);
     expect(find.text('Resend available in 12s'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing); // no raw error toast
     // screen readers get the notice announced (live region)
-    expect(find.bySemanticsLabel('Please wait 12 seconds before requesting another code'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel(
+            'Please wait 12 seconds before requesting another code'),
+        findsOneWidget);
 
-    await tester.tap(find.textContaining('Resend available'), warnIfMissed: false);
+    await tester.tap(find.textContaining('Resend available'),
+        warnIfMissed: false);
     await tester.pump();
     expect(repo.otpCalls, 1); // disabled: no extra call
 
@@ -91,7 +107,8 @@ void main() {
     expect(find.text('Resend available in 1s'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Did not receive it? Resend'), findsOneWidget);
-    expect(find.text('Please wait 12 seconds before requesting another code'), findsNothing);
+    expect(find.text('Please wait 12 seconds before requesting another code'),
+        findsNothing);
     await tester.pumpWidget(const SizedBox());
     handle.dispose();
   });
@@ -107,7 +124,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('other errors still show the normal message and do not start a countdown',
+  testWidgets(
+      'other errors still show the normal message and do not start a countdown',
       (tester) async {
     repo.otpError = DioException(requestOptions: RequestOptions(path: '/x'));
     await pumpPage(tester, const OtpPage(), repo);

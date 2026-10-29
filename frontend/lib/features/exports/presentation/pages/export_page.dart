@@ -90,8 +90,7 @@ class _FormatCard extends StatelessWidget {
               style: TextStyle(
                   color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
           Text(subtitle,
-              style:
-                  TextStyle(color: context.bm.textTertiary, fontSize: 11)),
+              style: TextStyle(color: context.bm.textTertiary, fontSize: 11)),
         ],
       ),
     );
@@ -140,7 +139,9 @@ class _OptionRowState extends State<_OptionRow> {
         Expanded(
             child: Text(text,
                 style: TextStyle(
-                    color: enabled ? context.bm.textPrimary : context.bm.textSecondary))),
+                    color: enabled
+                        ? context.bm.textPrimary
+                        : context.bm.textSecondary))),
         MergeSemantics(
           child: Semantics(
             label: 'Include $text',
@@ -175,8 +176,7 @@ class _DateBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(label,
-              style:
-                  TextStyle(color: context.bm.textTertiary, fontSize: 11)),
+              style: TextStyle(color: context.bm.textTertiary, fontSize: 11)),
           const SizedBox(height: 6),
           Row(children: <Widget>[
             Icon(Icons.calendar_month_rounded,
@@ -184,7 +184,8 @@ class _DateBox extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
                 child: Text(value,
-                    style: TextStyle(color: context.bm.textPrimary, fontSize: 12)))
+                    style:
+                        TextStyle(color: context.bm.textPrimary, fontSize: 12)))
           ]),
         ],
       ),

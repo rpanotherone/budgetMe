@@ -38,7 +38,8 @@ class BmStepIndicator extends StatelessWidget {
               child: Text(
                 '${stepIndex + 1}',
                 style: TextStyle(
-                  color: isActive ? context.bm.onBrand : context.bm.textTertiary,
+                  color:
+                      isActive ? context.bm.onBrand : context.bm.textTertiary,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
