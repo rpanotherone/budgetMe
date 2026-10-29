@@ -9,25 +9,27 @@ Each design gets an ID (`UX-<module>-<n>`), a file under `design/<module>/` (HTM
 
 | ID | Module | Page / component | Version | Status | Designer | Approved by / date | Implemented in (branch) | Matches design (UI Tester) |
 |----|--------|------------------|---------|--------|----------|--------------------|--------------------------|----------------------------|
-| UX-THEME-1 | Theme | Tokens + palette sheet (dark and light roles, contrast ratios) | v1 | In review | UI/UX Designer | - | - | - |
-| UX-THEME-2 | Theme | Theme toggle: Appearance row + bottom sheet (System/Light/Dark) | v1 | In review | UI/UX Designer | - | - | - |
-| UX-THEME-3 | Theme | Splash + onboarding | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-4 | Theme | Register / Login | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-5 | Theme | OTP page | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-6 | Theme | Forgot + Reset password | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-7 | Theme | Home | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-8 | Theme | Transactions list | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-9 | Theme | Add expense | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-10 | Theme | Budget plan | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-11 | Theme | Profile | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-12 | Theme | Edit-profile dialog | - | Draft (not started) | UI/UX Designer | - | - | - |
-| UX-THEME-13 | Theme | Master page (Categories) | - | Draft (not started) | UI/UX Designer | - | - | - |
+| UX-THEME-1 | P0 theme | Token table and palette sheet (dark + light roles, contrast) | v1 (Approved) / v1.1 | v1 Approved; v1.1 In review | UI/UX Designer | - | - | - |
+| UX-THEME-2 | P0 theme | Theme toggle (Appearance row + sheet) | v1 (Approved) / v1.1 note | v1 Approved; v1.1 note In review | UI/UX Designer | - | - | - |
+| UX-THEME-3 | P0 theme | Splash + onboarding | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-4 | P0 theme | Register / Login | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-5 | P0 theme | OTP page (with resend countdown) | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-6 | P0 theme | Forgot / Reset password | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-7 | P0 theme | Home | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-8 | P0 theme | Transactions list | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-9 | P0 theme | Add expense | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-10 | P0 theme | Budget plan | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-11 | P0 theme | Profile | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-12 | P0 theme | Edit-profile dialog | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-13 | P0 theme | Master page (Categories) | - | Draft (Not started) | Designer | - | - | - |
+
+Brief for UX-THEME-1..13: `docs/p0-closure/THEME_DESIGNER_BRIEF.md`; deliverables under `design/theme/`.
 
 ## Review rounds (CTO ↔ Designer)
 
 | Date | Design ID | Round | Reviewer | Verdict | Feedback | Designer response / new version |
 |------|-----------|-------|----------|---------|----------|---------------------------------|
-| 2026-10-13 | UX-THEME-1, UX-THEME-2 | 1 | (awaiting CTO) | In review | - | Submitted v1. Files: design/theme/ux-theme-1-tokens.html, ux-theme-2-toggle.html, tokens.md, notes.md, index.html. Summary: dark=today unchanged, light has 0 AA failures over 106 pairs, brand hexes untouched, derived amber/violet marked OWNER DECISION PENDING; toggle = Appearance row + bottom sheet. Open questions: notes.md section Questions (Q1-Q7: 5 added roles, derived shades, save-failure alert, dark findings D-1..D-6, sheet stays open, row position, wide column width) |
+| 2026-10-13 | UX-THEME-1, UX-THEME-2 | 1 | CTO | v1 Approved (both). v1.1 requested | See docs/p0-closure/reviews/UX-THEME-round1.md | Submitted v1. Files: design/theme/ux-theme-1-tokens.html, ux-theme-2-toggle.html, tokens.md, notes.md, index.html. Summary: dark=today unchanged, light has 0 AA failures over 106 pairs, brand hexes untouched, derived amber/violet marked OWNER DECISION PENDING; toggle = Appearance row + bottom sheet. Open questions: notes.md section Questions (Q1-Q7: 5 added roles, derived shades, save-failure alert, dark findings D-1..D-6, sheet stays open, row position, wide column width) |
 
 ## Design decisions carried over (owner)
 
