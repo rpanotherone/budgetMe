@@ -75,6 +75,27 @@ Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-1
 | FE-027 | Info | App never run on a phone/emulator | Review | UI Tester | Deferred (owner-side device test; owner sign-off 2026-10-13) |
 | FE-028 | Info | `flutter pub get` exits non-zero on Windows (Developer Mode off) | Review | Owner | Deferred (owner-side environment; owner sign-off 2026-10-13) |
 | FE-029 | Info | First launch: `/register` opens without onboarding | UI Tester | CTO | Accepted (documented in FRONTEND_ARCHITECTURE.md: direct /register intentionally skips onboarding) |
+| FE-040 | Medium | Onboarding overflows horizontally (RenderFlex 62 px at 360, 102 px at 320, also landscape): BmButton label Row (bm_button.dart:46) is not flexible. Repro: flutter test test/ui/layout_matrix_test.dart (keys layout:/@320..390, layout:/@844x390) | UI Tester | Sr FE Dev | Open |
+| FE-041 | Medium | Sync status and Notifications overflow on phones <= 430 px (half-width BmButtons, same Row). Repro: layout_matrix_test.dart layout:/sync-status, layout:/notifications | UI Tester | Sr FE Dev | Open |
+| FE-042 | Medium | Dead ends: Sync status, Notifications, Investments, Loans, Groups (no bottom nav), Categories, Reports, Export, Icon manager have no working back/home control; OTP has no way back; none of the 8 feature pages is reachable from any control (only deep link). Repro: e2e-ui navigation UI-N5/N9/N10; navigation_forms_test UI-N9 | UI Tester | Sr FE Dev | Open |
+| FE-043 | Low | Profile overflows in landscape 844x390. Repro: layout_matrix_test.dart layout:/profile@844x390 | UI Tester | Sr FE Dev | Open |
+| FE-044 | Low | Overflow at 1.3x system text scale on Onboarding, Forgot password (360), Budget plan, Sync status, Notifications, Icon manager. Repro: layout_matrix_test.dart UI-T1 scale 1.3 | UI Tester | Sr FE Dev | Open |
+| FE-045 | Medium | At 2.0x text scale nearly every screen overflows and primary labels are clipped (Create Account label right edge 428 px on a 360 px screen). Fix BmButton (Flexible text, wrap/ellipsis, min height not fixed). Repro: UI-T1 scale 2.0, UI-T2 | UI Tester | Sr FE Dev | Open |
+| FE-046 | Medium | Bottom-nav items are 38-50 x 39 px (< 44 px), InkWell without button/selected semantics. Repro: semantics_test UI-A3 /home; e2e-ui UI-A3 | UI Tester | Sr FE Dev | Open |
+| FE-047 | Medium | Tappable controls without accessible name: Add expense close (X), Budget plan back arrow, 4 Export switches (axe: aria-command-name, aria-toggle-field-name). Repro: semantics_test UI-A2, e2e-ui UI-A1/A2 | UI Tester | Sr FE Dev | Open |
+| FE-048 | Low | No client-side email validation on Register (invalid email goes to the server). Repro: UI-F4 | UI Tester | Sr FE Dev | Open |
+| FE-049 | Low | textTertiary (45% white) contrast 4.48:1 on surface, 4.33:1 on surfaceHigh (inactive nav label 10 px), 4.07:1 as hint on field fill (AA needs 4.5). Repro: contrast_test.dart c12-c14 | UI Tester | Sr FE Dev | Open |
+| FE-050 | Medium | Brand #6C2EFA on surfaceHigh #251840 is 2.66:1 (active nav icon + 10 px label; needs 4.5 text / 3 icon); focus border on surface 2.94:1. Repro: contrast_test.dart c15-c17 | UI Tester | Sr FE Dev | Open |
+| FE-051 | Low | Text-field border (12% white) 1.40:1 against surface (needs 3:1 for component boundary). Repro: contrast_test.dart c18 | UI Tester | Sr FE Dev | Open |
+| FE-052 | Medium | Double-click on Create Account sends two register requests (button not disabled until rebuild). Repro: e2e-ui UI-F7 | UI Tester | Sr FE Dev | Open |
+| FE-053 | Low | Each text field renders two inputs (a disabled one named by the label and the real one named by its hint); autocomplete is off on name, phone and password inputs (only email has a token); no new-password/current-password/one-time-code hints for password managers. Repro: e2e-ui UI-A4, UI-A6 | UI Tester | Sr FE Dev | Open |
+| FE-054 | Medium | Form error banner is not a live region / alert: screen readers are not told when submit fails. Repro: e2e-ui UI-A5 | UI Tester | Sr FE Dev | Open |
+| FE-055 | Low | Logo image has no alt text (axe role-img-alt, serious) on onboarding/register. Repro: e2e-ui UI-A1 | UI Tester | Sr FE Dev | Open |
+| FE-056 | Medium | Enter in the password field does not submit login/register (no textInputAction/onSubmitted). Repro: e2e-ui UI-A8 | UI Tester | Sr FE Dev | Open |
+| FE-057 | Low | No client-side phone validation (letters accepted); see INT-010. Repro: e2e-ui UI-F5 | UI Tester | Sr FE Dev | Open |
+| FE-058 | Info | Web build fetches Roboto from fonts.gstatic.com at runtime (third-party request, fails offline); bundle the font. Repro: e2e-ui UI-P1 transfer list | UI Tester | Sr FE Dev | Open |
+| FE-059 | Info | Desktop-density web: text buttons are 32 px high in desktop browsers (Material density); touch builds are fine (48 px in widget tests). Repro: e2e-ui UI-A3 list | UI Tester | Sr FE Dev | Open |
+| FE-060 | Low | Edge only: Tab on Register visits the name field twice and skips the email field. Repro: npx playwright test --project=msedge -g UI-A7 (spec fixme on msedge) | UI Tester | Sr FE Dev | Open |
 
 ## C. Integration / Process
 
@@ -85,3 +106,5 @@ Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-1
 | INT-003 | — | Findings from the UI Tester and the login/logout Tester (stopped before delivering) not yet in this tracker | — | UI Tester | In progress (UI Tester and login/logout Tester deliver findings via branches test/ui and test/login-logout; merge order in CTO_DECISIONS h) |
 | INT-004 | Info | CTO closure review: `devResetToken` is returned only for existing active accounts when `EXPOSE_DEV_CODES=true` (local default), so account existence is observable in the local profile only; documented in LOCAL_SETUP.md, off everywhere else | CTO | Sr Dev | Accepted (documented) |
 | INT-005 | Low | CTO closure review: no CI pipeline yet; CI must set `BUDGETME_TEST_REQUIRE_PG=true` and `BUDGETME_TEST_PG_URL` so DB tests cannot be silently skipped (module 17) | CTO | Sr Dev | Deferred (module 17; owner sign-off 2026-10-13) |
+| INT-010 | Medium | Backend accepts any phone string at register ("abc12", 20 digits); no format validation. Found by UI Tester via e2e-ui UI-F5 | UI Tester | Sr Dev | Open |
+| INT-011 | Medium | Register with an already-used phone returns 500 "Unexpected error" (uq_users_phone violation) instead of 409 with a message; UI shows the generic error. Repro: POST /api/v1/auth/register twice with the same phone | UI Tester | Sr Dev | Open |

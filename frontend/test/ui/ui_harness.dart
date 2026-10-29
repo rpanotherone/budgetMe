@@ -207,7 +207,7 @@ List<SemanticsNode> semanticsNodes(WidgetTester tester) {
     });
   }
 
-  walk(tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  walk(tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
   return out;
 }
 

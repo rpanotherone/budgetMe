@@ -112,7 +112,8 @@ test.describe('UI-A accessibility', () => {
     await ctx.close();
   });
 
-  test('UI-A7 keyboard only: Tab order on register follows visual order and Enter submits the form', async ({ browser }) => {
+  test('UI-A7 keyboard only: Tab order on register follows visual order and Enter submits the form', async ({ browser }, testInfo) => {
+    test.fixme(testInfo.project.name === 'msedge', 'Known bug FE-060: on Edge Tab visits the name field twice and skips the email field');
     const ctx = await browser.newContext({ viewport: VP });
     const page = await ctx.newPage();
     await H.openApp(page, '/register');

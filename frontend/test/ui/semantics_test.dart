@@ -68,7 +68,7 @@ void main() {
         });
       }
 
-      walk(tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!, []);
+      walk(tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!, []);
       app.finish();
       expect(dups, isEmpty);
       handle.dispose();
