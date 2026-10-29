@@ -2,7 +2,7 @@
 // Shared helpers for build.js: icons, tokens css, page shell.
 const fs = require('fs');
 const path = require('path');
-const { roles } = require('../roles');
+const { roles, darkA11yOverrides } = require('../roles');
 const C = require('../contrast');
 
 const P = {

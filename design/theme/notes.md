@@ -52,3 +52,8 @@ D-1 input/OTP boundaries 1.4:1; D-2 bottom-nav active label/icon 2.66:1; D-3 foc
 
 ## Proposed order for UX-THEME-3..13
 Per the brief: 4 (Register/Login), 7 (Home, incl. 1200 px frame), 11 (Profile), 12 (Edit-profile dialog), 3 (Splash + onboarding), 5 (OTP), 6 (Forgot/Reset), 8 (Transactions), 9 (Add expense), 10 (Budget plan), 13 (Master page). Category/chart colours (`chartPalette`, blue-300 is 1.8:1 on white) get light variants with 8, 10 and 13.
+
+## v1.1 (after CTO round 1: both v1 APPROVED)
+- CTO answers applied: 5 added roles approved; derived light shades approved (owner default: accept); save-failure alert approved with `liveRegion`; sheet stays open; row after Language; wide column 560 px (`BmLayout.maxContentWidth`), confirmed with UX-THEME-7.
+- Dark a11y v1.1: see `tokens.md` section "Dark a11y v1.1" and `ux-theme-1-tokens.html#v11` (before/after frames + table, 109 pairs, 0 failures). D-5 uses white 58 % instead of the approved 55 % because 55 % leaves the Home summary card over the gradient at 4.48:1; please confirm. D-7 (dark accent pill 3.99:1): proposed label = textPrimary with a lavender icon, no new colour.
+- UX-THEME-2: announce the new mode with `SemanticsService.announce` (polite); arrow-key selection changes the mode immediately; thumbnails static.

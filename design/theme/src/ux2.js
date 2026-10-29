@@ -210,6 +210,7 @@ function build() {
 
   <h2>2. Bottom sheet: the three selected states</h2>
   <p>Rows are 64 px tall (48 dp minimum), full-row tap target. A row has a preview thumbnail, a two-line label, and a radio. Selection is shown three ways, never colour alone: filled radio with a check mark, a 1.5 px border in <code>accentText</code> on a <code>cardHigh</code> row, and a heavier title. The sheet restyles live while it is open. Scrim = <code>scrim</code> role.</p>
+  <p><b>v1.1 notes (CTO round 1):</b> after every change Flutter must announce "Light theme applied" / "Dark theme applied" / "System default theme applied" with <code>SemanticsService.announce</code> (polite / <code>Assertiveness.polite</code>). Selecting a radio with the arrow keys changes the mode immediately (standard radio behaviour), so the app-wide lerp restarts on every key press; the preview thumbnails are static (drawn with fixed <code>BmColors.dark/light</code>) and never animate, so nothing stutters. The save-failure alert must have <code>liveRegion</code> semantics. Dark a11y v1.1 values (border 38 %, tertiary 58 %) apply to the sheet automatically through the roles; the sheet already passes with them.</p>
   <div class="pair">
     ${['system', 'light', 'dark'].map((s) => `<div>${stage('dark', s)}<p class="cap">Dark theme, ${VALUE[s]} selected</p></div><div>${stage('light', s)}<p class="cap">Light theme, ${VALUE[s]} selected</p></div>`).join('')}
   </div>

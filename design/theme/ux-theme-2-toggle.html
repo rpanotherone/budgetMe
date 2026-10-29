@@ -182,6 +182,16 @@ table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .steps .c.on { background: var(--brand); color: var(--onBrand); }
 .steps .l { flex: 1; height: 2px; background: var(--field); } .steps .l.on { background: var(--brand); }
 
+/* ---- dark: TODAY's rendering vs dark a11y v1.1 (CTO-approved D-1..D-5, D-7 proposal) ---- */
+[data-theme="dark"] .nav a.active { color: var(--brand); }                        /* D-2 today */
+[data-theme="dark"] .pill.danger { color: var(--danger); }                        /* D-4 today */
+[data-theme="dark"] .pill.success { color: var(--success); }
+[data-theme="darkA11y"] .nav a.active { color: var(--accentText); }               /* D-2 v1.1 */
+[data-theme="darkA11y"] .fld .in.focused { border-color: var(--focusRing); border-width: 2px; } /* D-3 v1.1 */
+[data-theme="darkA11y"] .pill.accent { color: var(--textPrimary); }               /* D-7 proposal: white label, lavender icon */
+[data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
+.fld .in.focused { border-width: 1.2px; }
+.nav a.active svg { color: inherit; }
 /* icon sprite helper */
 svg.i { width: 1em; height: 1em; fill: currentColor; }
 
@@ -377,6 +387,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; }
 
   <h2>2. Bottom sheet: the three selected states</h2>
   <p>Rows are 64 px tall (48 dp minimum), full-row tap target. A row has a preview thumbnail, a two-line label, and a radio. Selection is shown three ways, never colour alone: filled radio with a check mark, a 1.5 px border in <code>accentText</code> on a <code>cardHigh</code> row, and a heavier title. The sheet restyles live while it is open. Scrim = <code>scrim</code> role.</p>
+  <p><b>v1.1 notes (CTO round 1):</b> after every change Flutter must announce "Light theme applied" / "Dark theme applied" / "System default theme applied" with <code>SemanticsService.announce</code> (polite / <code>Assertiveness.polite</code>). Selecting a radio with the arrow keys changes the mode immediately (standard radio behaviour), so the app-wide lerp restarts on every key press; the preview thumbnails are static (drawn with fixed <code>BmColors.dark/light</code>) and never animate, so nothing stutters. The save-failure alert must have <code>liveRegion</code> semantics. Dark a11y v1.1 values (border 38 %, tertiary 58 %) apply to the sheet automatically through the roles; the sheet already passes with them.</p>
   <div class="pair">
     <div><div class="frame h-fixed anim " data-theme="dark" style="--ts:1">
   <div class="statusbar"><b>9:41</b><span>5G &nbsp;86%</span></div>

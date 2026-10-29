@@ -30,6 +30,7 @@ const STACKS = {
   fieldOnCard: ['surface', 'card', 'field'],
   gradStart: ['backgroundGradientStart'],
   gradEnd: ['backgroundGradientEnd'],
+  warn: ['surface', 'warningContainer'],
   fieldOnRaised: ['surfaceHigh', 'field'],
   summary: ['surface', 'brandContainer'],
   summaryOnGrad: ['backgroundGradientStart', 'brandContainer'],
@@ -61,18 +62,21 @@ function checks(theme) {
   const pillPairs = [['accentText', 'accent'], ['amberText', 'amber'], ['successText', 'success'], ['dangerText', 'danger']];
   for (const [t, f] of pillPairs) {
     for (const base of ['card', 'page']) {
-      add('Pills', t, null, 'text', `BmPill text on ${f} 18% tint over ${base}`, { bgStack: tint(f, base), bgLabel: `${f}@18% over ${base}` });
+      add('Pills', theme === 'darkA11y' && t === 'accentText' ? 'textPrimary' : t, null, 'text', `BmPill text on ${f} 18% tint over ${base}`, { bgStack: tint(f, base), bgLabel: `${f}@18% over ${base}` });
     }
   }
   // 4. graphics / icons / progress fills (3:1) against the surfaces they sit on
   for (const r of ['brand', 'amber', 'success', 'danger']) {
+    if (theme === 'darkA11y' && r === 'brand') continue; // D-6 rule: brand is a fill with onBrand text in dark, never a lone graphic
     for (const b of ['page', 'card', 'cardHigh', 'raised']) add('Graphics', r, b, 'ui', 'meaningful icon / progress fill / switch track');
   }
   // 5. boundaries and focus
   for (const b of ['page', 'card', 'raised', 'field']) add('Boundaries', 'borderStrong', b, 'ui', 'input / OTP / radio boundary vs adjacent colour');
   for (const b of ['page', 'card', 'raised', 'field', 'cardHighOnRaised']) add('Focus', 'focusRing', b, 'ui', '2 px keyboard-focus ring');
-  add('Focus', 'brand', 'field', 'ui', 'focused text-field border (brand, 1.2 px) vs field fill');
-  add('Focus', 'brand', 'page', 'ui', 'focused text-field border vs page');
+  const fb = theme === 'darkA11y' ? 'focusRing' : 'brand';
+  add('Focus', fb, 'field', 'ui', 'focused text-field border (' + fb + ') vs field fill');
+  add('Focus', fb, 'page', 'ui', 'focused text-field border (' + fb + ') vs page');
+  add('Focus', fb, 'fieldOnCard', 'ui', 'focused text-field border (' + fb + ') on a card');
   // warning banner (offline banner on Login/Register, sync status)
   add('Banner', 'onWarningContainer', null, 'text', 'banner message', { bgStack: ['surface', 'warningContainer'], bgLabel: 'warningContainer' });
   add('Banner', 'amberText', null, 'text', 'banner icon / Retry text / border (>=3 for border+icon)', { bgStack: ['surface', 'warningContainer'], bgLabel: 'warningContainer' });
@@ -94,10 +98,13 @@ function checks(theme) {
   }
   add('Buttons', 'dangerText', 'dangerBtn', 'text', 'BmButton danger label on danger-12% fill');
   add('Buttons', 'textSecondary', 'page', 'text', 'BmButton secondary/ghost label');
+  // extra surfaces for the tertiary/secondary roles
+  for (const b of ['warn', 'fieldOnRaised', 'cardHighOnRaised']) { add('Text', 'textTertiary', b, 'text', 'caption on ' + b); add('Text', 'textSecondary', b, 'text', 'body on ' + b); }
   // 6. nav and selection (brand used as label/icon colour today)
-  add('Nav', 'brand', 'raised', 'text', 'BmBottomNav ACTIVE label (10 px) in brand', {});
+  const navFg = theme === 'darkA11y' ? 'accentText' : 'brand';
+  add('Nav', navFg, 'raised', 'text', 'BmBottomNav ACTIVE label (10 px) in ' + navFg, {});
   add('Nav', 'textTertiary', 'raised', 'text', 'BmBottomNav INACTIVE label (10 px)', {});
-  add('Nav', 'brand', 'raised', 'ui', 'BmBottomNav active icon', {});
+  add('Nav', navFg, 'raised', 'ui', 'BmBottomNav active icon in ' + navFg, {});
   return c;
 }
 
@@ -146,8 +153,8 @@ function proposals() {
   };
 }
 function run() {
-  const out = { dark: [], light: [], findings: [] };
-  for (const theme of ['dark', 'light']) {
+  const out = { dark: [], light: [], darkA11y: [], findings: [] };
+  for (const theme of ['dark', 'light', 'darkA11y']) {
     for (const k of checks(theme)) out[theme].push(evalCheck(theme, k));
   }
   for (const f of DARK_TODAY) out.findings.push(evalCheck('dark', f));
@@ -158,7 +165,7 @@ if (require.main === module) {
   const res = run();
   const quiet = process.argv.includes('--quiet');
   let bad = 0;
-  for (const theme of ['dark', 'light']) {
+  for (const theme of ['dark', 'light', 'darkA11y']) {
     console.log(`\n=== ${theme.toUpperCase()} ===`);
     for (const r of res[theme]) {
       const known = theme === 'dark' && !r.pass; // dark failures are reported as findings, not errors
@@ -175,4 +182,4 @@ if (require.main === module) {
   console.log(`\nLight-theme failures: ${res.light.filter((r) => !r.pass).length}`);
   if (bad) { console.error(`${bad} unexpected failure(s)`); process.exit(1); }
 }
-module.exports = { proposals, minWhiteAlpha, run, ratio, over, flat, hex, lum, roles, T };
+module.exports = { evalCheck, tint, proposals, minWhiteAlpha, run, ratio, over, flat, hex, lum, roles, T };

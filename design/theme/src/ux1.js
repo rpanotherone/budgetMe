@@ -1,6 +1,7 @@
 'use strict';
 const { shell, ic, hexOf, swatch, escape, C, roles } = require('./lib');
 const { sample } = require('./sample');
+const V = require('./v11');
 
 const res = C.run();
 const isNew = (u) => u.startsWith('NEW ROLE');
@@ -97,6 +98,18 @@ function build() {
   <h2>4. Key text pairs at a glance</h2>
   <p>Cell = sample text in that colour on that background and the computed ratio (4.5 needed). A trailing "!" marks a miss.</p>
   <div class="pair wide"><div><h3>Dark</h3>${matrix('dark')}</div><div><h3>Light</h3>${matrix('light')}</div></div>
+
+  <h2 id="v11">4b. Dark a11y v1.1 (CTO-approved D-1..D-5; D-7 proposed)</h2>
+  <p>New column in <code>roles.js</code> (<code>darkA11yOverrides</code>), <code>tokens.md</code> and below. Brand hexes untouched; every other dark role keeps today's value. These fixes ship as a separate commit after v1.1 approval; the light implementation does not wait for them.</p>
+  <ul>
+    <li><b>D-1</b> dark <code>borderStrong</code> = white 38 % (was equal to border, 12 %). <b>D-2</b> bottom-nav active = <code>accentText</code>. <b>D-3</b> focused field border = <code>focusRing</code>, 2 px. <b>D-4</b> dark pill text = <code>dangerText</code> / <code>successText</code>.</li>
+    <li><b>D-5 deviates from the approved 55 %:</b> dark <code>textTertiary</code> = white <b>58 %</b>. At 55 % the worst case (Home summary card on the gradient start) is 4.48:1, just under 4.5; at 58 % all 13 checked surfaces are 4.83:1 or better. Please confirm 58 %.</li>
+    <li><b>D-7 (new): dark accent pill</b> (<code>accentText</code> #A78BFA on accent 18 % over card) is 3.99:1 today (3.44 on cardHigh, 3.86 on the summary card). Proposed fix with no new colour: the pill label is <code>textPrimary</code> (10.9:1) and only the icon stays lavender. Light is unchanged (accentText #5B21D9 passes everywhere). Alternative: a derived lavender text #C4B5FD (5.1:1+) but that needs one more role; not recommended.</li>
+  </ul>
+  ${V.baHtml()}
+  <p>Before and after, same content (focus, OTP box, pills, caption, summary card, nav):</p>
+  <div class="pair">${V.cmpFrame('dark', 'BEFORE: dark today')}${V.cmpFrame('darkA11y', 'AFTER: dark a11y v1.1')}</div>
+  <p class="cap" style="max-width:none">v1.1 re-run: <b>${res.darkA11y.length} pairs, ${res.darkA11y.filter((r) => !r.pass).length} failures</b> (<code>node design/theme/contrast.js</code>, section DARKA11Y). Rule outside the table: brand #6C2EFA is a fill with <code>onBrand</code> text in dark, never text or a lone icon (D-6).</p>
 
   <h2>5. Findings in the existing dark theme (reported, not changed)</h2>
   <ol>${findings()}</ol>

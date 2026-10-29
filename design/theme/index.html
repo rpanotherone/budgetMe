@@ -182,6 +182,16 @@ table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .steps .c.on { background: var(--brand); color: var(--onBrand); }
 .steps .l { flex: 1; height: 2px; background: var(--field); } .steps .l.on { background: var(--brand); }
 
+/* ---- dark: TODAY's rendering vs dark a11y v1.1 (CTO-approved D-1..D-5, D-7 proposal) ---- */
+[data-theme="dark"] .nav a.active { color: var(--brand); }                        /* D-2 today */
+[data-theme="dark"] .pill.danger { color: var(--danger); }                        /* D-4 today */
+[data-theme="dark"] .pill.success { color: var(--success); }
+[data-theme="darkA11y"] .nav a.active { color: var(--accentText); }               /* D-2 v1.1 */
+[data-theme="darkA11y"] .fld .in.focused { border-color: var(--focusRing); border-width: 2px; } /* D-3 v1.1 */
+[data-theme="darkA11y"] .pill.accent { color: var(--textPrimary); }               /* D-7 proposal: white label, lavender icon */
+[data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
+.fld .in.focused { border-width: 1.2px; }
+.nav a.active svg { color: inherit; }
 /* icon sprite helper */
 svg.i { width: 1em; height: 1em; fill: currentColor; }
 

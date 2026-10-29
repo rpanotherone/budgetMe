@@ -44,6 +44,9 @@ function parse(c) {
   const m = c.match(/rgba?\(([^)]+)\)/)[1].split(',').map(Number);
   return { r: m[0], g: m[1], b: m[2], a: m[3] === undefined ? 1 : m[3] };
 }
-const T = { dark: {}, light: {} };
-for (const [n, d, l] of roles) { T.dark[n] = parse(d); T.light[n] = parse(l); }
-module.exports = { roles, T, parse };
+// dark a11y v1.1 (CTO-approved D-1..D-5): only these roles differ from today's dark values. Everything else is a usage rule (see tokens.md).
+// NOTE: textTertiary is 0.58, not the CTO's 0.55: at 0.55 the worst case (summary card over the gradient start) is 4.48:1; 0.58 gives >= 4.83 everywhere.
+const darkA11yOverrides = { borderStrong: 'rgba(255,255,255,0.38)', textTertiary: 'rgba(255,255,255,0.58)' };
+const T = { dark: {}, light: {}, darkA11y: {} };
+for (const [n, d, l] of roles) { T.dark[n] = parse(d); T.light[n] = parse(l); T.darkA11y[n] = parse(darkA11yOverrides[n] || d); }
+module.exports = { roles, T, parse, darkA11yOverrides };
