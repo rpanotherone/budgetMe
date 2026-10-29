@@ -143,7 +143,7 @@ class _EmiRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(title, style: const TextStyle(color: Colors.white)),
+              Text(title, style: TextStyle(color: context.bm.textPrimary)),
               Text(date, style: context.bmText.caption),
             ],
           ),
@@ -152,8 +152,8 @@ class _EmiRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
             Text(amount,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w900)),
+                style: TextStyle(
+                    color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
             BmPill(label: status, color: color),
           ],
         ),

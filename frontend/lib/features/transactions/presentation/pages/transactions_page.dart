@@ -61,7 +61,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           child: FloatingActionButton(
             onPressed: () => context.push('/add-expense'),
             backgroundColor: context.bm.brand,
-            foregroundColor: Colors.white,
+            foregroundColor: context.bm.onBrand,
             shape: const CircleBorder(),
             child: const Icon(Icons.add_rounded),
           ),
@@ -418,8 +418,8 @@ class _TransactionListRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(entry.title,
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800)),
+                      style: TextStyle(
+                          color: context.bm.textPrimary, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 6,

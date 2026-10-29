@@ -35,7 +35,7 @@ class HomePage extends ConsumerWidget {
           child: FloatingActionButton(
             onPressed: () => context.push('/add-expense'),
             backgroundColor: context.bm.brand,
-            foregroundColor: Colors.white,
+            foregroundColor: context.bm.onBrand,
             shape: const CircleBorder(),
             child: const Icon(Icons.add_rounded),
           ),
@@ -264,8 +264,8 @@ class _BudgetSummaryCard extends StatelessWidget {
     final percent = (data.usedFraction * 100).round();
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.bm.brand.withValues(alpha: 0.3),
-        border: Border.all(color: context.bm.brand.withValues(alpha: 0.4)),
+        color: context.bm.brandContainer,
+        border: Border.all(color: context.bm.brandContainerBorder),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
@@ -319,7 +319,7 @@ class _BudgetSummaryCard extends StatelessWidget {
                 value: data.usedFraction,
                 minHeight: 7,
                 color: context.bm.amber,
-                backgroundColor: Colors.white.withValues(alpha: 0.12),
+                backgroundColor: context.bm.textPrimary.withValues(alpha: 0.12),
               ),
             ),
             const SizedBox(height: 8),
@@ -560,7 +560,7 @@ class _CategoryRow extends StatelessWidget {
                       value: progress.clamp(0, 1),
                       minHeight: 4,
                       color: context.bm.tone(category.tone),
-                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      backgroundColor: context.bm.textPrimary.withValues(alpha: 0.08),
                     ),
                   ),
                 ],

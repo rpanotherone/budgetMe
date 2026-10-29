@@ -180,7 +180,7 @@ class _BmSkeletonState extends State<BmSkeleton>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: alpha),
+            color: context.bm.textPrimary.withValues(alpha: alpha),
             borderRadius: BorderRadius.circular(widget.radius),
           ),
         );

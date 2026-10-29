@@ -103,14 +103,14 @@ class _IconManagerPageState extends State<IconManagerPage> {
               decoration: BoxDecoration(
                 color: selected ? context.bm.brand : context.bm.card,
                 border: Border.all(
-                  color: selected ? Colors.white : context.bm.border,
+                  color: selected ? context.bm.onBrand : context.bm.border,
                   width: selected ? 2 : 1,
                 ),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Icon(
                 icons[index],
-                color: selected ? Colors.white : context.bm.textSecondary,
+                color: selected ? context.bm.onBrand : context.bm.textSecondary,
                 size: 20,
               ),
             ),
@@ -137,7 +137,7 @@ class _IconManagerPageState extends State<IconManagerPage> {
                       color: entry.value,
                       border: Border.all(
                         color: entry.key == _color
-                            ? Colors.white
+                            ? context.bm.textPrimary
                             : context.bm.border,
                         width: entry.key == _color ? 2 : 1,
                       ),
@@ -186,7 +186,7 @@ class _PreviewCard extends StatelessWidget {
           CircleAvatar(
             radius: 24,
             backgroundColor: color,
-            child: Icon(icon, color: Colors.white),
+            child: Icon(icon, color: context.bm.onBrand),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -195,7 +195,7 @@ class _PreviewCard extends StatelessWidget {
               children: <Widget>[
                 Text('Dining Out',
                     style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w900)),
+                        color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
                 Text('Selected icon and color preview',
                     style:
                         TextStyle(color: context.bm.textTertiary, fontSize: 11)),

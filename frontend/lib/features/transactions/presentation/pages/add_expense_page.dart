@@ -355,7 +355,7 @@ class _TypeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.22),
+        color: context.bm.track,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
@@ -412,7 +412,7 @@ class _ToggleItem extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected ? Colors.white : context.bm.textTertiary,
+              color: selected ? context.bm.onBrand : context.bm.textTertiary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -459,8 +459,8 @@ class _AmountCard extends StatelessWidget {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 LengthLimitingTextInputFormatter(16),
               ],
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.bm.textPrimary,
                 fontSize: 36,
                 fontWeight: FontWeight.w900,
               ),
@@ -469,8 +469,8 @@ class _AmountCard extends StatelessWidget {
                 floatingLabelBehavior: FloatingLabelBehavior.never,
                 hintText: '0',
                 prefixText: '$rupeeSymbol ',
-                prefixStyle: const TextStyle(
-                  color: Colors.white,
+                prefixStyle: TextStyle(
+                  color: context.bm.textPrimary,
                   fontSize: 36,
                   fontWeight: FontWeight.w900,
                 ),

@@ -94,7 +94,7 @@ class MasterToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.22),
+        color: context.bm.track,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
@@ -127,7 +127,7 @@ class MasterToggle extends StatelessWidget {
                     entry.value,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected ? Colors.white : context.bm.textTertiary,
+                      color: selected ? context.bm.onBrand : context.bm.textTertiary,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),

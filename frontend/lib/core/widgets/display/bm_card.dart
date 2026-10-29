@@ -19,6 +19,13 @@ class BmCard extends StatelessWidget {
         color: context.bm.card,
         border: Border.all(color: context.bm.border),
         borderRadius: BorderRadius.circular(AppRadius.md),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: context.bm.shadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Padding(
         padding: padding,

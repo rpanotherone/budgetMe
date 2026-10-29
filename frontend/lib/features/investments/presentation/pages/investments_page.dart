@@ -175,8 +175,8 @@ class _MoneyTrail extends StatelessWidget {
       children: <Widget>[
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.bm.textPrimary,
             fontWeight: FontWeight.w900,
             fontSize: 12,
           ),

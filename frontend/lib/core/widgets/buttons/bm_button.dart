@@ -39,7 +39,7 @@ class BmButton extends StatelessWidget {
       BmButtonVariant.ghost => Colors.transparent,
     };
     final Color foreground = isPrimary
-        ? Colors.white
+        ? context.bm.onBrand
         : isDanger
             ? context.bm.dangerText
             : context.bm.textSecondary;

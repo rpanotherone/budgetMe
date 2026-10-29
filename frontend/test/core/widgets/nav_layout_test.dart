@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
@@ -52,7 +52,7 @@ void main() {
         drainOverflow(tester);
         for (var i = 0; i < bmNavDestinations.length; i++) {
           final color = _navLabelColor(tester, bmNavDestinations[i].label);
-          expect(color, i == e.value.$2 ? AppColors.lavender : AppColors.textTertiary,
+          expect(color, i == e.value.$2 ? BmColors.dark.accent : BmColors.dark.textTertiary,
               reason: '${bmNavDestinations[i].label} on ${e.key}');
         }
       });

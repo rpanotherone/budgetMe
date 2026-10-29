@@ -100,7 +100,7 @@ class _GroupCard extends StatelessWidget {
           CircleAvatar(
             radius: 22,
             backgroundColor: color.withValues(alpha: selected ? 1 : 0.18),
-            child: Icon(icon, color: Colors.white),
+            child: Icon(icon, color: context.bm.onBrand),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -108,8 +108,8 @@ class _GroupCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(title,
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w900)),
+                    style: TextStyle(
+                        color: context.bm.textPrimary, fontWeight: FontWeight.w900)),
                 Text(subtitle, style: context.bmText.caption),
               ],
             ),
@@ -207,16 +207,16 @@ class _MemberRow extends StatelessWidget {
           CircleAvatar(
               backgroundColor: color,
               child: Text(initials,
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w900))),
+                  style: TextStyle(
+                      color: context.bm.textPrimary, fontWeight: FontWeight.w900))),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(name,
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800)),
+                      style: TextStyle(
+                          color: context.bm.textPrimary, fontWeight: FontWeight.w800)),
                   Text(subtitle, style: context.bmText.caption),
                 ]),
           ),

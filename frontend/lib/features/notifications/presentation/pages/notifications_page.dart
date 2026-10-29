@@ -108,7 +108,7 @@ class _NotificationsHeader extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.22),
+              color: context.bm.track,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
@@ -156,7 +156,7 @@ class _Tab extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: selected ? Colors.white : context.bm.textTertiary,
+                color: selected ? context.bm.onBrand : context.bm.textTertiary,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
@@ -215,8 +215,8 @@ class _NotificationCard extends StatelessWidget {
                         children: <Widget>[
                           Expanded(
                               child: Text(title,
-                                  style: const TextStyle(
-                                      color: Colors.white,
+                                  style: TextStyle(
+                                      color: context.bm.textPrimary,
                                       fontWeight: FontWeight.w900))),
                           BmPill(label: tag, color: color),
                         ],

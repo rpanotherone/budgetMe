@@ -134,8 +134,8 @@ class _ReportBar extends StatelessWidget {
             children: <Widget>[
               Expanded(
                   child: Text(name,
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800))),
+                      style: TextStyle(
+                          color: context.bm.textPrimary, fontWeight: FontWeight.w800))),
               Text(amount,
                   style: TextStyle(
                       color: color, fontSize: 12, fontWeight: FontWeight.w800)),
@@ -173,7 +173,7 @@ class _TrendCard extends StatelessWidget {
         width: double.infinity,
         child: CustomPaint(
           painter: _TrendPainter(
-            budgetLine: context.bm.borderStrong,
+            budgetLine: context.bm.textPrimary.withValues(alpha: 0.2),
             actualLine: context.bm.brand,
           ),
         ),

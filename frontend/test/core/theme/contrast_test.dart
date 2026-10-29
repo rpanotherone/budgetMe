@@ -1,64 +1,95 @@
-import 'dart:math' as math;
-
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WCAG 2.x relative luminance of an opaque colour.
-double _luminance(Color c) {
-  double ch(double v) =>
-      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
-}
-
-/// Composite [fg] (may be translucent) over an opaque [bg].
-Color _over(Color fg, Color bg) => Color.alphaBlend(fg, bg);
-
-double contrast(Color fg, Color bg) {
-  final f = _over(fg, bg);
-  final l1 = _luminance(f);
-  final l2 = _luminance(bg);
-  final hi = math.max(l1, l2);
-  final lo = math.min(l1, l2);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
+/// WCAG AA role-pair checks for BOTH themes (recomputed from BmColors, translucent roles composited over the
+/// surface they sit on). Dark known gaps (designer findings D-1 borderStrong, D-3 focus) are fixed in the separate
+/// dark-a11y commit after designer v1.1 and are therefore not asserted for dark here.
 void main() {
-  // Opaque backgrounds text actually sits on. Cards are translucent white over the page surface.
-  final backgrounds = <String, Color>{
-    'surface': AppColors.surface,
-    'surfaceHigh': AppColors.surfaceHigh,
-    'midnight': AppColors.midnight,
-    'card': _over(AppColors.card, AppColors.surface),
-    'cardHigh': _over(AppColors.cardHigh, AppColors.surface),
-    'field': _over(AppColors.field, AppColors.surface),
-  };
+  final themes = <String, BmColors>{'dark': BmColors.dark, 'light': BmColors.light};
 
-  // Normal-size text colours used in the app (WCAG AA: 4.5:1).
-  final texts = <String, Color>{
-    'textPrimary': AppColors.textPrimary,
-    'textSecondary': AppColors.textSecondary,
-    'textTertiary': AppColors.textTertiary,
-    'lavender': AppColors.lavender,
-    'legible(danger)': AppColors.legible(AppColors.danger),
-    'legible(success)': AppColors.legible(AppColors.success),
-    'legible(amber)': AppColors.legible(AppColors.amber),
-    'legible(brand)': AppColors.legible(AppColors.brand),
-  };
-
-  for (final t in texts.entries) {
-    for (final b in backgrounds.entries) {
-      test('${t.key} on ${b.key} meets WCAG AA (4.5:1)', () {
-        final ratio = contrast(t.value, b.value);
-        expect(ratio, greaterThanOrEqualTo(4.5),
-            reason: '${t.key} on ${b.key} = ${ratio.toStringAsFixed(2)}');
-      });
+  for (final t in themes.entries) {
+    final c = t.value;
+    // Opaque backgrounds text actually sits on.
+    final backgrounds = <String, Color>{
+      'background': c.background,
+      'surface': c.surface,
+      'surfaceHigh': c.surfaceHigh,
+      'card': Color.alphaBlend(c.card, c.surface),
+      'cardHigh': Color.alphaBlend(c.cardHigh, c.surface),
+      'field': Color.alphaBlend(c.field, c.surface),
+    };
+    final texts = <String, Color>{
+      'textPrimary': c.textPrimary,
+      'textSecondary': c.textSecondary,
+      'textTertiary': c.textTertiary,
+      'accentText': c.accentText,
+      'amberText': c.amberText,
+      'successText': c.successText,
+      'dangerText': c.dangerText,
+    };
+    for (final tx in texts.entries) {
+      for (final bg in backgrounds.entries) {
+        test('${t.key}: ${tx.key} on ${bg.key} >= 4.5:1', () {
+          final r = BmColors.contrastRatio(tx.value, bg.value);
+          expect(r, greaterThanOrEqualTo(4.5),
+              reason: '${tx.key} on ${bg.key} = ${r.toStringAsFixed(2)}');
+        });
+      }
     }
+
+    test('${t.key}: onBrand on brand and brandDeep >= 4.5:1', () {
+      expect(BmColors.contrastRatio(c.onBrand, c.brand), greaterThanOrEqualTo(4.5));
+      expect(BmColors.contrastRatio(c.onBrand, c.brandDeep), greaterThanOrEqualTo(4.5));
+    });
+
+    test('${t.key}: warning banner text on its container >= 4.5:1', () {
+      expect(BmColors.contrastRatio(c.onWarningContainer, c.warningContainer),
+          greaterThanOrEqualTo(4.5));
+    });
+
+    test('${t.key}: legible() output always reads as text on cards', () {
+      final bg = Color.alphaBlend(c.cardHigh, c.surface);
+      for (final accent in <Color>[c.danger, c.success, c.amber, c.accent, c.brand, c.info]) {
+        expect(BmColors.contrastRatio(c.legible(accent), bg), greaterThanOrEqualTo(4.5));
+      }
+    });
   }
 
-  test('white label on the brand button meets AA', () {
-    final ratio = contrast(Colors.white, AppColors.brand);
-    expect(ratio, greaterThanOrEqualTo(4.5),
-        reason: 'white on brand = ${ratio.toStringAsFixed(2)}');
+  group('light only: non-text boundaries (3:1)', () {
+    final c = BmColors.light;
+    test('borderStrong on surface and field', () {
+      expect(BmColors.contrastRatio(c.borderStrong, c.surface), greaterThanOrEqualTo(3));
+      expect(BmColors.contrastRatio(c.borderStrong, Color.alphaBlend(c.field, c.surface)),
+          greaterThanOrEqualTo(3));
+    });
+    test('focusRing on background and surface', () {
+      expect(BmColors.contrastRatio(c.focusRing, c.background), greaterThanOrEqualTo(3));
+      expect(BmColors.contrastRatio(c.focusRing, c.surface), greaterThanOrEqualTo(3));
+    });
+    test('brand fill on the page is a >= 3:1 graphic', () {
+      expect(BmColors.contrastRatio(c.brand, c.surface), greaterThanOrEqualTo(3));
+    });
+  });
+
+  test('dark values equal the pre-refactor palette (no brand hex changed)', () {
+    const d = BmColors.dark;
+    expect(d.brand, const Color(0xFF6C2EFA));
+    expect(d.background, const Color(0xFF0F0A1E));
+    expect(d.amber, const Color(0xFFF59E0B));
+    expect(d.accent, const Color(0xFFA78BFA));
+    expect(d.surface, const Color(0xFF1A1030));
+    expect(d.surfaceHigh, const Color(0xFF251840));
+    expect(BmColors.light.brand, d.brand);
+    expect(BmColors.light.accent, d.accent);
+  });
+
+  test('lerp endpoints and copyWith', () {
+    final a = BmColors.dark.lerp(BmColors.light, 0);
+    final b = BmColors.dark.lerp(BmColors.light, 1);
+    expect(a.surface, BmColors.dark.surface);
+    expect(b.surface, BmColors.light.surface);
+    expect(BmColors.dark.copyWith(brand: Colors.red).brand, Colors.red);
+    expect(BmColors.dark.copyWith().surface, BmColors.dark.surface);
   });
 }
