@@ -46,11 +46,24 @@ Integration branch `v_0.0.1`; hardening merge commit `6634f8b` (merge of `featur
 - CI must set `BUDGETME_TEST_REQUIRE_PG=true` (and `BUDGETME_TEST_PG_URL`); no CI exists yet (module 17).
 - Open low/info items are in BUG_TRACKER.md (BE-023..026, BE-029, FE-013..029, INT-001, INT-003, INT-005). The Developers' uncommitted work (hardening batch 5, UI batch A, branches `test/login-logout` and `test/ui`) is NOT part of P0 and is not merged.
 
+## P0 closure program (started 2026-10-13)
+Owner instruction: resolve ALL open P0 bugs and merge them BEFORE P1 (Groups). Details and rationale: `docs/p0-closure/CTO_DECISIONS.md`, `THEME_DESIGN_DECISIONS.md`, `THEME_DESIGNER_BRIEF.md`.
+
+**Scope:** fix BE-023, BE-024, BE-026, BE-029 (30 s OTP resend cooldown); FE-013..016, 018..023, 026; FE-024/025 light theme + toggle (design flow); document BE-025/027/028/030 and FE-029; resolve INT-001, INT-003. **Deferred with owner sign-off (not blocking):** FE-017 (per module), BE-031 (module 5), INT-005 (module 17), FE-027 and FE-028 (owner-side).
+
+**Workstreams:** Senior Dev (backend): hardening batch 5 + BE-023/024/026/029 + LOCAL_SETUP.md limitations. Senior Frontend Dev: FE items, theme refactor steps 1-4 (no visual change), then light theme + toggle against APPROVED designs, OTP resend countdown. Backend Tester: re-verify backend fixes, `test/login-logout` suites. UI Tester: `test/ui` suites, verify builds match approved designs, theme/persistence/no-flash checks. Designer: UX-THEME-1..13. CTO: design reviews, merges, final verification.
+
+**Order / merge sequence:** (1) feature/p0-closure-docs, (2) backend dev branch, (3) test/login-logout, (4) frontend dev branch (non-theme), (5) test/ui, (6) feature/p0-theme, (7) CTO final verification and local tag p0-closure-complete. Designs UX-THEME-1 and 2 first; frontend theme build waits for approval.
+
+**Definition of done:** all non-deferred bugs Fixed (merged) and re-verified by the responsible tester or Accepted/Won't fix (documented); backend `mvn test` and `flutter analyze` + `flutter test` green; e2e/UI suites runnable and green; light theme + toggle merged and matching approved designs with AA contrast tests; trackers updated; no uncommitted developer work.
+
+**Status:** docs/decisions delivered; implementation not started by this step. P1 (Groups) stays NOT STARTED until the definition of done is met.
+
 ## Team structure and flow (from 2026-10-13)
 Roles: CTO (reviews, merges, owns decisions), Senior Dev (backend), Senior Frontend Dev, Senior Tester (backend), Senior UI Tester, Senior UI/UX Designer.
 Flow per module/feature: Designer designs -> CTO approves the design -> Frontend Dev builds to the approved design -> Backend Dev builds the endpoints -> Testers verify (the UI Tester checks the build matches the approved design) -> CTO reviews and merges into `v_0.0.1`. Trackers at the repo root: `BUG_TRACKER.md` (backend/UI/integration bugs; testers report, developers fix, the reporter re-verifies) and `UIUX_REVIEW_TRACKER.md` (design IDs UX-<module>-<n> and review rounds).
 
-## Next phase: P1 - NOT STARTED
+## Next phase: P1 - NOT STARTED (blocked until the P0 closure program above is done)
 1. Groups (module 1), then 2. Categories (module 2). No branches or designs exist yet; the first step is the Designer's pages for Groups, reviewed by the CTO.
 
 ## Design decisions log (CTO)
