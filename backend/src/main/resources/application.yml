@@ -55,6 +55,8 @@ budgetme:
   security:
     expose-dev-codes: ${EXPOSE_DEV_CODES:false}
     otp-max-attempts: ${OTP_MAX_ATTEMPTS:5}
+    # seconds between OTP sends to one destination (0 = off, max 600 = OTP TTL)
+    otp-resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:30}
     jwt:
       issuer: ${JWT_ISSUER:budgetme}
       secret: ${JWT_SECRET}
@@ -62,6 +64,15 @@ budgetme:
       refresh-token-ttl-days: ${JWT_REFRESH_TOKEN_TTL_DAYS:30}
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    # Failed-login lockout (BE-042): three fixed-window counters (identifier+IP, identifier, IP).
+    login-throttle:
+      enabled: ${LOGIN_THROTTLE_ENABLED:true}
+      window-minutes: ${LOGIN_WINDOW_MINUTES:15}
+      max-failures-per-identifier-ip: ${LOGIN_MAX_FAILURES:10}
+      max-failures-per-identifier: ${LOGIN_MAX_FAILURES_IDENTIFIER:50}
+      max-failures-per-ip: ${LOGIN_MAX_FAILURES_IP:100}
+    # NOTE: rate-limiter.* is NOT implemented yet (no Bucket4j in the code base); it is planned for module 17
+    # (production readiness: general per-IP limiter for register / forgot-password / otp-send).
     rate-limiter:
       enabled: ${RATE_LIMITER_ENABLED:true}
       requests-per-minute: ${RATE_LIMITER_REQUESTS_PER_MINUTE:120}

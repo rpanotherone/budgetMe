@@ -91,7 +91,7 @@ No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, sta
   `BUDGETME_STORES_TYPE=memory` the Redis health check is disabled, so `/actuator/health` is UP without a Redis.
 
 ### What is stored in Redis (keys and values)
-Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts) and `budgetme:refresh:<sha256>`. The part after the
+Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts), `budgetme:refresh:<sha256>` (refresh sessions) and `budgetme:refresh-user:<sha256(userId)>` (per-user session index). The part after the
 type (destination or token) is SHA-256 hashed, so raw tokens, emails and phone numbers never appear as key names.
 Values:
 
@@ -100,7 +100,7 @@ Values:
 | `otp` | HMAC-SHA256 (key derived from the JWT secret) over `(destination, code)` — never the 6 digits. Compared in constant time. Changing `JWT_SECRET` invalidates outstanding OTPs (10 min TTL). |
 | `otp-attempts` | integer counter, bound to one OTP (the key includes its digest), created on the first attempt with a ~10 min TTL. A resend or a success starts a fresh counter for the new OTP; the old one is never reset, it just expires. It survives a lockout until its TTL and can count past the limit (every over-limit attempt is rejected without comparing; the OTP is not deleted by it). |
 | `reset` | the user id (UUID), not the email |
-| `refresh` | `expiresAtEpoch\|userId`, not the email. A per-user index `budgetme:refresh-user:<sha256(userId)>` (set of token hashes, one per login, TTL = the newest session's) lets a successful password reset revoke ALL of the user's refresh sessions in one atomic Lua script; create is atomic too. |
+| `refresh` | `expiresAtEpoch\|userId`, not the email. A per-user index `budgetme:refresh-user:<sha256(userId)>` (set of token hashes, one per login, TTL = the MAXIMUM of its sessions' TTLs, never shortened by a newer, shorter session) lets a successful password reset revoke ALL of the user's refresh sessions in one atomic Lua script; create is atomic too. |
 | `otp-verified` | the verified destination (email/phone) — the only place a destination is stored, because the token must later prove *which* destination was verified |
 
 TTLs are enforced by Redis. Single-use secrets (OTP, reset token, refresh token) are consumed atomically (`GETDEL`), so
@@ -123,6 +123,67 @@ enable it outside local development.
   real 404/405/400/415/500 are only visible to authenticated callers.
 - A request URL with invalid percent-encoding (e.g. `GET /api/v1/%zz`) is rejected by Tomcat itself with its own HTML
   400 page before Spring sees it, so that one response is not in the JSON `ApiResponse` shape. Known limitation.
+- **Reset vs. in-flight login:** a login that verified the old password just before a password reset committed can still
+  create a refresh session right after the reset's revoke ran (measured 18 of 951 in-flight logins in a stress run). Such a
+  session belongs to a request that started before the reset; it is not an old session surviving the revoke. Together with
+  the access-JWT note above this is accepted behaviour.
+- **Wrong-type Redis index key** (`budgetme:refresh-user:*` holding something other than a set, e.g. manual tampering):
+  creating a session (login/register/refresh) and password reset answer a generic 500 JSON and write/delete nothing (the
+  Lua scripts check the key type first, so there is no orphan token key). Rotation and logout still work (index clean-up
+  is best effort). A password reset consumes its single-use reset token *before* it revokes the sessions; if the revoke
+  fails (corrupted index, Redis error) the transaction rolls back the password change but the token stays consumed, so the
+  user requests a new reset token. This ordering is deliberate: consuming first is what keeps concurrent use of the same
+  token to exactly one success; re-publishing a consumed token on failure would reopen that race.
+- **Standalone Redis is assumed.** The revoke-all script builds the token keys it deletes from a key prefix at run time
+  (they are not declared in `KEYS`), so it is not Redis-Cluster-safe; Cluster would need hash-tagged keys (e.g. `{userId}`
+  in both the index and the token keys). The same note is in the script's source comment.
+- **Names:** `fullName` must contain at least one visible character (Unicode-aware: NBSP, em space, zero-width space,
+  BOM, ... do not count) on register and on `PUT /users/me`; it is trimmed of Unicode whitespace/invisible edge
+  characters before it is stored. The 100-character limit is checked on the submitted text *before* trimming (stricter,
+  simpler, and a name cannot be smuggled in by padding).
+- **Flyway** logs a warning when the database is PostgreSQL 18 ("newer than tested"). Accepted: the migrations run fine
+  on 16.4 and 18; the warning disappears when Flyway is upgraded.
+
+- **BE-025:** Token revocation uses a Lua script that touches two keys (the token key and the per-user index). This is
+  atomic on a single Redis (the supported topology). It is NOT Redis-Cluster-safe, because the keys can hash to different
+  slots. If clustering is ever needed, the keys must share a hash tag (for example `{userId}`) and this script must be
+  revisited (module 17).
+- **BE-027:** A malformed percent-encoding in the URL path (for example `/api/v1/%zz`) is rejected by the embedded Tomcat
+  before Spring sees it, so the 400 response is Tomcat's HTML page rather than the ApiResponse JSON. The app never sends
+  such URLs.
+- **BE-028:** Password reset revokes all refresh sessions, but (1) a login that had already verified the old password just
+  before the reset can still complete and create a session (measured 18 of 951 in-flight logins), and (2) an access JWT
+  issued before the reset stays valid until it expires (default 15 minutes, `JWT_ACCESS_TOKEN_TTL_MINUTES`). Accepted:
+  access tokens are stateless by design. If instant invalidation is ever required, add a per-user `tokenVersion` claim
+  checked by `JwtAuthenticationFilter`.
+- **BE-030:** Flyway logs a warning when the database is newer than the PostgreSQL version it was tested with (the
+  developer's native PG 18). The supported local version is PostgreSQL 16 (docker compose). The warning is harmless;
+  upgrade Flyway when the target PG version moves.
+- **BE-045:** Access tokens are stateless JWTs. If an account is deactivated or banned after a token was issued, endpoints
+  that do not load the user row keep accepting that token until it expires (default 15 minutes,
+  `JWT_ACCESS_TOKEN_TTL_MINUTES`). Refresh and login refuse inactive accounts immediately, so the exposure is bounded by
+  the access-token lifetime. Instant invalidation requires a per-user `tokenVersion` claim checked on each request
+  (planned with account administration). `/users/me` loads the row and answers 401 for a non-active account. Whoever adds
+  account deactivation must also revoke that user's refresh sessions (`RefreshTokenStore.revokeAllForUser`).
+
+### OTP resend cooldown and login lockout
+| Setting (env) | Default | Meaning |
+|---|---|---|
+| `budgetme.security.otp-resend-cooldown-seconds` (`OTP_RESEND_COOLDOWN_SECONDS`) | 30 | minimum seconds between `POST /auth/otp/send` for one destination; `0` disables; must be 0..600 |
+| `...login-throttle.enabled` (`LOGIN_THROTTLE_ENABLED`) | true | failed-login lockout on/off |
+| `...login-throttle.window-minutes` (`LOGIN_WINDOW_MINUTES`) | 15 | fixed window of the three counters |
+| `...login-throttle.max-failures-per-identifier-ip` (`LOGIN_MAX_FAILURES`) | 10 | failures per username + client IP |
+| `...login-throttle.max-failures-per-identifier` (`LOGIN_MAX_FAILURES_IDENTIFIER`) | 50 | failures per username (any IP) |
+| `...login-throttle.max-failures-per-ip` (`LOGIN_MAX_FAILURES_IP`) | 100 | failures per client IP (any username) |
+
+Blocked requests answer **429** with a `Retry-After` header and the usual `ApiResponse` error body. The OTP cooldown never
+looks up accounts (a 429 is identical for every destination) and a blocked request leaves the pending OTP valid;
+`forgot-password` is deliberately not covered (a 429 there would reveal which accounts exist). The login lock is checked
+before the password (a correct password during a lockout is refused too), wrong/unknown/inactive users are counted
+identically, a success resets only the username+IP counter, and the lock ends with the window (no permanent lock). The
+client IP is `request.getRemoteAddr()`; behind a reverse proxy set `server.forward-headers-strategy` (the app never parses
+`X-Forwarded-For` by hand), otherwise every user looks like the proxy. The general request rate limiter
+(`rate-limiter.*`) is not implemented yet (module 17).
 
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
@@ -143,6 +204,18 @@ Override with `BUDGETME_TEST_PG_URL` (server URL incl. `/postgres`), `BUDGETME_T
 By default these tests are *skipped* when Postgres is unreachable. Set `BUDGETME_TEST_REQUIRE_PG=true` (or pass
 `-Dbudgetme.test.requirePg=true`) to make an unreachable Postgres a hard failure instead; CI must set it, and so should
 you before trusting a green local run.
+
+**Real-Redis script tests** (`RedisScriptsRealRedisTest`) run the actual Lua scripts (refresh create/revoke-all, OTP
+attempts counter, compare-and-delete) against a real Redis, because the in-test fake only text-matches script commands:
+
+| Variable | Meaning |
+|---|---|
+| `BUDGETME_TEST_REDIS_URL` | Redis to use, default `redis://localhost:6379` (optionally `redis://:password@host:port`) |
+| `BUDGETME_TEST_REQUIRE_REDIS=true` (or `-Dbudgetme.test.requireRedis=true`) | an unreachable Redis fails the run instead of skipping these tests (CI should set it) |
+
+Every key is created under a random per-run prefix (or derived from random tokens/user ids) and only those keys are
+deleted afterwards; the tests never run FLUSHDB/FLUSHALL, so a shared dev Redis is safe. Example with a throw-away
+container: `docker run -d -p 6390:6379 redis:7.4-alpine`, then set `BUDGETME_TEST_REDIS_URL=redis://localhost:6390`.
 
 ## Flutter app -> backend
 `AppConfig` picks the default `API_BASE_URL` per platform: Android -> `http://10.0.2.2:8080` (emulator host alias),

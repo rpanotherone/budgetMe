@@ -58,6 +58,7 @@ class AuthServiceImplSecurityTest {
     @BeforeEach
     void setUp() {
         properties = new BudgetMeProperties();
+        properties.getSecurity().setOtpResendCooldownSeconds(0); // tests send repeatedly; the cooldown has its own tests
         service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, refreshStore, codeStore, properties);
         lenient().when(jwtService.createAccessToken(any())).thenReturn("access-jwt");
         lenient().when(jwtService.accessTokenExpiresAt()).thenReturn(Instant.now().plusSeconds(900));

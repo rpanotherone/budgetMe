@@ -9,7 +9,21 @@ Each design gets an ID (`UX-<module>-<n>`), a file under `design/<module>/` (HTM
 
 | ID | Module | Page / component | Version | Status | Designer | Approved by / date | Implemented in (branch) | Matches design (UI Tester) |
 |----|--------|------------------|---------|--------|----------|--------------------|--------------------------|----------------------------|
-| _none yet_ | | | | | | | | |
+| UX-THEME-1 | P0 theme | Token table and palette sheet (dark + light roles, contrast) | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-2 | P0 theme | Theme toggle (Appearance row + sheet) | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-3 | P0 theme | Splash + onboarding | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-4 | P0 theme | Register / Login | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-5 | P0 theme | OTP page (with resend countdown) | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-6 | P0 theme | Forgot / Reset password | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-7 | P0 theme | Home | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-8 | P0 theme | Transactions list | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-9 | P0 theme | Add expense | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-10 | P0 theme | Budget plan | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-11 | P0 theme | Profile | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-12 | P0 theme | Edit-profile dialog | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-13 | P0 theme | Master page (Categories) | - | Draft (Not started) | Designer | - | - | - |
+
+Brief for UX-THEME-1..13: `docs/p0-closure/THEME_DESIGNER_BRIEF.md`; deliverables under `design/theme/`.
 
 ## Review rounds (CTO ↔ Designer)
 

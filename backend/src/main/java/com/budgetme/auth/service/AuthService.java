@@ -17,7 +17,12 @@ public interface AuthService {
 
     AuthTokenResponse register(RegisterRequest request);
 
-    AuthTokenResponse login(LoginRequest request);
+    /** Login from an unknown client address (the failed-login throttle then counts it under "unknown"). */
+    default AuthTokenResponse login(LoginRequest request) {
+        return login(request, "unknown");
+    }
+
+    AuthTokenResponse login(LoginRequest request, String clientIp);
 
     OtpSendResponse sendOtp(OtpSendRequest request);
 

@@ -44,6 +44,29 @@ public class InMemoryVerificationCodeStore implements VerificationCodeStore {
     }
 
     @Override
+    public long getCounter(String key) {
+        Entry e = entries.get(key);
+        if (e == null || e.expiresAt().isBefore(Instant.now())) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(e.value());
+        } catch (NumberFormatException notACounter) {
+            return 0L;
+        }
+    }
+
+    @Override
+    public Optional<Duration> remainingTtl(String key) {
+        Entry e = entries.get(key);
+        if (e == null) {
+            return Optional.empty();
+        }
+        Duration left = Duration.between(Instant.now(), e.expiresAt());
+        return left.isNegative() || left.isZero() ? Optional.empty() : Optional.of(left);
+    }
+
+    @Override
     public void removeIfEquals(String key, String expectedValue) {
         entries.computeIfPresent(key, (k, e) -> e.value().equals(expectedValue) ? null : e);
     }

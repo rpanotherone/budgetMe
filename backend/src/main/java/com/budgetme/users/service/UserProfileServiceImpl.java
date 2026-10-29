@@ -1,6 +1,7 @@
 package com.budgetme.users.service;
 
 import com.budgetme.common.exception.ResourceNotFoundException;
+import com.budgetme.common.text.NameRules;
 import com.budgetme.common.exception.UnauthorizedException;
 import com.budgetme.users.dto.UpdateUserProfileRequest;
 import com.budgetme.users.dto.UserProfileResponse;
@@ -37,7 +38,7 @@ public class UserProfileServiceImpl implements UserProfileService {
             user.setPhone(request.phone());
         }
         if (request.fullName() != null) {
-            user.setFullName(request.fullName().trim());
+            user.setFullName(NameRules.normalizeName(request.fullName()));
         }
         if (request.avatarUrl() != null) {
             user.setAvatarUrl(request.avatarUrl());
@@ -54,8 +55,13 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     private User findCurrentUser(Principal principal) {
         String email = currentUserEmail(principal);
-        return userRepository.findByEmailIgnoreCase(email)
+        User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Current user profile was not found"));
+        if (user.getStatus() != com.budgetme.common.enums.UserStatus.ACTIVE) {
+            // BE-045: zero-cost check, the row is loaded anyway; a token of an account deactivated after issue is refused.
+            throw new UnauthorizedException("Authentication required");
+        }
+        return user;
     }
 
     private String currentUserEmail(Principal principal) {
