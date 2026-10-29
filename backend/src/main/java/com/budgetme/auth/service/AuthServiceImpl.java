@@ -16,6 +16,7 @@ import com.budgetme.auth.security.JwtService;
 import com.budgetme.common.enums.UserStatus;
 import com.budgetme.common.exception.BadRequestException;
 import com.budgetme.common.exception.ConflictException;
+import com.budgetme.common.exception.DuplicateKeys;
 import com.budgetme.common.exception.ResourceNotFoundException;
 import com.budgetme.common.exception.SessionStoreUnavailableException;
 import com.budgetme.common.exception.TooManyRequestsException;
@@ -36,6 +37,7 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -85,19 +87,31 @@ public class AuthServiceImpl implements AuthService {
         String fullName = NameRules.normalizeName(request.fullName()); // 400 before any lookup
         String email = normalizeEmail(request.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ConflictException("A user with this email already exists");
+            throw new ConflictException(DuplicateKeys.EMAIL_MESSAGE);
+        }
+
+        String phone = normalizeNullable(request.phone());
+        if (phone != null && userRepository.existsByPhone(phone)) {
+            throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
         }
 
         User user = new User();
         user.setEmail(email);
-        user.setPhone(normalizeNullable(request.phone()));
+        user.setPhone(phone);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setFullName(fullName);
         user.setStatus(UserStatus.ACTIVE);
         user.setPreferredCurrency(normalizeCurrency(request.preferredCurrency()));
         user.setLocale(normalizeLocale(request.locale()));
 
-        return createTokenResponse(userRepository.save(user));
+        User saved;
+        try {
+            // flush now so a concurrent duplicate (check-then-insert race) surfaces here as a 409, not a 500
+            saved = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException race) {
+            throw DuplicateKeys.toConflict(race);
+        }
+        return createTokenResponse(saved);
     }
 
     @Override

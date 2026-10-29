@@ -811,4 +811,60 @@ class StoresContextTest {
                     .hasStackTraceContaining("login-throttle.max-failures-per-ip");
         }
     }
+
+    // ---- INT-011: duplicate phone numbers are 409, never 500 --------------------------------------------------------
+
+    @Test
+    void duplicatePhoneIs409OnRegisterAndProfileUpdateAndConcurrentRegistersYieldOneCreated() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var first = post(ctx, "/auth/register", Map.of("email", "p1@example.com", "password", "Password123!",
+                    "fullName", "Phone One", "phone", "+911111111111"));
+            assertThat(first.statusCode()).isEqualTo(201);
+            var dup = post(ctx, "/auth/register", Map.of("email", "p2@example.com", "password", "Password123!",
+                    "fullName", "Phone Two", "phone", "+911111111111"));
+            assertThat(dup.statusCode()).isEqualTo(409);
+            assertThat(JSON.readTree(dup.body()).path("message").asText())
+                    .isEqualTo("A user with this phone number already exists");
+            assertThat(JSON.readTree(dup.body()).path("success").asBoolean(true)).isFalse();
+            // the failed registration did not leave a user behind
+            assertThat(userCount("p2@example.com")).isZero();
+
+            // profile update to a number that belongs to someone else
+            var second = post(ctx, "/auth/register", Map.of("email", "p3@example.com", "password", "Password123!",
+                    "fullName", "Phone Three", "phone", "+912222222222"));
+            String token = data(second).path("accessToken").asText();
+            var upd = send(ctx, "PUT", "/api/v1/users/me", "application/json", "{\"phone\":\"+911111111111\"}", token);
+            assertThat(upd.statusCode()).isEqualTo(409);
+            assertThat(JSON.readTree(upd.body()).path("message").asText())
+                    .isEqualTo("A user with this phone number already exists");
+            // own number unchanged is fine
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", "application/json", "{\"phone\":\"+912222222222\"}",
+                    token).statusCode()).isEqualTo(200);
+
+            // concurrent duplicate registers: exactly one 201, the rest 409 (check-then-insert race caught)
+            int n = 8;
+            var pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+            var go = new java.util.concurrent.CountDownLatch(1);
+            java.util.List<java.util.concurrent.Future<Integer>> fs = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                final int idx = i;
+                fs.add(pool.submit(() -> {
+                    go.await();
+                    return post(ctx, "/auth/register", Map.of("email", "race" + idx + "@example.com",
+                            "password", "Password123!", "fullName", "Racer", "phone", "+913333333333")).statusCode();
+                }));
+            }
+            go.countDown();
+            int created = 0;
+            int conflict = 0;
+            for (var f : fs) {
+                int code = f.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                created += code == 201 ? 1 : 0;
+                conflict += code == 409 ? 1 : 0;
+            }
+            pool.shutdownNow();
+            assertThat(created).isEqualTo(1);
+            assertThat(conflict).isEqualTo(n - 1);
+        }
+    }
 }

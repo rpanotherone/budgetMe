@@ -1,5 +1,7 @@
 package com.budgetme.users.service;
 
+import com.budgetme.common.exception.ConflictException;
+import com.budgetme.common.exception.DuplicateKeys;
 import com.budgetme.common.exception.ResourceNotFoundException;
 import com.budgetme.common.text.NameRules;
 import com.budgetme.common.exception.UnauthorizedException;
@@ -35,6 +37,9 @@ public class UserProfileServiceImpl implements UserProfileService {
         User user = findCurrentUser(principal);
 
         if (request.phone() != null) {
+            if (!request.phone().equals(user.getPhone()) && userRepository.existsByPhone(request.phone())) {
+                throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
+            }
             user.setPhone(request.phone());
         }
         if (request.fullName() != null) {
@@ -50,7 +55,11 @@ public class UserProfileServiceImpl implements UserProfileService {
             user.setLocale(request.locale());
         }
 
-        return userProfileMapper.toResponse(userRepository.save(user));
+        try {
+            return userProfileMapper.toResponse(userRepository.saveAndFlush(user));
+        } catch (org.springframework.dao.DataIntegrityViolationException race) {
+            throw DuplicateKeys.toConflict(race);
+        }
     }
 
     private User findCurrentUser(Principal principal) {
