@@ -2,10 +2,6 @@ import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
-/// Flip to true only when the UX-THEME light designs are APPROVED and `BmColors.light` holds the approved token
-/// table. Until then the light theme exists (so it can be built and tested) but is never selected by the app.
-const bool lightThemeApproved = false;
-
 /// The dark theme. Its Material [ColorScheme] is kept exactly equal to the pre-refactor one
 /// (`ColorScheme.fromSeed` from the brand colour on the dark surface) so that Material widgets (dialogs, switches,
 /// pickers, snack bars) do not change a pixel; the explicit per-role scheme arrives with the approved light design.
@@ -19,7 +15,7 @@ ThemeData buildDarkTheme() {
   return buildTheme(c, scheme, Brightness.dark);
 }
 
-/// The light theme builder. PROVISIONAL palette (see [BmColors.light]); not wired to the UI yet.
+/// The light theme (approved UX-THEME-1 palette in [BmColors.light]) with an explicit [ColorScheme].
 ThemeData buildLightTheme() {
   const BmColors c = BmColors.light;
   final ColorScheme scheme = ColorScheme(

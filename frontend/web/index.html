@@ -29,7 +29,34 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>budgetme</title>
+  <title>BudgetMe</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0F0A1E">
+  <script>
+    // Pre-paint: colour the page before Flutter loads so a reload does not flash the wrong theme.
+    // Reads the saved mode (shared_preferences web key "flutter.budgetme.themeMode", stored JSON-encoded) else the
+    // device preference. Background = the "background" role: dark #0F0A1E, light #F4F0FF. Never throws.
+    (function () {
+      var mode = 'system';
+      try {
+        var raw = window.localStorage.getItem('flutter.budgetme.themeMode');
+        if (raw) {
+          try { raw = JSON.parse(raw); } catch (e) {}
+          if (raw === 'light' || raw === 'dark') mode = raw;
+        }
+      } catch (e) {}
+      var dark = mode === 'dark' ||
+        (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var bg = dark ? '#0F0A1E' : '#F4F0FF';
+      document.documentElement.style.background = bg;
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', bg);
+      var apply = function () { if (document.body) document.body.style.background = bg; };
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>

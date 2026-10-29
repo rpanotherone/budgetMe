@@ -11,7 +11,9 @@ import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/core/widgets/settings/bm_settings_tile.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:budgetme/core/theme/theme_mode_controller.dart';
 import 'package:budgetme/features/users/application/local_settings.dart';
+import 'package:budgetme/features/users/presentation/widgets/appearance_sheet.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -199,6 +201,14 @@ class _ProfileContent extends ConsumerWidget {
                           title: 'Language',
                           subtitle: user.locale ?? 'en-IN',
                           onTap: comingSoon(context, 'Language settings'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.brightness_6_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Appearance',
+                          subtitle: themeModeLabel(ref.watch(themeModeProvider)),
+                          semanticHint: 'Opens appearance options',
+                          onTap: () => showAppearanceSheet(context),
                           showDivider: false,
                         ),
                       ],
@@ -234,28 +244,10 @@ class _ProfileContent extends ConsumerWidget {
                     child: Column(
                       children: <Widget>[
                         BmSettingsTile(
-                          icon: Icons.notifications_active_rounded,
-                          iconColor: context.bm.success,
-                          title: 'Notifications',
-                          onTap: () => context.push('/notifications'),
-                        ),
-                        BmSettingsTile(
                           icon: Icons.sync_rounded,
                           iconColor: context.bm.accent,
                           title: 'Sync status',
                           onTap: () => context.push('/sync-status'),
-                        ),
-                        BmSettingsTile(
-                          icon: Icons.download_rounded,
-                          iconColor: context.bm.amber,
-                          title: 'Export data',
-                          onTap: () => context.push('/export'),
-                        ),
-                        BmSettingsTile(
-                          icon: Icons.palette_rounded,
-                          iconColor: context.bm.info,
-                          title: 'Icon manager',
-                          onTap: () => context.push('/icon-manager'),
                           showDivider: false,
                         ),
                       ],

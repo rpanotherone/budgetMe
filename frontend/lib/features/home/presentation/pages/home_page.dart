@@ -114,11 +114,7 @@ class _HomeContent extends StatelessWidget {
             _AiInsightBanner(text: data.insight!),
             const SizedBox(height: 16),
           ],
-          _SectionHeader(
-            title: 'Top Categories',
-            seeAllLabel: 'See all categories',
-            onSeeAll: () => context.push('/categories'),
-          ),
+          const _SectionHeader(title: 'Top Categories'),
           const SizedBox(height: 8),
           _TopCategoriesCard(categories: data.topCategories),
           const SizedBox(height: 16),
@@ -129,10 +125,6 @@ class _HomeContent extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _RecentTransactionsList(entries: data.recent),
-          const SizedBox(height: 16),
-          const _SectionHeader(title: 'Explore'),
-          const SizedBox(height: 8),
-          const _ExploreGrid(),
           const SizedBox(height: 84),
         ],
       ),
@@ -673,48 +665,6 @@ class _TransactionRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ExploreGrid extends StatelessWidget {
-  const _ExploreGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    final items = <(IconData, String, String)>[
-      (Icons.insights_rounded, 'Reports', '/reports'),
-      (Icons.account_balance_rounded, 'Loans', '/loans'),
-      (Icons.trending_up_rounded, 'Investments', '/investments'),
-      (Icons.category_rounded, 'Categories', '/categories'),
-    ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: <Widget>[
-        for (final item in items)
-          BmTap(
-            label: item.$2,
-            onTap: () => context.push(item.$3),
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: context.bm.card,
-                border: Border.all(color: context.bm.border),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(item.$1, color: context.bm.accent, size: 18),
-                  const SizedBox(width: 8),
-                  Text(item.$2, style: context.bmText.body),
-                ],
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

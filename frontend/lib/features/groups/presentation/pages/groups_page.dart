@@ -15,7 +15,6 @@ class GroupsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MasterPageShell(
       title: 'Groups',
-      showBottomNav: true,
       trailing: BmIconAction(
         icon: Icons.add_rounded,
         tooltip: 'Create group',

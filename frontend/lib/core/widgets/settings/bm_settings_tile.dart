@@ -10,6 +10,7 @@ class BmSettingsTile extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.semanticHint,
     this.showDivider = true,
     super.key,
   });
@@ -22,6 +23,9 @@ class BmSettingsTile extends StatelessWidget {
 
   /// When set the whole row is tappable (button semantics, labelled with [title]).
   final VoidCallback? onTap;
+
+  /// Screen-reader hint announced after the label (for example "Opens appearance options").
+  final String? semanticHint;
   final bool showDivider;
 
   @override
@@ -87,6 +91,7 @@ class BmSettingsTile extends StatelessWidget {
     }
     return Semantics(
       button: true,
+      hint: semanticHint,
       label: subtitle == null ? title : '$title, $subtitle',
       excludeSemantics: true,
       onTap: onTap,

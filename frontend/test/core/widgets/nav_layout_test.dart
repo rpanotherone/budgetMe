@@ -1,9 +1,10 @@
+import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
+
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
@@ -13,8 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/page_harness.dart';
 
 Color? _navLabelColor(WidgetTester tester, String label) {
-  final text = find.descendant(
-      of: find.byType(BmBottomNav), matching: find.text(label));
+  final text =
+      find.descendant(of: find.byType(BmBottomNav), matching: find.text(label));
   return tester.widget<Text>(text).style?.color;
 }
 
@@ -42,7 +43,6 @@ void main() {
       '/home': (const HomePage(), 0),
       '/budget-plan': (const BudgetPlanPage(), 1),
       '/transactions': (const TransactionsPage(), 2),
-      '/groups': (const GroupsPage(), 3),
       '/profile': (const ProfilePage(), 4),
     };
     for (final e in pages.entries) {
@@ -52,7 +52,11 @@ void main() {
         drainOverflow(tester);
         for (var i = 0; i < bmNavDestinations.length; i++) {
           final color = _navLabelColor(tester, bmNavDestinations[i].label);
-          expect(color, i == e.value.$2 ? BmColors.dark.accent : BmColors.dark.textTertiary,
+          expect(
+              color,
+              i == e.value.$2
+                  ? BmColors.dark.accent
+                  : BmColors.dark.textTertiary,
               reason: '${bmNavDestinations[i].label} on ${e.key}');
         }
       });
@@ -62,8 +66,8 @@ void main() {
   group('navigation and back stack', () {
     testWidgets('tabs use go (no back stack); detail screens use push',
         (tester) async {
-      final router =
-          await pumpAppPage(tester, '/home', const HomePage(), size: const Size(430, 1000));
+      final router = await pumpAppPage(tester, '/home', const HomePage(),
+          size: const Size(430, 1000));
       drainOverflow(tester);
 
       // detail: FAB -> add expense, back returns to Home
@@ -91,7 +95,8 @@ void main() {
       expect(router.canPop(), isFalse);
     });
 
-    testWidgets('Transactions FAB pushes /add-expense (FE-013)', (tester) async {
+    testWidgets('Transactions FAB pushes /add-expense (FE-013)',
+        (tester) async {
       final router = await pumpAppPage(
           tester, '/transactions', const TransactionsPage(),
           size: const Size(430, 1000));
@@ -103,51 +108,43 @@ void main() {
     });
   });
 
-  group('entry points reach every designed screen', () {
-    Future<void> expectReaches(
-      WidgetTester tester,
-      String path,
-      Widget page,
-      String tapLabel,
-      String route, {
-      bool semantic = false,
-    }) async {
-      await pumpAppPage(tester, path, page, size: const Size(430, 2000));
+  group('entry points (FE-042)', () {
+    testWidgets('Home bell opens Notifications (push)', (tester) async {
+      final router = await pumpAppPage(tester, '/home', const HomePage(),
+          size: const Size(430, 2000));
       drainOverflow(tester);
-      final finder =
-          semantic ? find.bySemanticsLabel(tapLabel) : find.text(tapLabel);
-      await tester.tap(finder.first);
+      await tester.tap(find.bySemanticsLabel('Notifications').first);
       await tester.pumpAndSettle();
-      expect(find.text('ROUTE:$route'), findsOneWidget, reason: tapLabel);
-    }
-
-    for (final e in <String, String>{
-      'Reports': '/reports',
-      'Loans': '/loans',
-      'Investments': '/investments',
-      'Categories': '/categories',
-    }.entries) {
-      testWidgets('Home > ${e.key}', (tester) async {
-        await expectReaches(tester, '/home', const HomePage(), e.key, e.value);
-      });
-    }
-    testWidgets('Home > See all categories', (tester) async {
-      await expectReaches(
-          tester, '/home', const HomePage(), 'See all categories', '/categories',
-          semantic: true);
+      expect(find.text('ROUTE:/notifications'), findsOneWidget);
+      expect(router.canPop(), isTrue);
     });
 
-    for (final e in <String, String>{
-      'Notifications': '/notifications',
-      'Sync status': '/sync-status',
-      'Export data': '/export',
-      'Icon manager': '/icon-manager',
-    }.entries) {
-      testWidgets('Profile > ${e.key}', (tester) async {
-        await expectReaches(
-            tester, '/profile', const ProfilePage(), e.key, e.value);
-      });
-    }
+    testWidgets('Profile has a Sync status row', (tester) async {
+      final router = await pumpAppPage(tester, '/profile', const ProfilePage(),
+          size: const Size(430, 2000));
+      drainOverflow(tester);
+      await tester.tap(find.text('Sync status'));
+      await tester.pumpAndSettle();
+      expect(find.text('ROUTE:/sync-status'), findsOneWidget);
+      expect(router.canPop(), isTrue);
+    });
+
+    testWidgets('deferred modules have no entry points on Home or Profile',
+        (tester) async {
+      await pumpAppPage(tester, '/home', const HomePage(),
+          size: const Size(430, 2000));
+      drainOverflow(tester);
+      for (final t in <String>['Reports', 'Loans', 'Investments', 'Explore']) {
+        expect(find.text(t), findsNothing, reason: t);
+      }
+      expect(find.bySemanticsLabel('See all categories'), findsNothing);
+      await pumpAppPage(tester, '/profile', const ProfilePage(),
+          size: const Size(430, 2000));
+      drainOverflow(tester);
+      for (final t in <String>['Export data', 'Icon manager', 'Categories']) {
+        expect(find.text(t), findsNothing, reason: t);
+      }
+    });
   });
 
   group('max content width (A5)', () {
@@ -164,8 +161,10 @@ void main() {
           (tester) async {
         await pumpAppPage(tester, e.key, e.value, size: const Size(1024, 900));
         drainOverflow(tester);
-        final scaffold = find.descendant(
-            of: find.byType(BmPage), matching: find.byType(Scaffold)).first;
+        final scaffold = find
+            .descendant(
+                of: find.byType(BmPage), matching: find.byType(Scaffold))
+            .first;
         final rect = tester.getRect(scaffold);
         expect(rect.width, bmMaxContentWidth);
         expect(rect.center.dx, closeTo(512, 0.5));
@@ -176,8 +175,9 @@ void main() {
       await pumpAppPage(tester, '/home', const HomePage(),
           size: const Size(360, 800));
       drainOverflow(tester);
-      final scaffold = find.descendant(
-          of: find.byType(BmPage), matching: find.byType(Scaffold)).first;
+      final scaffold = find
+          .descendant(of: find.byType(BmPage), matching: find.byType(Scaffold))
+          .first;
       expect(tester.getSize(scaffold).width, 360);
     });
   });
