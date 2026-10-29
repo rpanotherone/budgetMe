@@ -16,11 +16,13 @@ import com.budgetme.auth.security.JwtService;
 import com.budgetme.common.enums.UserStatus;
 import com.budgetme.common.exception.BadRequestException;
 import com.budgetme.common.exception.ConflictException;
+import com.budgetme.common.exception.DuplicateKeys;
 import com.budgetme.common.exception.ResourceNotFoundException;
 import com.budgetme.common.exception.SessionStoreUnavailableException;
 import com.budgetme.common.exception.TooManyRequestsException;
 import com.budgetme.common.exception.UnauthorizedException;
 import com.budgetme.common.text.NameRules;
+import com.budgetme.common.text.PhoneRules;
 import com.budgetme.common.validation.NoControlCharsValidator;
 import com.budgetme.config.properties.BudgetMeProperties;
 import com.budgetme.users.entity.User;
@@ -36,6 +38,7 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -60,6 +63,8 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenStore refreshTokenStore;
     private final VerificationCodeStore verificationCodeStore;
     private final LoginThrottle loginThrottle;
+    /** Valid BCrypt hash made with the real encoder (so with the real cost factor); only ever compared against. */
+    private final String dummyPasswordHash;
     private final BudgetMeProperties properties;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -76,6 +81,8 @@ public class AuthServiceImpl implements AuthService {
         this.refreshTokenStore = refreshTokenStore;
         this.verificationCodeStore = verificationCodeStore;
         this.loginThrottle = new LoginThrottle(verificationCodeStore, properties);
+        String dummy = passwordEncoder.encode("budgetme-dummy-password-" + UUID.randomUUID());
+        this.dummyPasswordHash = dummy == null ? "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5BbwAeG7yTLpHhW1cE0vXwzWjbQ7S" : dummy;
         this.properties = properties;
     }
 
@@ -85,19 +92,31 @@ public class AuthServiceImpl implements AuthService {
         String fullName = NameRules.normalizeName(request.fullName()); // 400 before any lookup
         String email = normalizeEmail(request.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ConflictException("A user with this email already exists");
+            throw new ConflictException(DuplicateKeys.EMAIL_MESSAGE);
+        }
+
+        String phone = request.phone() == null || request.phone().isBlank() ? null : PhoneRules.normalize(request.phone());
+        if (phone != null && userRepository.existsByPhone(phone)) {
+            throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
         }
 
         User user = new User();
         user.setEmail(email);
-        user.setPhone(normalizeNullable(request.phone()));
+        user.setPhone(phone);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setFullName(fullName);
         user.setStatus(UserStatus.ACTIVE);
         user.setPreferredCurrency(normalizeCurrency(request.preferredCurrency()));
         user.setLocale(normalizeLocale(request.locale()));
 
-        return createTokenResponse(userRepository.save(user));
+        User saved;
+        try {
+            // flush now so a concurrent duplicate (check-then-insert race) surfaces here as a 409, not a 500
+            saved = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException race) {
+            throw DuplicateKeys.toConflict(race);
+        }
+        return createTokenResponse(saved);
     }
 
     @Override
@@ -120,15 +139,19 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private User authenticate(LoginRequest request) {
-        if (NoControlCharsValidator.containsControl(request.username())) {
-            // BE-044: PostgreSQL cannot look up text with NUL; answer like any unknown account
-            throw new UnauthorizedException("Invalid username or password");
-        }
-        User user = findByUsername(request.username());
-        // Same generic error for inactive accounts and wrong passwords (no status disclosure).
-        if (user.getStatus() != UserStatus.ACTIVE
-                || request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES // BCrypt limit
-                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        // BE-044: control characters (PostgreSQL cannot look up NUL) are answered like any unknown account.
+        boolean badInput = NoControlCharsValidator.containsControl(request.username());
+        User user = badInput ? null : findOptionalByUsername(request.username()).orElse(null);
+        boolean usable = user != null && user.getStatus() == UserStatus.ACTIVE
+                && user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        // BE-070 timing parity: unknown, inactive and hash-less accounts get exactly one BCrypt compare against a
+        // dummy hash of the real cost factor, so the work per request matches a known user's. BCrypt cannot match a
+        // password over 72 bytes, so that case skips the compare for everyone alike.
+        String hash = usable ? user.getPasswordHash() : dummyPasswordHash;
+        boolean tooLong = request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+        boolean matches = !tooLong && passwordEncoder.matches(request.password(), hash);
+        // Same generic error for every failure (no status or existence disclosure).
+        if (!usable || !matches) {
             throw new UnauthorizedException("Invalid username or password");
         }
         return user;
@@ -366,7 +389,14 @@ public class AuthServiceImpl implements AuthService {
         if (normalized.contains("@")) {
             return userRepository.findByEmailIgnoreCase(normalized);
         }
-        return userRepository.findByPhone(normalized);
+        // Canonical phone first; then the exact string as stored before the shared phone rule existed (those rows only
+        // had spaces removed), so numbers registered earlier can still log in.
+        java.util.Optional<User> byCanonical = userRepository.findByPhone(normalized);
+        if (byCanonical.isPresent()) {
+            return byCanonical;
+        }
+        String legacy = username.trim().replace(" ", "");
+        return legacy.equals(normalized) ? byCanonical : userRepository.findByPhone(legacy);
     }
 
     private String normalizeEmail(String email) {
@@ -375,7 +405,11 @@ public class AuthServiceImpl implements AuthService {
 
     private String normalizeDestination(String destination) {
         String normalized = destination.trim();
-        return normalized.contains("@") ? normalizeEmail(normalized) : normalized.replace(" ", "");
+        if (normalized.contains("@")) {
+            return normalizeEmail(normalized);
+        }
+        // a valid phone gets its canonical E.164 form (so spellings share OTP keys, cooldown and lockout counters)
+        return PhoneRules.tryNormalize(normalized).orElseGet(() -> normalized.replace(" ", ""));
     }
 
     private String normalizeCurrency(String currency) {

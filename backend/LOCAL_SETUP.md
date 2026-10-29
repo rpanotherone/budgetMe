@@ -166,6 +166,16 @@ enable it outside local development.
   (planned with account administration). `/users/me` loads the row and answers 401 for a non-active account. Whoever adds
   account deactivation must also revoke that user's refresh sessions (`RefreshTokenStore.revokeAllForUser`).
 
+- **Phone numbers (INT-010/011):** one shared rule for register, `PUT /users/me`, login-by-phone and OTP/forgot destinations:
+  separators (spaces, dashes, parentheses, dots) are stripped and the result must be E.164 (`+` and 8 to 15 ASCII digits) or a
+  10-digit mobile number starting 6-9, which becomes `+91XXXXXXXXXX`; anything else (letters, Unicode digits, other
+  lengths) is a 400. The canonical form is stored, a duplicate after normalisation (or a race on the unique index) is a 409,
+  and an empty phone on update clears it. Phones stored before this rule (only spaces removed) are still found: login looks up
+  the canonical form first and then the exact string the user typed (spaces removed).
+- **Login timing (BE-070):** a failing login does exactly one BCrypt compare for every outcome: unknown, inactive, hash-less,
+  control-character and wrong-password cases compare against a dummy hash made with the real encoder, so the work per
+  request does not reveal whether an account exists (covered by a call-count test, not wall-clock timing).
+
 ### OTP resend cooldown and login lockout
 | Setting (env) | Default | Meaning |
 |---|---|---|

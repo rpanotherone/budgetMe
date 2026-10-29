@@ -365,7 +365,7 @@ class AuthServiceImplSecurityTest {
     void registerRefreshLogoutFlow() {
         when(userRepository.existsByEmailIgnoreCase(EMAIL)).thenReturn(false);
         when(passwordEncoder.encode("pw12345678")).thenReturn("hash");
-        when(userRepository.save(any(User.class))).thenAnswer(i -> {
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(i -> {
             User saved = i.getArgument(0);
             saved.setId(USER_ID);
             return saved;
