@@ -13,14 +13,14 @@ Each design gets an ID (`UX-<module>-<n>`), a file under `design/<module>/` (HTM
 | UX-THEME-2 | P0 theme | Theme toggle (Appearance row + sheet) | v1 (Approved) / v1.1 note | v1 Approved; v1.1 note In review | UI/UX Designer | - | - | - |
 | UX-THEME-3 | P0 theme | Splash + onboarding | - | Draft (Not started) | Designer | - | - | - |
 | UX-THEME-4 | P0 theme | Register / Login | v1 | Approved (2026-10-29) | UI/UX Designer | - | - | - |
-| UX-THEME-5 | P0 theme | OTP page (with resend countdown) | - | Draft (Not started) | Designer | - | - | - |
-| UX-THEME-6 | P0 theme | Forgot / Reset password | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-5 | P0 theme | OTP page (with resend countdown) | v1 | In review | UI/UX Designer | - | - | - |
+| UX-THEME-6 | P0 theme | Forgot / Reset password | v1 | In review | UI/UX Designer | - | - | - |
 | UX-THEME-7 | P0 theme | Home | v1 | Approved (2026-10-29) | UI/UX Designer | - | - | - |
 | UX-THEME-8 | P0 theme | Transactions list | - | Draft (Not started) | Designer | - | - | - |
 | UX-THEME-9 | P0 theme | Add expense | - | Draft (Not started) | Designer | - | - | - |
 | UX-THEME-10 | P0 theme | Budget plan | - | Draft (Not started) | Designer | - | - | - |
-| UX-THEME-11 | P0 theme | Profile | - | Draft (Not started) | Designer | - | - | - |
-| UX-THEME-12 | P0 theme | Edit-profile dialog | - | Draft (Not started) | Designer | - | - | - |
+| UX-THEME-11 | P0 theme | Profile | v1 | In review | UI/UX Designer | - | - | - |
+| UX-THEME-12 | P0 theme | Edit-profile dialog | v1 | In review | UI/UX Designer | - | - | - |
 | UX-THEME-13 | P0 theme | Master page (Categories) | - | Draft (Not started) | Designer | - | - | - |
 
 Brief for UX-THEME-1..13: `docs/p0-closure/THEME_DESIGNER_BRIEF.md`; deliverables under `design/theme/`.
@@ -32,6 +32,7 @@ Brief for UX-THEME-1..13: `docs/p0-closure/THEME_DESIGNER_BRIEF.md`; deliverable
 | 2026-10-13 | UX-THEME-1, UX-THEME-2 | 1 | CTO | v1 Approved (both). v1.1 requested | See docs/p0-closure/reviews/UX-THEME-round1.md | Submitted v1. Files: design/theme/ux-theme-1-tokens.html, ux-theme-2-toggle.html, tokens.md, notes.md, index.html. Summary: dark=today unchanged, light has 0 AA failures over 106 pairs, brand hexes untouched, derived amber/violet marked OWNER DECISION PENDING; toggle = Appearance row + bottom sheet. Open questions: notes.md section Questions (Q1-Q7: 5 added roles, derived shades, save-failure alert, dark findings D-1..D-6, sheet stays open, row position, wide column width) |
 | 2026-10-29 | UX-THEME-1 v1.1, UX-THEME-4, UX-THEME-7 | 2 | (CTO, see next row) | In review | - | Submitted: v1.1 dark a11y column + D-7 proposal (D-5 at 58 % not 55 %, see tokens.md); UX-THEME-4 (lockout, offline, inline errors); UX-THEME-7 (Home, 1200 px column). Files in design/theme/. Questions: notes-ux-theme-4.md, notes-ux-theme-7.md |
 | 2026-10-29 | UX-THEME-1 v1.1, UX-THEME-4, UX-THEME-7 | 2 | CTO | APPROVED (no changes) | D-5 at 58 % approved; D-7 approved; amber lockout banner OK; auth fields use full 560 px column; Home empty-state copy approved | Recorded; see docs/p0-closure/reviews/UX-THEME-round2.md |
+| 2026-10-29 | UX-THEME-11, 12, 5, 6 | 3 | (awaiting CTO) | In review | - | Batch 2 submitted: ux-theme-11-profile, 12-edit-profile, 5-otp, 6-forgot (.html + notes-ux-theme-N.md). Open questions in each notes file; new dark finding D-8 (switch thumb 2.54:1, proposal thumb=background) |
 
 ## Design decisions carried over (owner)
 

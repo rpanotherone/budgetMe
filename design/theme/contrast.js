@@ -36,6 +36,9 @@ const STACKS = {
   summaryOnGrad: ['backgroundGradientStart', 'brandContainer'],
   dangerBtn: ['surface', { role: 'danger', a: 0.12 }],
   insight: ['surface', { role: 'amber', a: 0.12 }],
+  badgeBrand: ['surface', { role: 'brand', a: 0.2 }],
+  badgeAmber: ['surface', { role: 'amber', a: 0.18 }],
+  badgeSuccess: ['surface', { role: 'success', a: 0.18 }],
   insightOnGrad: ['backgroundGradientStart', { role: 'danger', a: 0.12 }],
   dangerBannerCard: ['surface', 'card', { role: 'danger', a: 0.12 }],
   cardHighOnRaised: ['surfaceHigh', 'cardHigh'],
@@ -100,6 +103,12 @@ function checks(theme) {
     add('Summary card', 'textTertiary', b, 'text', '"/ Rs 60,000" caption on summary card');
   }
   // Home AI-insight banner (amber 12%), auth error banner (danger 12%), accent used as graphic (category bars)
+  add('Badges', 'accentText', 'badgeBrand', 'ui', 'OTP icon badge glyph on brand-20% tint (graphic)');
+  add('Badges', 'amberText', 'badgeAmber', 'ui', 'forgot-password badge glyph');
+  add('Badges', 'successText', 'badgeSuccess', 'ui', 'success badge glyph');
+  add('Switch', 'success', 'card', 'ui', 'Biometric switch track (on) vs card');
+  add('Switch', theme === 'darkA11y' ? 'background' : 'onBrand', null, 'ui', theme === 'darkA11y' ? 'D-8 v1.1: switch thumb = background role on success track' : 'switch thumb on success track (dark today: finding D-8)', { bgStack: ['success'], bgLabel: 'success track' });
+  add('Switch', 'textTertiary', 'field', 'ui', 'switch thumb (off) on field track');
   add('Banners', 'amberText', 'insight', 'text', 'AI Insight title on amber-12% banner');
   add('Banners', 'textSecondary', 'insight', 'text', 'AI Insight body on amber-12% banner');
   add('Banners', 'dangerText', 'dangerBtn', 'text', 'auth error banner text on danger-12% over page');

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BudgetMe OTP</title>
+<style>
+/* ===== BudgetMe theme mockups: shared base (generated into every page by build.js) =====
+   Component classes mirror the Flutter kit (BmScreen, BmCard, BmButton, BmPill, BmTextField, BmOtpBoxes,
+   BmBottomNav, BmSettingsTile, BmStepIndicator). Every colour is a role variable, named exactly as the role. */
+:root {
+  --r-xs: 8px; --r-sm: 10px; --r-md: 12px; --r-lg: 14px; --r-xl: 18px; /* AppRadius */
+  --s-xs: 4px; --s-sm: 8px; --s-md: 12px; --s-lg: 16px; --s-xl: 20px; --s-xxl: 24px; /* AppSpacing */
+  --ts: 1; /* text scale (1.3 on the large-text frame) */
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #E9E4F5; color: #1B1530; line-height: 1.45;
+}
+/* ---- documentation chrome (NOT part of the app; not roles) ---- */
+.doc { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+.doc h1 { font-size: 26px; margin: 0 0 4px; }
+.doc h2 { font-size: 19px; margin: 36px 0 6px; }
+.doc h3 { font-size: 15px; margin: 18px 0 6px; }
+.doc p, .doc li { font-size: 14px; max-width: 78ch; }
+.doc .lead { color: #4A4466; }
+.doc code { background: #D9D1EE; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.doc a { color: #4B1FC0; }
+.doc nav.top a { margin-right: 14px; font-size: 13px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #D9D1EE; color: #2B1F55; vertical-align: middle; }
+.badge.new { background: #FDE68A; color: #5B3A06; }
+.badge.derived { background: #CFE8DD; color: #0B4A33; }
+.badge.fail { background: #F9C9C9; color: #7A1010; }
+.badge.pass { background: #CFE8DD; color: #0B4A33; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 24px; align-items: start; justify-items: center; }
+.pair > * { min-width: 0; width: 100%; max-width: 390px; justify-self: center; }
+.pair.wide > *, .pair.one > * { max-width: none; }
+.pair.one { grid-template-columns: minmax(0, 1fr); }
+.pair.wide { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+@media (max-width: 560px) { .pair, .pair.wide, .demo-wrap { grid-template-columns: minmax(0, 1fr); } }
+.cap { font-size: 12px; color: #4A4466; margin: 8px 0 0; text-align: center; max-width: 390px; }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+table.t { border-collapse: collapse; width: 100%; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid #E4DEF3; text-align: left; vertical-align: top; }
+table.t th { background: #F3EFFB; font-size: 11.5px; position: sticky; top: 0; }
+table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sw { display: inline-block; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); vertical-align: middle; }
+.swp { display: inline-block; vertical-align: middle; position: relative; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); overflow: hidden;
+  background-image: linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,#fff 25%,#fff 75%,#ccc 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px; }
+.swp i { position: absolute; inset: 0; }
+.scroll { overflow-x: auto; }
+.chip-ok { color: #0B6B45; font-weight: 700; } .chip-bad { color: #A31B1B; font-weight: 700; }
+
+/* ---- the app frame (phone) ---- */
+.frame {
+  position: relative; width: min(390px, 100%); overflow: hidden; border-radius: 26px;
+  background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8;
+  font-size: calc(var(--ts) * 14px); isolation: isolate;
+}
+.frame.h-fixed { height: 780px; display: flex; flex-direction: column; }
+.frame.anim, .frame.anim * { transition: background-color .25s ease-in-out, color .25s ease-in-out, border-color .25s ease-in-out, box-shadow .25s ease-in-out, fill .25s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .frame.anim, .frame.anim * { transition: none; } }
+.frame button { font-family: inherit; }
+.statusbar { display: flex; justify-content: space-between; padding: 8px 20px 0; font-size: 11px; color: var(--textTertiary); }
+.statusbar b { font-weight: 600; color: var(--textSecondary); }
+
+/* BmScreen / headers */
+.hero { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--backgroundGradientEnd) 62%); }
+.hdr { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); padding: 16px var(--s-xl) 20px; }
+.caption { color: var(--textTertiary); font-size: calc(var(--ts) * 12px); line-height: 1.4; }
+.label { color: var(--textSecondary); font-size: calc(var(--ts) * 12px); font-weight: 500; }
+.body { color: var(--textSecondary); font-size: calc(var(--ts) * 14px); line-height: 1.5; }
+.t-title { color: var(--textPrimary); font-size: calc(var(--ts) * 24px); font-weight: 800; line-height: 1.18; }
+.t-page { color: var(--textPrimary); font-size: calc(var(--ts) * 22px); font-weight: 800; line-height: 1.2; }
+.t-sec { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); font-weight: 700; }
+.sec-label { color: var(--textTertiary); font-size: calc(var(--ts) * 11px); font-weight: 800; text-transform: uppercase; padding: 0 2px 8px; }
+
+/* BmCard */
+.bm-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; box-shadow: 0 2px 12px var(--shadow); }
+.bm-card.flush { padding: 0; }
+.bm-card.high { background: var(--cardHigh); }
+
+/* BmButton: min height 48 */
+.bm-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 14px 16px; border-radius: var(--r-lg);
+  font-size: calc(var(--ts) * 14px); font-weight: 700; border: 1px solid transparent; cursor: pointer; background: transparent; color: var(--textSecondary); }
+.bm-btn.primary { background: var(--brand); color: var(--onBrand); }
+.bm-btn.secondary { border-color: var(--borderStrong); }
+.bm-btn.danger { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 25%, transparent); color: var(--dangerText); }
+.bm-btn.ghost { }
+.bm-btn.inline { width: auto; }
+.bm-btn[disabled], .bm-btn.disabled { opacity: .45; cursor: not-allowed; }
+.bm-btn.loading::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bm-btn.loading::before { animation: none; } }
+.bm-btn.pressed.primary { background: color-mix(in srgb, var(--brandDeep) 70%, var(--brand)); }
+.bm-btn.pressed { filter: brightness(.94); }
+.bm-btn.hover.primary { background: color-mix(in srgb, var(--brandDeep) 35%, var(--brand)); }
+.focus, .focus-ring { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+
+/* BmPill */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; font-size: calc(var(--ts) * 11px); font-weight: 700; white-space: nowrap; }
+.pill svg { width: 13px; height: 13px; flex: none; }
+.pill.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accentText); }
+.pill.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amberText); }
+.pill.success { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--successText); }
+.pill.danger { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--dangerText); }
+
+/* BmTextField */
+.fld { display: block; }
+.fld .label { display: block; margin-bottom: 6px; }
+.fld .in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md);
+  color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.fld .in svg { width: 18px; height: 18px; flex: none; color: var(--textTertiary); }
+.fld .in .ph { color: var(--textTertiary); }
+.fld .in.focused { border-color: var(--brand); border-width: 1.2px; }
+.fld .in.error { border-color: var(--danger); }
+.fld .in.disabled { opacity: .5; }
+.fld .msg { display: flex; gap: 6px; margin-top: 6px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); }
+.fld .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+
+/* BmOtpBoxes: 42 x 48, 8 gap */
+.otp { display: flex; justify-content: center; gap: 8px; }
+.otp b { width: 42px; height: 48px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--field); border: 1px solid var(--borderStrong); color: var(--textPrimary); font-size: 20px; font-weight: 800; }
+.otp b.filled { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--brand); }
+.otp b.active { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--amber); }
+.otp b.err { border-color: var(--danger); }
+
+/* BmSettingsTile (min height 54) */
+.tile { display: flex; align-items: center; gap: 12px; padding: 11px 12px; min-height: 56px; border-bottom: 1px solid var(--border); background: transparent; width: 100%; text-align: left; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; cursor: pointer; }
+.tile:last-child { border-bottom: 0; }
+.tile .ic { width: 32px; height: 32px; border-radius: var(--r-xs); display: grid; place-items: center; flex: none; }
+.tile .ic svg { width: 18px; height: 18px; }
+.tile .ic.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accentText); }
+.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.tile .ic.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--dangerText); }
+.tile .tx { flex: 1; min-width: 0; }
+.tile .tt { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+.tile .st { font-size: calc(var(--ts) * 11px); color: var(--textTertiary); margin-top: 2px; }
+.tile .chev { width: 24px; height: 24px; color: var(--textTertiary); flex: none; }
+.tile.hover { background: var(--cardHigh); }
+.tile.pressed { background: color-mix(in srgb, var(--accent) 16%, var(--cardHigh)); }
+.tile.focus { outline-offset: -2px; }
+.tile.hl { box-shadow: inset 3px 0 0 var(--accentText); }
+
+/* progress */
+.prog { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.prog i { display: block; height: 100%; border-radius: 99px; background: var(--amber); }
+.prog i.danger { background: var(--danger); } .prog i.success { background: var(--success); } .prog i.accent { background: var(--accentText); }
+
+/* summary card + stat */
+.summary { background: var(--brandContainer); border: 1px solid var(--brandContainerBorder); border-radius: 16px; padding: 16px; }
+.stat { text-align: left; }
+.stat .v { font-size: calc(var(--ts) * 14px); font-weight: 800; margin-top: 2px; }
+.stat .v.success { color: var(--successText); } .stat .v.danger { color: var(--dangerText); } .stat .v.accent { color: var(--accentText); }
+
+/* avatar ring */
+.ring { width: 40px; height: 40px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--amber)); flex: none; }
+.ring span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--surface); color: var(--textPrimary); font-weight: 900; font-size: 12px; }
+.ring.big { width: 72px; height: 72px; padding: 3px; } .ring.big span { font-size: 22px; }
+.chipc { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.chipc .dot { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 1.5px solid var(--surface); }
+.chipc i { width: 36px; height: 36px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--textSecondary); border: 1px solid var(--border); }
+.chipc svg { width: 18px; height: 18px; }
+
+/* bottom nav */
+.nav { display: flex; justify-content: space-around; background: var(--surfaceHigh); border-top: 1px solid var(--border); padding: 6px 0 8px; margin-top: auto; }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 48px; color: var(--textTertiary); font-size: calc(var(--ts) * 10px); font-weight: 500; text-decoration: none; border-radius: 12px; }
+.nav a svg { width: 22px; height: 22px; }
+.nav a.active { color: var(--navActive, var(--brand)); font-weight: 700; }
+
+/* banner (offline) */
+.banner { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-md); background: var(--warningContainer); border: 1px solid var(--amberText); color: var(--onWarningContainer); font-size: calc(var(--ts) * 13px); line-height: 1.35; }
+.banner svg { width: 20px; height: 20px; color: var(--amberText); flex: none; }
+.banner .retry { color: var(--amberText); font-weight: 700; background: none; border: 0; min-height: 48px; min-width: 48px; font-size: inherit; }
+
+/* step indicator */
+.steps { display: flex; align-items: center; }
+.steps .c { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--field); color: var(--textTertiary); flex: none; }
+.steps .c.on { background: var(--brand); color: var(--onBrand); }
+.steps .l { flex: 1; height: 2px; background: var(--field); } .steps .l.on { background: var(--brand); }
+
+/* ---- dark: TODAY's rendering vs dark a11y v1.1 (CTO-approved D-1..D-5, D-7 proposal) ---- */
+[data-theme="dark"] .nav a.active { color: var(--brand); }                        /* D-2 today */
+[data-theme="dark"] .pill.danger { color: var(--danger); }                        /* D-4 today */
+[data-theme="dark"] .pill.success { color: var(--success); }
+[data-theme="darkA11y"] .nav a.active { color: var(--accentText); }               /* D-2 v1.1 */
+[data-theme="darkA11y"] .fld .in.focused { border-color: var(--focusRing); border-width: 2px; } /* D-3 v1.1 */
+[data-theme="darkA11y"] .pill.accent { color: var(--textPrimary); }               /* D-7 proposal: white label, lavender icon */
+[data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
+.fld .in.focused { border-width: 1.2px; }
+.nav a.active svg { color: inherit; }
+/* icon sprite helper */
+svg.i { width: 1em; height: 1em; fill: currentColor; }
+
+/* ---- Theme tokens (generated) ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0F0A1E;
+  --backgroundGradientStart: #2A0F6E;
+  --backgroundGradientEnd: #0F0A1E;
+  --surface: #1A1030;
+  --surfaceHigh: #251840;
+  --card: rgba(255,255,255,0.08);
+  --cardHigh: rgba(255,255,255,0.13);
+  --field: rgba(255,255,255,0.10);
+  --border: rgba(255,255,255,0.12);
+  --borderStrong: rgba(255,255,255,0.12);
+  --textPrimary: #FFFFFF;
+  --textSecondary: rgba(255,255,255,0.70);
+  --textTertiary: rgba(255,255,255,0.45);
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #A78BFA;
+  --amber: #F59E0B;
+  --amberText: #FCD34D;
+  --success: #10B981;
+  --successText: #6EE7B7;
+  --danger: #EF4444;
+  --dangerText: #FCA5A5;
+  --scrim: rgba(0,0,0,0.54);
+  --shadow: rgba(0,0,0,0);
+  --focusRing: #A78BFA;
+  --warningContainer: #3B2F0B;
+  --onWarningContainer: #FDE68A;
+  --brandContainer: rgba(108,46,250,0.30);
+  --brandContainerBorder: rgba(108,46,250,0.40);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #F4F0FF;
+  --backgroundGradientStart: #E4DAFF;
+  --backgroundGradientEnd: #F4F0FF;
+  --surface: #F8F6FF;
+  --surfaceHigh: #FFFFFF;
+  --card: #FFFFFF;
+  --cardHigh: #EFE9FF;
+  --field: #ECE7FA;
+  --border: #E2DBF3;
+  --borderStrong: #837CA0;
+  --textPrimary: #0F0A1E;
+  --textSecondary: #4A4466;
+  --textTertiary: #59527A;
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #5B21D9;
+  --amber: #C2620A;
+  --amberText: #92400E;
+  --success: #059669;
+  --successText: #065F46;
+  --danger: #EF4444;
+  --dangerText: #A31B1B;
+  --scrim: rgba(15,10,30,0.48);
+  --shadow: rgba(46,20,110,0.12);
+  --focusRing: #5B21D9;
+  --warningContainer: #FEF3C7;
+  --onWarningContainer: #78350F;
+  --brandContainer: rgba(108,46,250,0.08);
+  --brandContainerBorder: rgba(108,46,250,0.24);
+}
+
+
+
+.auth { padding: 20px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo .wm { font-size: calc(var(--ts) * 18px); font-weight: 800; color: var(--textPrimary); }
+.logo .me { color: var(--logoMe); }
+[data-theme="dark"], [data-theme="darkA11y"] { --logoMe: var(--accent); }
+[data-theme="light"] { --logoMe: #6C2EFA; } /* brand-logo sheet, light lockup: BmLogo is on the allow-list */
+.fields { display: grid; gap: 14px; }
+.fld .val { flex: 1; }
+.fld .in { position: relative; }
+.fld .in .ph, .fld .in .val { flex: 1; }
+.eye { margin-left: auto; width: 48px; height: 48px; margin-right: -14px; display: grid; place-items: center; color: var(--textSecondary); }
+.eye svg { width: 20px; height: 20px; }
+.fld .in:has(.eye) svg { color: inherit; }
+.fld .in > span:first-child svg { color: var(--textTertiary); }
+.str { margin-top: 12px; } .str .row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.str .sl { font-size: calc(var(--ts) * 12px); font-weight: 800; }
+.str .sl.neutral { color: var(--textTertiary); } .str .sl.danger { color: var(--dangerText); } .str .sl.amber { color: var(--amberText); } .str .sl.success { color: var(--successText); }
+.prog { background: var(--field); } .prog i.neutral { background: var(--textTertiary); }
+.eb { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); color: var(--dangerText); font-size: calc(var(--ts) * 13px); line-height: 1.35; font-weight: 700; }
+.eb svg { width: 20px; height: 20px; flex: none; }
+.banner.lock { align-items: flex-start; } .banner.lock b { font-weight: 800; }
+.lnk { color: var(--accentText); text-decoration: none; font-weight: 700; } .lnk.big { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; }
+.lnk2 { color: var(--textSecondary); display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; font-size: calc(var(--ts) * 14px); font-weight: 500; text-decoration: none; }
+.bm-btn.locked { background: var(--field); border-color: var(--borderStrong); color: var(--textSecondary); cursor: not-allowed; }
+.bm-btn.locked svg { width: 18px; height: 18px; } .bm-btn .cd { font-variant-numeric: tabular-nums; }
+.bm-btn.busy { background: var(--brand); color: var(--onBrand); cursor: progress; }
+.fld .in.focused { box-shadow: none; }
+.authf.wide { width: 100%; }
+.authbare { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.wideframe .auth { width: 100%; max-width: 560px; margin: 0 auto; }
+.wideframe { min-height: 760px; height: auto; display: block; }
+.wideframe .wcol { margin: 0 auto; height: 100%; min-height: 758px; }
+
+.sw { position: relative; width: 36px; height: 20px; border-radius: 14px; flex: none; background: var(--success); }
+.sw::after { content: ""; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--onBrand); }
+.sw.off { background: var(--field); border: 1px solid var(--borderStrong); } .sw.off::after { right: auto; left: 2px; top: 2px; background: var(--textTertiary); }
+[data-theme="darkA11y"] .sw::after { background: var(--background); }
+.pf-hdr { padding: 16px 20px 24px; background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); text-align: center; }
+.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-bottom: 1px solid var(--border); }
+.pf-stats > div { padding: 12px 4px; text-align: center; border-right: 1px solid var(--border); } .pf-stats > div:last-child { border-right: 0; }
+.pf-body { padding: 16px; }
+.badge48 { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; }
+.badge48 svg { width: 28px; height: 28px; }
+.badge48.brand { background: color-mix(in srgb, var(--brand) 20%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); color: var(--accentText); }
+.badge48.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); color: var(--amberText); }
+.badge48.success { background: color-mix(in srgb, var(--success) 18%, transparent); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); color: var(--successText); }
+.backbtn { width: 48px; height: 48px; margin-left: -12px; display: grid; place-items: center; color: var(--textPrimary); background: none; border: 0; border-radius: 50%; }
+.backbtn svg { width: 24px; height: 24px; }
+.note-ok { display: flex; gap: 8px; color: var(--successText); font-size: calc(var(--ts) * 12px); line-height: 1.4; margin-top: 12px; } .note-ok svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.resend { display: flex; justify-content: center; margin-top: 4px; }
+.resend a, .resend span { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; font-size: calc(var(--ts) * 14px); font-weight: 700; text-decoration: none; }
+.resend a { color: var(--accentText); } .resend span { color: var(--textSecondary); font-weight: 500; } .resend svg { width: 16px; height: 16px; } .resend .cd { font-variant-numeric: tabular-nums; font-weight: 700; }
+.otp.big { margin: 8px 0 4px; }
+.otpmsg { display: flex; gap: 6px; justify-content: center; margin-top: 8px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); } .otpmsg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.dlgstage { position: relative; height: 640px; overflow: hidden; border-radius: 26px; background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8; font-size: calc(var(--ts) * 14px); }
+.dlgstage .bg { padding: 16px; opacity: 1; }
+.dlgstage .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+.dlg { position: absolute; z-index: 3; left: 40px; right: 40px; top: 50%; transform: translateY(-50%); background: var(--surfaceHigh); border-radius: var(--r-xl); padding: 24px; box-shadow: 0 12px 32px var(--shadow); max-height: 92%; overflow: auto; }
+.dlgstage.w { width: 100%; }
+.dlg.wide { left: 50%; right: auto; width: 360px; transform: translate(-50%, -50%); }
+.dlg h2 { margin: 0 0 16px; font-size: calc(var(--ts) * 24px); font-weight: 400; color: var(--textPrimary); line-height: 1.2; }
+.dlg .ff { display: block; margin-bottom: 10px; }
+.dlg .ff .box { display: block; min-height: 56px; padding: 8px 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md); }
+.dlg .ff .box small { display: block; font-size: calc(var(--ts) * 12px); color: var(--textSecondary); }
+.dlg .ff .box span { display: block; color: var(--textPrimary); font-size: calc(var(--ts) * 14px); margin-top: 2px; }
+.dlg .ff.focus .box { border-color: var(--brand); border-width: 1.2px; } .dlg .ff.err .box { border-color: var(--danger); }
+.dlg .ff .msg { display: flex; gap: 6px; margin: 6px 4px 0; color: var(--dangerText); font-size: calc(var(--ts) * 12px); } .dlg .ff .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tb { min-height: 48px; min-width: 64px; padding: 0 14px; border: 0; background: none; border-radius: var(--r-xl); font-size: calc(var(--ts) * 14px); font-weight: 700; color: var(--accentText); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.tb.cancel { color: var(--textSecondary); font-weight: 500; } .tb[disabled] { opacity: .5; cursor: not-allowed; }
+.tb.focus { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+.tb .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+.snack { position: absolute; z-index: 4; left: 16px; right: 16px; bottom: 16px; padding: 14px 16px; border-radius: var(--r-xs); background: var(--textPrimary); color: var(--background); font-size: calc(var(--ts) * 14px); line-height: 1.4; box-shadow: 0 6px 18px var(--shadow); }
+.wideframe.p { position: relative; width: min(1024px, 100%); height: 700px; background: var(--background); display: flex; justify-content: center; overflow: hidden; border-radius: 12px; border: 1px solid #9C93B8; color: var(--textPrimary); }
+.wideframe.p .wcol { width: 560px; max-width: 100%; height: 100%; background: var(--surface); border-left: 1px solid var(--border); border-right: 1px solid var(--border); overflow: hidden; position: relative; }
+.wideframe.p .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+
+</style>
+</head>
+<body>
+<div class="doc"><nav class="top"><a href="index.html">Index</a> <a href="ux-theme-1-tokens.html">UX-THEME-1</a> <a href="ux-theme-4-auth.html">UX-THEME-4</a> <a href="notes-ux-theme-5.md">notes</a></nav>
+  <h1>UX-THEME-5: OTP page <span class="badge">v1 - In review</span></h1>
+  <p class="lead">Two phases on one page: request a code (identifier + Send OTP), then enter the 6-digit code (<code>BmOtpBoxes</code>) with Verify and a Resend control. The countdown button and the 429 banner are the <b>same components as the login lockout in UX-THEME-4</b> (<code>warningContainer</code> banner, <code>field</code>/<code>borderStrong</code>/<code>textSecondary</code> disabled countdown with timer icon). Roles only. Dark frames show today's values.</p>
+  <h2>1. Request</h2><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in focused"><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="ph">you@example.com</span></span>
+  </div><div style="margin-top:14px"><button class="bm-btn primary">Send OTP <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z"/></svg></button></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, request code, focused field</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in focused"><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="ph">you@example.com</span></span>
+  </div><div style="margin-top:14px"><button class="bm-btn primary">Send OTP <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z"/></svg></button></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, request code, focused field</p></div></div><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in disabled"><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div style="margin-top:14px"><button class="bm-btn busy loading" aria-busy="true">Sending...</button></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, sending</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in disabled"><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div style="margin-top:14px"><button class="bm-btn busy loading" aria-busy="true">Sending...</button></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, sending</p></div></div>
+  <h2>2. Code entry: resend countdown (30 s)</h2><p>After sending, the Resend control is a disabled line "Resend code in 0:30" (timer icon, <code>textSecondary</code>, tabular digits). Semantics: label "Resend code in 30 seconds", updated every 10 s (not every second); when it reaches 0 the control becomes the enabled link "Did not receive it? Resend" (<code>accentText</code>, 48 high) and "You can resend the code now" is announced (polite).</p>
+  <div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="filled">4</b><b class="filled">8</b><b class="filled">1</b><b class="active">&nbsp;</b><b class="">&nbsp;</b><b class="">&nbsp;</b></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary disabled" aria-disabled="true">Verify OTP</button>
+      <div class="resend"><span aria-label="Resend code in 30 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>Resend code in <span class="cd">0:30</span></span></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, code partly entered; Verify disabled until 6 digits; active box has the amber border</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="filled">4</b><b class="filled">8</b><b class="filled">1</b><b class="active">&nbsp;</b><b class="">&nbsp;</b><b class="">&nbsp;</b></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary disabled" aria-disabled="true">Verify OTP</button>
+      <div class="resend"><span aria-label="Resend code in 30 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>Resend code in <span class="cd">0:30</span></span></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, code partly entered; Verify disabled until 6 digits; active box has the amber border</p></div></div><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="filled">4</b><b class="filled">8</b><b class="filled">1</b><b class="filled">0</b><b class="filled">2</b><b class="filled">7</b></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, countdown finished: Resend enabled, code complete</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="filled">4</b><b class="filled">8</b><b class="filled">1</b><b class="filled">0</b><b class="filled">2</b><b class="filled">7</b></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, countdown finished: Resend enabled, code complete</p></div></div>
+  <h2>3. Errors</h2><p>Wrong code: all six boxes get the <code>danger</code> border and a <code>dangerText</code> message with icon ("That code is incorrect. 2 attempts left."), <code>role=alert</code>; boxes keep their digits so the user can edit one. Expired code: same pattern, copy "This code has expired. Request a new one."</p>
+  <div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="err">4</b><b class="err">8</b><b class="err">1</b><b class="err">0</b><b class="err">2</b><b class="err">7</b></div><div class="otpmsg" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>That code is incorrect. 2 attempts left.</span></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, wrong code</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="err">4</b><b class="err">8</b><b class="err">1</b><b class="err">0</b><b class="err">2</b><b class="err">7</b></div><div class="otpmsg" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>That code is incorrect. 2 attempts left.</span></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, wrong code</p></div></div><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="err">4</b><b class="err">8</b><b class="err">1</b><b class="err">0</b><b class="err">2</b><b class="err">7</b></div><div class="otpmsg" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>This code has expired. Request a new one.</span></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, expired</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="err">4</b><b class="err">8</b><b class="err">1</b><b class="err">0</b><b class="err">2</b><b class="err">7</b></div><div class="otpmsg" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>This code has expired. Request a new one.</span></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, expired</p></div></div><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="filled">4</b><b class="filled">8</b><b class="filled">1</b><b class="filled">0</b><b class="filled">2</b><b class="filled">7</b></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn busy loading" aria-busy="true">Verifying...</button>
+      <div class="resend"><span aria-label="Resend code in 30 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>Resend code in <span class="cd">0:30</span></span></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, verifying</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="filled">4</b><b class="filled">8</b><b class="filled">1</b><b class="filled">0</b><b class="filled">2</b><b class="filled">7</b></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn busy loading" aria-busy="true">Verifying...</button>
+      <div class="resend"><span aria-label="Resend code in 30 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>Resend code in <span class="cd">0:30</span></span></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, verifying</p></div></div>
+  <h2>4. Too many requests (HTTP 429)</h2><p>Banner "Too many OTP requests. Try again in 12 minutes." from the server message; Send/Resend show the disabled countdown "Try again in 11:48" (<code>Retry-After</code>, mm:ss); the email stays filled; never treated as offline. Re-enable is announced "You can request a new code now" (polite).</p><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div style="margin-top:16px"><div class="banner lock" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span style="flex:1"><b>Too many OTP requests.</b><br>Try again in 12 minutes.</span></div></div><div style="margin-top:14px"><button class="bm-btn locked" aria-disabled="true" aria-label="Send OTP. Try again in 11 minutes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span>Try again in <span class="cd">11:48</span></span></button></div><div class="resend"><span aria-label="Resend unavailable. Try again in 12 minutes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>Try again in <span class="cd">11:48</span></span></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, 429</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div style="margin-top:16px"><div class="banner lock" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span style="flex:1"><b>Too many OTP requests.</b><br>Try again in 12 minutes.</span></div></div><div style="margin-top:14px"><button class="bm-btn locked" aria-disabled="true" aria-label="Send OTP. Try again in 11 minutes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span>Try again in <span class="cd">11:48</span></span></button></div><div class="resend"><span aria-label="Resend unavailable. Try again in 12 minutes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>Try again in <span class="cd">11:48</span></span></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, 429</p></div></div>
+  <h2>5. Large text 1.3</h2><div class="pair"><div><div class="frame anim authf" data-theme="dark" style="--ts:1.3"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="err">4</b><b class="err">8</b><b class="err">1</b><b class="err">0</b><b class="err">2</b><b class="err">7</b></div><div class="otpmsg" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>That code is incorrect. 2 attempts left.</span></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Dark, text scale 1.3, error state</p></div><div><div class="frame anim authf" data-theme="light" style="--ts:1.3"><div class="auth"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><div style="margin-top:24px" class="badge48 brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p><div class="fld"><span class="label">Email or phone</span>
+  <span class="in "><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span><span class="val">priya.sharma@example.com</span></span>
+  </div><div class="label" style="margin:16px 0 4px;text-align:center">Enter the 6-digit code</div><div class="otp big"><b class="err">4</b><b class="err">8</b><b class="err">1</b><b class="err">0</b><b class="err">2</b><b class="err">7</b></div><div class="otpmsg" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>That code is incorrect. 2 attempts left.</span></div>
+      <div class="note-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>If the account exists, a code was sent. Enter it above.</span></div><p class="caption" style="margin:6px 0 16px">OTP expires in 5 minutes</p><button class="bm-btn primary">Verify OTP</button>
+      <div class="resend"><a href="#">Did not receive it? Resend</a></div><div style="text-align:center;margin-top:8px"><a class="lnk big" href="#">Back to login</a></div></div></div><p class="cap">Light, text scale 1.3, error state</p></div></div>
+  <h2>6. Redlines and roles</h2><div class="scroll"><table class="t"><thead><tr><th>Element</th><th>Spec</th></tr></thead><tbody>
+  <tr><td>Icon badge</td><td>56 x 56, radius 16, <code>brand</code> 20 % fill + 35 % border, icon 28 <code>accentText</code> (5.2:1+ on the tint, both themes)</td></tr>
+  <tr><td>OTP boxes</td><td>42 x 48, gap 8, radius 10, 20/800 <code>textPrimary</code>; empty: <code>field</code> + <code>borderStrong</code>; filled: <code>brand</code> 20 % + <code>brand</code> border; active (next box): amber border (derived in light) + brand tint; error: <code>danger</code> border. State is also carried by the digit / cursor and the message below, not colour alone. Dark v1.1: empty border white 38 %</td></tr>
+  <tr><td>Countdown / 429</td><td>exactly the UX-THEME-4 components: banner <code>warningContainer</code> + 1 px <code>amberText</code> + timer icon; button <code>field</code> fill + <code>borderStrong</code> + <code>textSecondary</code>; resend link <code>accentText</code>; all text pairs in tokens.md</td></tr>
+  <tr><td>Messages</td><td>success note 12 <code>successText</code> + check icon; expiry caption 12 <code>textTertiary</code>; errors 12 <code>dangerText</code> + icon</td></tr>
+  <tr><td>Targets</td><td>Resend 48 high, Back to login 48, buttons 48</td></tr></tbody></table></div></div>
+
+</body>
+</html>
