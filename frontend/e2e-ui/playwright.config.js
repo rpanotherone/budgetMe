@@ -11,7 +11,7 @@ module.exports = defineConfig({
   fullyParallel: false,
   workers: 2,
   retries: 0,
-  reporter: [['list'], ['json', { outputFile: 'test-results/results.json' }]],
+  reporter: [['list'], ['json']],
   use: { ...desktop, trace: 'off', video: 'off', screenshot: 'off', actionTimeout: 15000 },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], ...desktop } },
