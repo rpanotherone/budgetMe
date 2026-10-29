@@ -867,4 +867,65 @@ class StoresContextTest {
             assertThat(conflict).isEqualTo(n - 1);
         }
     }
+
+    // ---- INT-010: one phone rule for register, profile update and login-by-phone ------------------------------------
+
+    private static HttpResponse<String> register(ConfigurableApplicationContext ctx, String email, String phone)
+            throws Exception {
+        var m = new java.util.HashMap<String, Object>();
+        m.put("email", email);
+        m.put("phone", phone);
+        m.put("password", "Password123!");
+        m.put("fullName", "Phone Rule");
+        return post(ctx, "/auth/register", m);
+    }
+
+    @Test
+    void phoneRuleAppliesToRegisterProfileLoginAndDuplicatesAreDetectedAfterNormalisation() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var ok = register(ctx, "ph1@example.com", "98765 43210"); // 10-digit shorthand -> +91
+            assertThat(ok.statusCode()).isEqualTo(201);
+            String token = data(ok).path("accessToken").asText();
+            var me = getWith(ctx, "/api/v1/users/me", "Authorization", "Bearer " + token);
+            assertThat(JSON.readTree(me.body()).path("data").path("phone").asText()).isEqualTo("+919876543210");
+
+            // another spelling of the same number is a duplicate (409); invalid numbers are 400
+            assertThat(register(ctx, "ph2@example.com", "+91 (98765) 43210").statusCode()).isEqualTo(409);
+            for (String bad : new String[] {"12345", "abc", "+1234567", "+1234567890123456", "5876543210",
+                    "+٩١٩٨٧٦٥٤٣٢١٠"}) {
+                var r = register(ctx, "bad@example.com", bad);
+                assertThat(r.statusCode()).as(bad).isEqualTo(400);
+                assertThat(JSON.readTree(r.body()).path("message").asText()).contains("international format");
+            }
+
+            // login by phone with any spelling
+            for (String spelling : new String[] {"+919876543210", "98765-43210", "+91 98765 43210"}) {
+                assertThat(post(ctx, "/auth/login", Map.of("username", spelling, "password", "Password123!"))
+                        .statusCode()).as(spelling).isEqualTo(200);
+            }
+
+            // profile update: normalised; duplicates after normalisation are 409; blank clears
+            var second = register(ctx, "ph3@example.com", "+14155550123");
+            String token2 = data(second).path("accessToken").asText();
+            String json = "application/json";
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"9876543210\"}", token2).statusCode())
+                    .isEqualTo(409);
+            var upd2 = send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"+1 (415) 555-0124\"}", token2);
+            assertThat(JSON.readTree(upd2.body()).path("data").path("phone").asText()).isEqualTo("+14155550124");
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"nope\"}", token2).statusCode())
+                    .isEqualTo(400);
+            var cleared = send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"  \"}", token2);
+            assertThat(cleared.statusCode()).isEqualTo(200);
+            assertThat(JSON.readTree(cleared.body()).path("data").path("phone").isNull()).isTrue();
+
+            // a phone stored before the rule existed (only spaces removed) still logs in by its exact string
+            try (Connection c = db.connect(); var ps = c.prepareStatement("update users set phone=? where email=?")) {
+                ps.setString(1, "555-0100-legacy");
+                ps.setString(2, "ph3@example.com");
+                ps.executeUpdate();
+            }
+            assertThat(post(ctx, "/auth/login", Map.of("username", "555-0100-legacy", "password", "Password123!"))
+                    .statusCode()).isEqualTo(200);
+        }
+    }
 }

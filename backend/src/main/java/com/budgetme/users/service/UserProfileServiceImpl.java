@@ -4,6 +4,7 @@ import com.budgetme.common.exception.ConflictException;
 import com.budgetme.common.exception.DuplicateKeys;
 import com.budgetme.common.exception.ResourceNotFoundException;
 import com.budgetme.common.text.NameRules;
+import com.budgetme.common.text.PhoneRules;
 import com.budgetme.common.exception.UnauthorizedException;
 import com.budgetme.users.dto.UpdateUserProfileRequest;
 import com.budgetme.users.dto.UserProfileResponse;
@@ -37,10 +38,15 @@ public class UserProfileServiceImpl implements UserProfileService {
         User user = findCurrentUser(principal);
 
         if (request.phone() != null) {
-            if (!request.phone().equals(user.getPhone()) && userRepository.existsByPhone(request.phone())) {
-                throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
+            if (request.phone().isBlank()) {
+                user.setPhone(null); // an empty value clears the number
+            } else {
+                String phone = PhoneRules.normalize(request.phone());
+                if (!phone.equals(user.getPhone()) && userRepository.existsByPhone(phone)) {
+                    throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
+                }
+                user.setPhone(phone);
             }
-            user.setPhone(request.phone());
         }
         if (request.fullName() != null) {
             user.setFullName(NameRules.normalizeName(request.fullName()));
