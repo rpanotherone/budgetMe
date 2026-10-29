@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -316,9 +315,6 @@ class LoginE2ETest {
 
 
     @Test
-    @Disabled("BE-044 (production, low): a NUL character in the login username makes PostgreSQL reject the"
-            + " lookup (invalid byte sequence 0x00) and the API answers 500 'Unexpected error' instead of the generic 401."
-            + " Repro: POST /auth/login with a NUL char inside the username. Enable after the fix.")
     @DisplayName("LI-API-11b NUL byte in username is a generic 401, not a 500")
     void nulByteInUsername() {
         for (String u : new String[] {"a\u0000b", "a\u0000b@example.com", "\u0000"}) {
@@ -328,9 +324,6 @@ class LoginE2ETest {
     }
 
     @Test
-    @Disabled("BE-043 (production, medium): registering with a password of 73-100 characters (allowed by @Size(max=100))"
-            + " returns 500 because BCrypt rejects >72 bytes. Repro: POST /auth/register with a 100-char password. Expected:"
-            + " 400 with a clear message (or cap @Size at 72 bytes). Enable after the fix.")
     @DisplayName("LI-API-10c a 73..100 char password at register time is a clean 400/201, never a 500")
     void overlongPasswordAtRegister() {
         var r = api.post("/auth/register", java.util.Map.of("email", uniqueEmail("li10c"), "password",
@@ -338,31 +331,12 @@ class LoginE2ETest {
         assertThat(r.statusCode()).isIn(201, 400);
     }
 
-    // ---- brute force ------------------------------------------------------------------------------------------
-
-    @Test
-    @Disabled("BE-042 (production): no login throttling/lockout exists. budgetme.security.rate-limiter.* is configured"
-            + " in application.yml/BudgetMeProperties but no filter implements it, so unlimited password guesses are"
-            + " possible. Enable once the Developer adds a limiter (expected: 429 or 423 after N failures).")
-    @DisplayName("LI-API-15 repeated wrong passwords are throttled (429 after a burst of failures)")
-    void bruteForceIsThrottled() {
-        String email = uniqueEmail("li15");
-        api.register(email);
-        int throttled = 0;
-        for (int i = 0; i < 200; i++) {
-            if (api.login(email, "Wrong-" + i).statusCode() == 429) {
-                throttled++;
-            }
-        }
-        assertThat(throttled).as("some of 200 rapid failures must be answered 429").isPositive();
-        assertThat(api.login(email, PASSWORD).statusCode()).as("correct password is also blocked during lockout")
-                .isEqualTo(429);
-    }
+    // LI-API-15 (brute force / lockout) lives in LoginLockoutE2ETest (production defaults for the throttle)
 
     // ---- session store outage ---------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("LI-API-16 Redis outage: valid credentials -> 503 generic; wrong password / unknown user still 401")
+    @DisplayName("LI-API-16 Redis outage: every well-formed login (right/wrong password, unknown user) -> 503 generic, never a false 401")
     void loginDuringRedisOutage() {
         String email = uniqueEmail("li16");
         api.register(email);
@@ -373,10 +347,15 @@ class LoginE2ETest {
         assertThat(ok.body()).doesNotContain("accessToken").doesNotContain("Redis").doesNotContain("127.0.0.1")
                 .doesNotContain("Exception");
 
-        assertThat(redisDown.login(email, "WrongPassword9!").statusCode()).isEqualTo(401);
-        assertThat(redisDown.login(uniqueEmail("ghost"), PASSWORD).statusCode()).isEqualTo(401);
-        // inactive account stays a generic 401 (status check happens before any store access)
-        // blank body validation is unaffected
+        // BE-042 changed this on purpose: the lockout counters live in the same store and are read BEFORE the password
+        // is checked (fail closed), so while the store is down even a wrong password answers 503, never 401/200.
+        // The response is identical for every account, so it still reveals nothing about which accounts exist.
+        HttpResponse<String> wrong = redisDown.login(email, "WrongPassword9!");
+        HttpResponse<String> ghost = redisDown.login(uniqueEmail("ghost"), PASSWORD);
+        assertThat(wrong.statusCode()).isEqualTo(503);
+        assertThat(ghost.statusCode()).isEqualTo(503);
+        assertThat(wrong.body()).isEqualTo(ghost.body()).isEqualTo(ok.body());
+        // request validation is unaffected by the outage
         assertThat(redisDown.raw("POST", "/auth/login", "application/json", "{}", null).statusCode()).isEqualTo(400);
         // once the store is back (the healthy instance) the same credentials work
         assertThat(api.login(email, PASSWORD).statusCode()).isEqualTo(200);
@@ -477,7 +456,6 @@ class LoginE2ETest {
     }
 
     @Test
-    @Disabled("BE-041 (production, HIGH): POST /auth/otp/verify issues access+refresh tokens for an existing account without checking UserStatus, so a BANNED/INACTIVE user can sign in via OTP although password login is refused. Repro: set users.status=BANNED, otp/send, otp/verify -> 200 with tokens. Enable after the fix (expected 400 or tokens=null).")
     @DisplayName("LI-API-22 banned/inactive user cannot obtain a session through OTP")
     void otpDoesNotBypassAccountStatus() throws Exception {
         String email = uniqueEmail("li22");
@@ -550,19 +528,23 @@ class LoginE2ETest {
     // ---- account status vs. existing sessions -----------------------------------------------------------------
 
     @Test
-    @Disabled("BE-040 (production, HIGH): AuthServiceImpl.refreshToken() never checks UserStatus, so a banned/inactive account keeps minting new access tokens indefinitely with any refresh token it already holds. Repro: login, set users.status=BANNED, POST /auth/refresh-token -> 200. Enable after the fix (expected 401, ideally also revoke the user sessions).")
     @DisplayName("LI-API-26 after an account is banned its refresh tokens stop working")
     void bannedUserCannotRefresh() throws Exception {
         String email = uniqueEmail("li26");
         JsonNode reg = api.register(email);
+        JsonNode other = api.loginOk(email, PASSWORD); // a second session of the same user (before the ban)
         api.setStatus(email, "BANNED");
         HttpResponse<String> r = api.refresh(reg.path("refreshToken").asText());
-        // BE-040: AuthServiceImpl.refreshToken() never checks UserStatus, so a banned account keeps minting tokens.
         assertThat(r.statusCode()).as("banned user's refresh must be 401: " + r.body()).isEqualTo(401);
+        assertThat(json(r).path("message").asText()).isEqualTo("Refresh token is invalid or expired");
+        // BE-040: the refusal revokes every session of that user, also after a later reactivation
+        api.setStatus(email, "ACTIVE");
+        assertThat(api.refresh(other.path("refreshToken").asText()).statusCode())
+                .as("other session must have been revoked by the refusal").isEqualTo(401);
     }
 
     @Test
-    @DisplayName("LI-API-27 a still-valid access token of an account banned afterwards cannot read /users/me")
+    @DisplayName("LI-API-27 (BE-045) a still-valid access token of a banned/inactive account gets 401 on /users/me")
     void bannedUsersAccessTokenIsRejected() throws Exception {
         String email = uniqueEmail("li27");
         JsonNode reg = api.register(email);
@@ -570,7 +552,12 @@ class LoginE2ETest {
         assertThat(api.me(access).statusCode()).isEqualTo(200);
         api.setStatus(email, "BANNED");
         HttpResponse<String> r = api.me(access);
-        // Documented policy question: access tokens are stateless; the profile endpoint does not re-check the status.
-        assertThat(r.statusCode()).as("banned user's /users/me -> " + r.body()).isIn(200, 401, 403);
+        // BE-045 (CTO-approved): the row is loaded anyway, so a token of an account deactivated after issue is refused
+        assertThat(r.statusCode()).as("banned user's /users/me -> " + r.body()).isEqualTo(401);
+        assertThat(json(r).path("message").asText()).isEqualTo("Authentication required");
+        api.setStatus(email, "INACTIVE");
+        assertThat(api.me(access).statusCode()).isEqualTo(401);
+        api.setStatus(email, "ACTIVE");
+        assertThat(api.me(access).statusCode()).as("reactivated account: the same token works again").isEqualTo(200);
     }
 }

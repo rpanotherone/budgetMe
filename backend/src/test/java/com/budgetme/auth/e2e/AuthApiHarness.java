@@ -43,11 +43,82 @@ final class AuthApiHarness implements AutoCloseable {
         this.ownsDb = ownsDb;
     }
 
-    /** Memory-store app (no Redis needed) on a fresh scratch DB. Skips the calling test class without Postgres. */
+    /** Limits so high that suites which are not about throttling/cooldown never trip them (all calls come from one IP). */
+    private static final String[] RELAXED = {
+        "--budgetme.security.otp-resend-cooldown-seconds=0",
+        "--budgetme.security.login-throttle.max-failures-per-identifier-ip=1000000",
+        "--budgetme.security.login-throttle.max-failures-per-identifier=1000000",
+        "--budgetme.security.login-throttle.max-failures-per-ip=1000000",
+    };
+
+    /**
+     * Memory-store app (no Redis needed) on a fresh scratch DB with the lockout and the OTP resend cooldown relaxed
+     * (suites for those features use {@link #memoryStrict}). Skips the calling test class without Postgres.
+     */
     static AuthApiHarness memory(String... extra) throws SQLException {
+        return memoryStrict(concatAll(RELAXED, extra));
+    }
+
+    /** Memory-store app with the PRODUCTION defaults for lockout and cooldown, plus whatever {@code extra} overrides. */
+    static AuthApiHarness memoryStrict(String... extra) throws SQLException {
         assumeTrue(ScratchDb.available(), "No reachable Postgres - skipping");
         ScratchDb db = ScratchDb.create();
-        return new AuthApiHarness(db, boot(db, concat("--budgetme.stores.type=memory", extra)), true);
+        try {
+            return new AuthApiHarness(db, boot(db, concat("--budgetme.stores.type=memory", extra)), true);
+        } catch (RuntimeException startupFailed) {
+            db.close(); // never leak the scratch DB when the app refuses to start (config validation tests)
+            throw startupFailed;
+        }
+    }
+
+    /**
+     * App on the REAL Redis stores against the Redis in {@code BUDGETME_TEST_REDIS_URL} (default redis://localhost:6379).
+     * Skipped when unreachable; with {@code BUDGETME_TEST_REQUIRE_REDIS=true} an unreachable Redis fails the build.
+     * Never flushes: tests use unique identifiers, and callers keep the per-IP limit high (that counter outlives a run).
+     */
+    static AuthApiHarness redisReal(String... extra) throws SQLException {
+        assumeTrue(ScratchDb.available(), "No reachable Postgres - skipping");
+        java.net.URI uri = java.net.URI.create(
+                System.getenv().getOrDefault("BUDGETME_TEST_REDIS_URL", "redis://localhost:6379"));
+        int port = uri.getPort() < 0 ? 6379 : uri.getPort();
+        String host = uri.getHost() == null ? "localhost" : uri.getHost();
+        boolean reachable;
+        try (java.net.Socket sock = new java.net.Socket()) {
+            sock.connect(new java.net.InetSocketAddress(host, port), 1500);
+            reachable = true;
+        } catch (java.io.IOException e) {
+            reachable = false;
+        }
+        if (!reachable && "true".equalsIgnoreCase(System.getenv().getOrDefault("BUDGETME_TEST_REQUIRE_REDIS",
+                System.getProperty("budgetme.test.requireRedis", "false")))) {
+            throw new IllegalStateException("BUDGETME_TEST_REQUIRE_REDIS=true but Redis is unreachable at " + uri);
+        }
+        assumeTrue(reachable, "No reachable Redis at " + uri + " - skipping");
+        java.util.List<String> args = new java.util.ArrayList<>(java.util.List.of(
+                "--budgetme.stores.type=redis", "--spring.data.redis.host=" + host,
+                "--spring.data.redis.port=" + port, "--spring.data.redis.timeout=2000"));
+        if (uri.getUserInfo() != null) {
+            String ui = uri.getUserInfo();
+            args.add("--spring.data.redis.password=" + (ui.contains(":") ? ui.substring(ui.indexOf(':') + 1) : ui));
+        }
+        ScratchDb db = ScratchDb.create();
+        try {
+            return new AuthApiHarness(db, boot(db, concatAll(args.toArray(new String[0]), extra)), true);
+        } catch (RuntimeException startupFailed) {
+            db.close();
+            throw startupFailed;
+        }
+    }
+
+    private static String[] concatAll(String[] a, String[] b) {
+        String[] all = new String[a.length + b.length];
+        System.arraycopy(a, 0, all, 0, a.length);
+        System.arraycopy(b, 0, all, a.length, b.length);
+        return all;
+    }
+
+    static String header(HttpResponse<String> r, String name) {
+        return r.headers().firstValue(name).orElse(null);
     }
 
     /** Second app instance on the SAME database, with the Redis stores pointing at a closed port (= Redis outage). */
@@ -76,9 +147,13 @@ final class AuthApiHarness implements AutoCloseable {
             "--spring.data.redis.host=127.0.0.1",
             "--spring.data.redis.timeout=500",
         };
-        String[] all = new String[base.length + extra.length];
-        System.arraycopy(base, 0, all, 0, base.length);
-        System.arraycopy(extra, 0, all, base.length, extra.length);
+        // Spring Boot joins repeated command-line properties into a comma list ("6391,6399"): later arguments must REPLACE
+        java.util.Map<String, String> merged = new java.util.LinkedHashMap<>();
+        for (String a : concatAll(base, extra)) {
+            int eq = a.indexOf('=');
+            merged.put(eq < 0 ? a : a.substring(0, eq), a);
+        }
+        String[] all = merged.values().toArray(new String[0]);
         return new SpringApplicationBuilder(BudgetMeApplication.class).web(WebApplicationType.SERVLET).run(all);
     }
 
