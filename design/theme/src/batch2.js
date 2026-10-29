@@ -103,7 +103,7 @@ const ff = (label, val, st = '', msg = '') => `<label class="ff ${st}"><span cla
 function dialog(theme, { state = 'default', ts = 1, wide = false } = {}) {
   const saving = state === 'saving';
   const fields = state === 'error'
-    ? ff('Full name', 'Priya Sharma') + ff('Phone', '98765 43', 'err focus', 'Enter a valid 10-digit phone number.') + ff('Currency', 'INR') + ff('Locale', 'en-IN')
+    ? ff('Full name', 'Priya Sharma') + ff('Phone', '98765 43', 'err focus', 'Enter a valid phone number, for example +919876543210.') + ff('Currency', 'INR') + ff('Locale', 'en-IN')
     : ff('Full name', 'Priya Sharma', state === 'default' ? 'focus' : '') + ff('Phone', '+91 98765 43210') + ff('Currency', 'INR') + ff('Locale', 'en-IN');
   const bgp = `<div class="bg"><div class="caption">Profile page behind the scrim</div><div class="bm-card" style="margin-top:12px"><div class="t-sec">Priya Sharma</div><div class="caption">priya.sharma@example.com</div></div><div class="bm-card" style="margin-top:12px"><div class="t-sec">Preferences</div></div></div>`;
   return `<div class="dlgstage anim ${wide ? 'w' : ''}" data-theme="${theme}" style="--ts:${ts}">${bgp}<div class="scrim"></div>
@@ -180,7 +180,7 @@ const steps = (cur) => { const L = ['Identify', 'Token', 'New password']; return
 function forgot(theme, { stage = 0, ts = 1, err = '', throttled = false } = {}) {
   if (stage === 3) {
     return `<div class="frame anim authf" data-theme="${theme}" style="--ts:${ts}"><div class="auth"><button class="backbtn" aria-label="Back">${ic('back')}</button>
-    <div class="badge48 success" style="margin-top:8px">${ic('check')}</div><h1 class="t-page" style="margin:16px 0 0">Password updated</h1><p class="caption" style="margin:4px 0 20px">Your password was changed. You can now log in with the new password; other devices were signed out.</p>
+    <div class="badge48 success" style="margin-top:8px">${ic('check')}</div><h1 class="t-page" style="margin:16px 0 0">Password updated</h1><p class="caption" style="margin:4px 0 20px">Your password was changed. You can now log in with the new password. You've been signed out on your other devices.</p>
     <div class="note-ok" role="status" style="margin:0 0 20px">${ic('check')}<span>Password reset successfully.</span></div><button class="bm-btn primary">Back to Login</button></div></div>`;
   }
   const idf = A.field({ label: 'Email or phone', ph: '', value: 'priya.sharma@example.com', icon: 'mail', state: stage > 0 ? 'disabled' : '' });

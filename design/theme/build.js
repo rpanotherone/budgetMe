@@ -186,5 +186,6 @@ md += `
 | Colors.white on brand | button/FAB/selected/switch thumb | onBrand |
 | #93C5FD (x4), #3B82F6, #EC4899, #8B5CF6, #06B6D4, #64748B | category / chart colours | chartPalette (reserved); light variants proposed with UX-THEME-8/10/13 |
 `;
+md += require('./src/v12').md;
 out('tokens.md', md);
 console.log('built: index.html ux-theme-1-tokens.html ux-theme-2-toggle.html tokens.md');

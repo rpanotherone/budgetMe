@@ -594,3 +594,26 @@ v1.1 re-run: 148 pairs, 0 failures. Full v1.1 pair list below.
 | black @22 % | MasterToggle track | field |
 | Colors.white on brand | button/FAB/selected/switch thumb | onBrand |
 | #93C5FD (x4), #3B82F6, #EC4899, #8B5CF6, #06B6D4, #64748B | category / chart colours | chartPalette (reserved); light variants proposed with UX-THEME-8/10/13 |
+
+## v1.2 additions (CTO-approved in rounds 3-5; no re-review needed)
+
+| Item | Rule / value | Dark a11y | Light |
+|------|--------------|-----------|-------|
+| **D-8** switch thumb | thumb = `background` role on the `success` track (was `onBrand`: white on #10B981 = 2.54:1) | 7.65:1 | 3.77:1 (onBrand thumb passes) |
+| **D-9** onboarding active dot | `accentText` instead of `brand` (brand on the dark gradient start = 2.45:1) | 5.54:1 | 5.92:1 |
+| **chartBlue** (new role, first chartPalette member) | dark `#93C5FD` (already used raw), light `#1D4ED8` (derived) | on card 8.17:1 | on card 6.70:1, on cardHigh 5.67:1 |
+| Phone / description copy | final strings are in the notes files (UX-THEME-12, 9) | | |
+
+### Glyph tone rule (BmColors helper, no new colour)
+
+An icon glyph sitting on its own 18 % tinted tile (settings tiles, category and transaction tiles, onboarding icons, colour swatches) takes the **graphic role in dark (today's pixels)** and the **\*Text role in light**, because graphic roles are only 2.1-2.9:1 on their own tint in light. Worst pair over card, page and the gradient where content sits (stop 0.4):
+
+| Tone | Dark role | Dark worst | Light role | Light worst |
+|------|-----------|------------|------------|-------------|
+| amber | `amber` | 4.91:1 | `amberText` | 4.66:1 |
+| success | `success` | 4.40:1 | `successText` | 5.09:1 |
+| danger | `danger` | 3.23:1 | `dangerText` | 5.01:1 |
+| accent | `accentText` | 3.99:1 | `accentText` | 5.58:1 |
+| blue | `chartBlue` | 5.47:1 | `chartBlue` | 4.15:1 |
+
+Needs 3:1 (meaningful graphic); every cell passes. Implementation hint: `BmColors.glyph(Tone)` returns the pair above per brightness; tints stay `tone` at 18 % (16 % for BmSettingsTile).

@@ -6,4 +6,4 @@ File `ux-theme-10-budget-plan.html`. Frames: Allocate (default, over-allocated, 
 - Add category dashed box and its label use accentText (today brand: 2.7:1 on dark raised surfaces).
 - Allocation amount pills use tone tints with *Text labels; glyph tone rule for tiles; Utilities = chartBlue.
 - Text scale (FE-045): rows wrap, page scrolls; pills move under the name at 1.5x+.
-- Questions: (1) Review step content (spent vs allocation) is new; confirm data source. (2) threshold choices 50/75/80/90.
+- Questions: (1) Review step content (spent vs allocation) is new; confirm data source. (2) DECIDED (round 5): thresholds 75 / 80 / 90, default 80 (50 dropped).

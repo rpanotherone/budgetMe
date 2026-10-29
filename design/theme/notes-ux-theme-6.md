@@ -7,3 +7,6 @@ File `ux-theme-6-forgot.html`. Roles only. Frames: step 1, step 1 with 429, step
 - Step indicator: done/current brand + onBrand; upcoming field + textTertiary; labels accentText for current.
 - Accessibility: pairs in tokens.md; targets 48 dp; announcements on success.
 - Open questions: (1) success copy sentence about other devices; (2) Continue disabled in step 2 until a code is typed (design addition).
+
+## Final (CTO round 3-4)
+Success sentence: "You've been signed out on your other devices." (BE-014 revokes all sessions). Continue disabled until a code is typed: accepted.

@@ -50,7 +50,7 @@ function sample(theme) {
       <div style="display:grid;gap:12px">
         <label class="fld"><span class="label">Email</span><span class="in"><span aria-hidden="true">${ic('person')}</span><span class="ph">you@example.com</span></span></label>
         <label class="fld"><span class="label">Full name (focused)</span><span class="in focused"><span>Rahul Prajapati</span></span></label>
-        <label class="fld"><span class="label">Phone (error)</span><span class="in error"><span>98765 4321</span></span><span class="msg">${ic('error')}<span>Enter a 10-digit mobile number.</span></span></label>
+        <label class="fld"><span class="label">Phone (error)</span><span class="in error"><span>98765 4321</span></span><span class="msg">${ic('error')}<span>Enter a valid phone number, for example +919876543210.</span></span></label>
         <label class="fld"><span class="label">Currency (disabled)</span><span class="in disabled"><span>INR</span></span></label>
       </div>
     </div>
