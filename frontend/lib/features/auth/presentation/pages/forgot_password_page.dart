@@ -1,8 +1,8 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
@@ -101,27 +101,27 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             const SizedBox(height: 22),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.amber.withValues(alpha: 0.18),
+                color: context.bm.amber.withValues(alpha: 0.18),
                 border:
-                    Border.all(color: AppColors.amber.withValues(alpha: 0.35)),
+                    Border.all(color: context.bm.amber.withValues(alpha: 0.35)),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const SizedBox(
+              child: SizedBox(
                 width: 52,
                 height: 52,
                 child: Icon(
                   Icons.lock_open_rounded,
-                  color: Color(0xFFFCD34D),
+                  color: context.bm.amberText,
                   size: 30,
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Forgot password?', style: AppTextStyles.pageTitle),
+            Text('Forgot password?', style: context.bmText.pageTitle),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Request a reset token, then set a new password for your account.',
-              style: AppTextStyles.body,
+              style: context.bmText.body,
             ),
             const SizedBox(height: 26),
             BmStepIndicator(
@@ -148,8 +148,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                   _devResetToken == null
                       ? 'If the account exists, a reset code was sent. Enter it below.'
                       : 'Development reset token: $_devResetToken',
-                  style: const TextStyle(
-                    color: Color(0xFF6EE7B7),
+                  style: TextStyle(
+                    color: context.bm.successText,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -180,7 +180,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     _passwordVisible
                         ? Icons.visibility_rounded
                         : Icons.visibility_off_rounded,
-                    color: AppColors.textTertiary,
+                    color: context.bm.textTertiary,
                     size: 18,
                   ),
                 ),

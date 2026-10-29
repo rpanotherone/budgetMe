@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:budgetme/app/theme.dart';
+import 'package:budgetme/core/theme/app_theme.dart';
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
@@ -113,7 +113,7 @@ Future<GoRouter> pumpAppPage(
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: buildLightTheme(),
+        theme: buildDarkTheme(),
         routerConfig: router,
       ),
     ),

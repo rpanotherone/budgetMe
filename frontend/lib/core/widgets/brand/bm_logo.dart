@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -19,12 +19,12 @@ class BmLogo extends StatelessWidget {
         if (!compact) ...<Widget>[
           const SizedBox(width: 10),
           RichText(
-            text: const TextSpan(
+            text: TextSpan(
               children: <InlineSpan>[
                 TextSpan(
                   text: 'Budget',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: context.bm.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -32,7 +32,7 @@ class BmLogo extends StatelessWidget {
                 TextSpan(
                   text: 'Me',
                   style: TextStyle(
-                    color: AppColors.lavender,
+                    color: context.bm.accent,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),

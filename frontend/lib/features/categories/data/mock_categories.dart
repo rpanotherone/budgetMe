@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Income and expense live in ONE Expense table with a `type` (owner decision). This enum is the client side of it.
@@ -17,7 +17,7 @@ class MockCategory {
     required this.id,
     required this.name,
     required this.icon,
-    required this.color,
+    required this.tone,
     required this.type,
     this.spent = 0,
     this.budget = 0,
@@ -26,7 +26,7 @@ class MockCategory {
   final String id;
   final String name;
   final IconData icon;
-  final Color color;
+  final BmTone tone;
   final MoneyEntryType type;
 
   /// Mock month-to-date spend and budget (expense categories only).
@@ -39,7 +39,7 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'dining',
     name: 'Dining',
     icon: Icons.restaurant_rounded,
-    color: AppColors.danger,
+    tone: BmTone.danger,
     type: MoneyEntryType.expense,
     spent: 9200,
     budget: 10000,
@@ -48,7 +48,7 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'groceries',
     name: 'Groceries',
     icon: Icons.shopping_cart_rounded,
-    color: AppColors.success,
+    tone: BmTone.success,
     type: MoneyEntryType.expense,
     spent: 6500,
     budget: 10000,
@@ -57,7 +57,7 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'transport',
     name: 'Transport',
     icon: Icons.directions_car_rounded,
-    color: AppColors.lavender,
+    tone: BmTone.accent,
     type: MoneyEntryType.expense,
     spent: 4800,
     budget: 10000,
@@ -66,7 +66,7 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'utilities',
     name: 'Utilities',
     icon: Icons.lightbulb_rounded,
-    color: Color(0xFF93C5FD),
+    tone: BmTone.info,
     type: MoneyEntryType.expense,
     spent: 1800,
     budget: 10000,
@@ -75,7 +75,7 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'shopping',
     name: 'Shopping',
     icon: Icons.shopping_bag_rounded,
-    color: AppColors.amber,
+    tone: BmTone.amber,
     type: MoneyEntryType.expense,
     spent: 1200,
     budget: 5000,
@@ -84,21 +84,21 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'salary',
     name: 'Salary',
     icon: Icons.work_rounded,
-    color: AppColors.success,
+    tone: BmTone.success,
     type: MoneyEntryType.income,
   ),
   MockCategory(
     id: 'freelance',
     name: 'Freelance',
     icon: Icons.laptop_mac_rounded,
-    color: AppColors.lavender,
+    tone: BmTone.accent,
     type: MoneyEntryType.income,
   ),
   MockCategory(
     id: 'other-income',
     name: 'Other income',
     icon: Icons.savings_rounded,
-    color: AppColors.amber,
+    tone: BmTone.amber,
     type: MoneyEntryType.income,
   ),
 ];

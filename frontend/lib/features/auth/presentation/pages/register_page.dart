@@ -1,7 +1,7 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
@@ -142,10 +142,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   _PasswordStrength get _passwordStrength {
     final password = _passwordController.text;
     if (password.isEmpty) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Required',
         value: 0.05,
-        color: AppColors.textTertiary,
+        color: context.bm.textTertiary,
       );
     }
 
@@ -170,31 +170,31 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
 
     if (password.length < 8) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Too short',
         value: 0.2,
-        color: AppColors.danger,
+        color: context.bm.danger,
       );
     }
     if (score <= 3) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Weak',
         value: 0.4,
-        color: AppColors.danger,
+        color: context.bm.danger,
       );
     }
     if (score <= 5) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Good',
         value: 0.7,
-        color: AppColors.amber,
+        color: context.bm.amber,
       );
     }
 
-    return const _PasswordStrength(
+    return _PasswordStrength(
       label: 'Strong',
       value: 1,
-      color: AppColors.success,
+      color: context.bm.success,
     );
   }
 
@@ -223,14 +223,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             const SizedBox(height: 28),
             Text(
               _loginMode ? 'Welcome back' : 'Create account',
-              style: AppTextStyles.pageTitle,
+              style: context.bmText.pageTitle,
             ),
             const SizedBox(height: 4),
             Text(
               _loginMode
                   ? 'Log in with your registered email or phone'
                   : 'Join thousands managing money smarter',
-              style: AppTextStyles.caption,
+              style: context.bmText.caption,
             ),
             const SizedBox(height: 24),
             if (!_loginMode) ...<Widget>[
@@ -281,7 +281,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   _passwordVisible
                       ? Icons.visibility_rounded
                       : Icons.visibility_off_rounded,
-                  color: AppColors.textTertiary,
+                  color: context.bm.textTertiary,
                   size: 18,
                 ),
               ),
@@ -291,9 +291,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Password strength',
-                    style: AppTextStyles.caption,
+                    style: context.bmText.caption,
                   ),
                   Text(
                     _passwordStrength.label,
@@ -312,7 +312,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   value: _passwordStrength.value,
                   minHeight: 6,
                   color: _passwordStrength.color,
-                  backgroundColor: AppColors.textPrimary.withValues(alpha: 0.1),
+                  backgroundColor: context.bm.textPrimary.withValues(alpha: 0.1),
                 ),
               ),
             ],
@@ -341,20 +341,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 child: Text.rich(
                   TextSpan(
                     text: 'By registering, you agree to our ',
-                    children: const <InlineSpan>[
+                    children: <InlineSpan>[
                       TextSpan(
                         text: 'Terms',
-                        style: TextStyle(color: AppColors.lavender),
+                        style: TextStyle(color: context.bm.accent),
                       ),
                       TextSpan(text: ' & '),
                       TextSpan(
                         text: 'Privacy Policy',
-                        style: TextStyle(color: AppColors.lavender),
+                        style: TextStyle(color: context.bm.accent),
                       ),
                     ],
                   ),
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.caption,
+                  style: context.bmText.caption,
                 ),
               ),
             const SizedBox(height: 16),
@@ -378,8 +378,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   _loginMode
                       ? 'Need an account? Register'
                       : 'Already have an account? Log in',
-                  style: const TextStyle(
-                    color: AppColors.lavender,
+                  style: TextStyle(
+                    color: context.bm.accent,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -388,9 +388,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             Center(
               child: TextButton(
                 onPressed: loading ? null : () => context.go('/otp'),
-                child: const Text(
+                child: Text(
                   'Use OTP instead',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.bm.textSecondary),
                 ),
               ),
             ),
@@ -412,8 +412,8 @@ class _AuthErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.12),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+        color: context.bm.danger.withValues(alpha: 0.12),
+        border: Border.all(color: context.bm.danger.withValues(alpha: 0.35)),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(
@@ -421,17 +421,17 @@ class _AuthErrorBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
-              color: Color(0xFFFCA5A5),
+              color: context.bm.dangerText,
               size: 20,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Color(0xFFFCA5A5),
+                style: TextStyle(
+                  color: context.bm.dangerText,
                   fontSize: 13,
                   height: 1.35,
                   fontWeight: FontWeight.w700,
@@ -469,22 +469,22 @@ class _OfflineBanner extends StatelessWidget {
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF3B2F0B),
+          color: context.bm.warningContainer,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: const Color(0xFFFCD34D)),
+          border: Border.all(color: context.bm.amberText),
         ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             children: <Widget>[
-              const Icon(Icons.cloud_off_rounded,
-                  color: Color(0xFFFCD34D), size: 20),
+              Icon(Icons.cloud_off_rounded,
+                  color: context.bm.amberText, size: 20),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "Can't reach the server. Your session is kept — retry when you're back online.",
                   style: TextStyle(
-                    color: Color(0xFFFDE68A),
+                    color: context.bm.onWarningContainer,
                     fontSize: 13,
                     height: 1.35,
                   ),

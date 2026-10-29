@@ -1,8 +1,8 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/mock/mock_scenario.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -60,7 +60,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           label: 'Add expense',
           child: FloatingActionButton(
             onPressed: () => context.push('/add-expense'),
-            backgroundColor: AppColors.brand,
+            backgroundColor: context.bm.brand,
             foregroundColor: Colors.white,
             shape: const CircleBorder(),
             child: const Icon(Icons.add_rounded),
@@ -138,9 +138,9 @@ class _FilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.bm.surface,
+        border: Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,11 +150,11 @@ class _FilterBar extends StatelessWidget {
             focusNode: focusNode,
             onChanged: onQuery,
             textInputAction: TextInputAction.search,
-            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+            style: context.bmText.body.copyWith(color: context.bm.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search transactions...',
-              prefixIcon: const Icon(Icons.search_rounded,
-                  color: AppColors.textTertiary, size: 18),
+              prefixIcon: Icon(Icons.search_rounded,
+                  color: context.bm.textTertiary, size: 18),
               isDense: true,
               suffixIcon: controller.text.isEmpty
                   ? null
@@ -176,28 +176,28 @@ class _FilterBar extends StatelessWidget {
                 _FilterChip(
                   label: 'All',
                   selected: filter == null,
-                  color: AppColors.brand,
+                  color: context.bm.brand,
                   onTap: () => onFilter(null),
                 ),
                 const SizedBox(width: 6),
                 _FilterChip(
                   label: 'Expense',
                   selected: filter == MoneyEntryType.expense,
-                  color: AppColors.danger,
+                  color: context.bm.danger,
                   onTap: () => onFilter(MoneyEntryType.expense),
                 ),
                 const SizedBox(width: 6),
                 _FilterChip(
                   label: 'Income',
                   selected: filter == MoneyEntryType.income,
-                  color: AppColors.success,
+                  color: context.bm.success,
                   onTap: () => onFilter(MoneyEntryType.income),
                 ),
                 const SizedBox(width: 6),
                 _FilterChip(
                   label: 'More filters',
                   selected: false,
-                  color: AppColors.lavender,
+                  color: context.bm.accent,
                   onTap: () => showComingSoon(context, 'More filters'),
                 ),
               ],
@@ -233,7 +233,7 @@ class _FilterChip extends StatelessWidget {
         child: Opacity(
           opacity: selected ? 1 : 0.75,
           child:
-              BmPill(label: label, color: selected ? AppColors.brand : color),
+              BmPill(label: label, color: selected ? context.bm.brand : color),
         ),
       ),
     );
@@ -299,15 +299,15 @@ class _SummaryStrip extends StatelessWidget {
         _SummaryCell(
             label: 'Total out',
             value: formatInr(data.totalOut),
-            color: const Color(0xFFFCA5A5)),
+            color: context.bm.dangerText),
         _SummaryCell(
             label: 'Total in',
             value: formatInr(data.totalIn),
-            color: const Color(0xFF6EE7B7)),
+            color: context.bm.successText),
         _SummaryCell(
             label: 'Entries',
             value: '${data.count}',
-            color: AppColors.textPrimary,
+            color: context.bm.textPrimary,
             last: true),
       ],
     );
@@ -332,19 +332,19 @@ class _SummaryCell extends StatelessWidget {
     return Expanded(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.bm.surface,
           border: Border(
             right: last
                 ? BorderSide.none
-                : const BorderSide(color: AppColors.border),
-            bottom: const BorderSide(color: AppColors.border),
+                : BorderSide(color: context.bm.border),
+            bottom: BorderSide(color: context.bm.border),
           ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           child: Column(
             children: <Widget>[
-              Text(label, style: AppTextStyles.caption),
+              Text(label, style: context.bmText.caption),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -373,8 +373,8 @@ class _DateLabel extends StatelessWidget {
         header: true,
         child: Text(
           label.toUpperCase(),
-          style: const TextStyle(
-            color: AppColors.textTertiary,
+          style: TextStyle(
+            color: context.bm.textTertiary,
             fontSize: 11,
             fontWeight: FontWeight.w800,
           ),
@@ -391,12 +391,12 @@ class _TransactionListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = entry.category.color;
+    final color = context.bm.tone(entry.category.tone);
     final positive = entry.type == MoneyEntryType.income;
     final amount = formatInr(entry.signedAmount, showPlus: positive);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -428,7 +428,7 @@ class _TransactionListRow extends StatelessWidget {
                     children: <Widget>[
                       BmPill(label: entry.category.name, color: color),
                       Text(timeOfDayLabel(entry.date),
-                          style: AppTextStyles.caption),
+                          style: context.bmText.caption),
                     ],
                   ),
                 ],
@@ -442,13 +442,13 @@ class _TransactionListRow extends StatelessWidget {
                   amount,
                   style: TextStyle(
                     color: positive
-                        ? const Color(0xFF6EE7B7)
-                        : const Color(0xFFFCA5A5),
+                        ? context.bm.successText
+                        : context.bm.dangerText,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
                 if (entry.meta != null)
-                  Text(entry.meta!, style: AppTextStyles.caption),
+                  Text(entry.meta!, style: context.bmText.caption),
               ],
             ),
           ],

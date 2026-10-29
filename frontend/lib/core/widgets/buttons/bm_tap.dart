@@ -1,3 +1,4 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:flutter/material.dart';
 
@@ -48,21 +49,22 @@ class BmIconAction extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.color = const Color(0xB3FFFFFF),
+    this.color,
     super.key,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final Color color;
+  /// Defaults to the theme's secondary text colour.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
-      icon: Icon(icon, color: color),
+      icon: Icon(icon, color: color ?? context.bm.textSecondary),
       constraints: const BoxConstraints(
         minWidth: bmMinTapTarget,
         minHeight: bmMinTapTarget,

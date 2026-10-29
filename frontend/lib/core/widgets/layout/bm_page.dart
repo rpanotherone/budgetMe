@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -56,10 +56,10 @@ class BmPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.midnight,
+      color: context.bm.background,
       child: BmWidthCap(
         child: Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.bm.surface,
           floatingActionButton: floatingActionButton,
           bottomNavigationBar: bottomNavigationBar,
           body: body,
@@ -101,9 +101,9 @@ class BmPageHeader extends StatelessWidget {
         8,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.bm.surface,
         border: bordered
-            ? const Border(bottom: BorderSide(color: AppColors.border))
+            ? Border(bottom: BorderSide(color: context.bm.border))
             : null,
       ),
       child: Row(
@@ -112,21 +112,21 @@ class BmPageHeader extends StatelessWidget {
             IconButton(
               tooltip: 'Back',
               onPressed: () => context.pop(),
-              icon: const Icon(Icons.arrow_back_rounded,
-                  color: AppColors.textSecondary),
+              icon: Icon(Icons.arrow_back_rounded,
+                  color: context.bm.textSecondary),
             ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 if (subtitle != null)
-                  Text(subtitle!, style: AppTextStyles.caption),
+                  Text(subtitle!, style: context.bmText.caption),
                 Semantics(
                   header: true,
                   child: Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
                     ),

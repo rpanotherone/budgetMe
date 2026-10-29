@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
@@ -31,35 +31,35 @@ class ReportsPage extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            BmPill(label: thisMonth, color: AppColors.brand),
+            BmPill(label: thisMonth, color: context.bm.brand),
             ComingSoonTap(
               label: '$lastMonth report',
               borderRadius: BorderRadius.circular(999),
-              child: BmPill(label: lastMonth, color: AppColors.textSecondary),
+              child: BmPill(label: lastMonth, color: context.bm.textSecondary),
             ),
             ComingSoonTap(
               label: '$quarter report',
               borderRadius: BorderRadius.circular(999),
-              child: BmPill(label: quarter, color: AppColors.textSecondary),
+              child: BmPill(label: quarter, color: context.bm.textSecondary),
             ),
-            const ComingSoonTap(
+            ComingSoonTap(
               label: 'Custom range report',
               borderRadius: BorderRadius.all(Radius.circular(999)),
-              child: BmPill(label: 'Custom', color: AppColors.textSecondary),
+              child: BmPill(label: 'Custom', color: context.bm.textSecondary),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        const MasterStatGrid(
+        MasterStatGrid(
           stats: <MasterStat>[
             MasterStat(
-                label: 'Budget', value: '₹60k', color: AppColors.textPrimary),
+                label: 'Budget', value: '₹60k', color: context.bm.textPrimary),
             MasterStat(
-                label: 'Actual', value: '₹42.8k', color: AppColors.danger),
+                label: 'Actual', value: '₹42.8k', color: context.bm.danger),
             MasterStat(
                 label: 'Variance',
                 value: '+₹17.2k',
-                color: AppColors.success),
+                color: context.bm.success),
           ],
         ),
         const MasterSectionLabel('Category breakdown'),
@@ -78,31 +78,31 @@ class _ReportBars extends StatelessWidget {
   Widget build(BuildContext context) {
     return BmCard(
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           _ReportBar(
               name: 'Dining',
               amount: '₹9,200 / ₹10,000',
               status: '92% - Warning',
               value: 0.92,
-              color: AppColors.danger),
+              color: context.bm.danger),
           _ReportBar(
               name: 'Groceries',
               amount: '₹6,500 / ₹10,000',
               status: '65% - On track',
               value: 0.65,
-              color: AppColors.success),
+              color: context.bm.success),
           _ReportBar(
               name: 'Transport',
               amount: '₹4,800 / ₹8,500',
               status: '56% - On track',
               value: 0.56,
-              color: AppColors.lavender),
+              color: context.bm.accent),
           _ReportBar(
               name: 'Utilities',
               amount: '₹1,800 / ₹10,000',
               status: '18% - Under',
               value: 0.18,
-              color: Color(0xFF93C5FD)),
+              color: context.bm.info),
         ],
       ),
     );
@@ -148,7 +148,7 @@ class _ReportBar extends StatelessWidget {
               value: value,
               minHeight: 7,
               color: color,
-              backgroundColor: AppColors.field,
+              backgroundColor: context.bm.field,
             ),
           ),
           const SizedBox(height: 3),
@@ -171,23 +171,33 @@ class _TrendCard extends StatelessWidget {
       child: SizedBox(
         height: 100,
         width: double.infinity,
-        child: CustomPaint(painter: _TrendPainter()),
+        child: CustomPaint(
+          painter: _TrendPainter(
+            budgetLine: context.bm.borderStrong,
+            actualLine: context.bm.brand,
+          ),
+        ),
       ),
     );
   }
 }
 
 class _TrendPainter extends CustomPainter {
+  const _TrendPainter({required this.budgetLine, required this.actualLine});
+
+  final Color budgetLine;
+  final Color actualLine;
+
   @override
   void paint(Canvas canvas, Size size) {
     final Paint budget = Paint()
-      ..color = Colors.white.withValues(alpha: 0.2)
+      ..color = budgetLine
       ..strokeWidth = 2;
     canvas.drawLine(Offset(0, size.height * 0.52),
         Offset(size.width, size.height * 0.52), budget);
 
     final Paint actual = Paint()
-      ..color = AppColors.brand
+      ..color = actualLine
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
     final Path path = Path()
@@ -201,5 +211,6 @@ class _TrendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TrendPainter old) =>
+      old.budgetLine != budgetLine || old.actualLine != actualLine;
 }

@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -29,7 +29,7 @@ class BmSettingsTile extends StatelessWidget {
     final row = DecoratedBox(
       decoration: BoxDecoration(
         border: showDivider
-            ? const Border(bottom: BorderSide(color: AppColors.border))
+            ? Border(bottom: BorderSide(color: context.bm.border))
             : null,
       ),
       child: Padding(
@@ -54,8 +54,8 @@ class BmSettingsTile extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -64,8 +64,8 @@ class BmSettingsTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
-                        color: AppColors.textTertiary,
+                      style: TextStyle(
+                        color: context.bm.textTertiary,
                         fontSize: 11,
                       ),
                     ),
@@ -74,9 +74,9 @@ class BmSettingsTile extends StatelessWidget {
               ),
             ),
             trailing ??
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textTertiary,
+                  color: context.bm.textTertiary,
                 ),
           ],
         ),

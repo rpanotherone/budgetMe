@@ -1,8 +1,8 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/mock/mock_scenario.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
@@ -34,7 +34,7 @@ class HomePage extends ConsumerWidget {
           label: 'Add expense',
           child: FloatingActionButton(
             onPressed: () => context.push('/add-expense'),
-            backgroundColor: AppColors.brand,
+            backgroundColor: context.bm.brand,
             foregroundColor: Colors.white,
             shape: const CircleBorder(),
             child: const Icon(Icons.add_rounded),
@@ -88,7 +88,7 @@ class _HomeContent extends StatelessWidget {
                 child: _QuickStatCard(
                   label: 'Income',
                   value: formatInr(data.income),
-                  color: AppColors.success,
+                  color: context.bm.success,
                 ),
               ),
               const SizedBox(width: 8),
@@ -96,7 +96,7 @@ class _HomeContent extends StatelessWidget {
                 child: _QuickStatCard(
                   label: 'Expense',
                   value: formatInr(data.spent),
-                  color: AppColors.danger,
+                  color: context.bm.danger,
                 ),
               ),
               const SizedBox(width: 8),
@@ -104,7 +104,7 @@ class _HomeContent extends StatelessWidget {
                 child: _QuickStatCard(
                   label: 'Savings',
                   value: formatInr(data.savings),
-                  color: AppColors.lavender,
+                  color: context.bm.accent,
                 ),
               ),
             ],
@@ -158,13 +158,13 @@ class _HomeHeader extends ConsumerWidget {
         12,
         12,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            Color(0xFF2A0F6E),
-            AppColors.surface,
+            context.bm.backgroundGradientStart,
+            context.bm.surface,
           ],
         ),
       ),
@@ -174,14 +174,14 @@ class _HomeHeader extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('$greeting,', style: AppTextStyles.caption),
+                Text('$greeting,', style: context.bmText.caption),
                 const SizedBox(height: 2),
                 Text(
                   displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -196,12 +196,12 @@ class _HomeHeader extends ConsumerWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 18,
-                  backgroundColor: AppColors.card,
+                  backgroundColor: context.bm.card,
                   child: Icon(
                     Icons.notifications_rounded,
-                    color: AppColors.textSecondary,
+                    color: context.bm.textSecondary,
                     size: 18,
                   ),
                 ),
@@ -212,8 +212,8 @@ class _HomeHeader extends ConsumerWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: AppColors.danger,
-                      border: Border.all(color: AppColors.surface, width: 1),
+                      color: context.bm.danger,
+                      border: Border.all(color: context.bm.surface, width: 1),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -229,18 +229,18 @@ class _HomeHeader extends ConsumerWidget {
               width: 38,
               height: 38,
               padding: const EdgeInsets.all(2),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
-                  colors: <Color>[AppColors.brand, AppColors.amber],
+                  colors: <Color>[context.bm.brand, context.bm.amber],
                 ),
               ),
               child: CircleAvatar(
-                backgroundColor: AppColors.surface,
+                backgroundColor: context.bm.surface,
                 child: Text(
                   profile?.initials ?? '?',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
                   ),
@@ -264,8 +264,8 @@ class _BudgetSummaryCard extends StatelessWidget {
     final percent = (data.usedFraction * 100).round();
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.brand.withValues(alpha: 0.3),
-        border: Border.all(color: AppColors.brand.withValues(alpha: 0.4)),
+        color: context.bm.brand.withValues(alpha: 0.3),
+        border: Border.all(color: context.bm.brand.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
@@ -280,7 +280,7 @@ class _BudgetSummaryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text('${data.monthLabel} Budget',
-                          style: AppTextStyles.caption),
+                          style: context.bmText.caption),
                       const SizedBox(height: 4),
                       Text.rich(
                         TextSpan(
@@ -288,16 +288,16 @@ class _BudgetSummaryCard extends StatelessWidget {
                           children: <InlineSpan>[
                             TextSpan(
                               text: ' / ${formatInr(data.budget)}',
-                              style: const TextStyle(
-                                color: AppColors.textTertiary,
+                              style: TextStyle(
+                                color: context.bm.textTertiary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
                         ),
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: context.bm.textPrimary,
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                         ),
@@ -307,7 +307,7 @@ class _BudgetSummaryCard extends StatelessWidget {
                 ),
                 BmPill(
                   label: '$percent% used',
-                  color: AppColors.amber,
+                  color: context.bm.amber,
                   icon: Icons.speed_rounded,
                 ),
               ],
@@ -318,7 +318,7 @@ class _BudgetSummaryCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: data.usedFraction,
                 minHeight: 7,
-                color: AppColors.amber,
+                color: context.bm.amber,
                 backgroundColor: Colors.white.withValues(alpha: 0.12),
               ),
             ),
@@ -328,10 +328,10 @@ class _BudgetSummaryCard extends StatelessWidget {
               runSpacing: 4,
               children: <Widget>[
                 Text('Spent: ${formatInr(data.spent)}',
-                    style: AppTextStyles.caption),
+                    style: context.bmText.caption),
                 const SizedBox(width: 12),
                 Text('Left: ${formatInr(data.left)}',
-                    style: AppTextStyles.caption),
+                    style: context.bmText.caption),
               ],
             ),
           ],
@@ -358,7 +358,7 @@ class _QuickStatCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       child: Column(
         children: <Widget>[
-          Text(label, style: AppTextStyles.caption),
+          Text(label, style: context.bmText.caption),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -366,7 +366,7 @@ class _QuickStatCard extends StatelessWidget {
               value,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.legible(color),
+                color: context.bm.legible(color),
                 fontSize: 14,
                 fontWeight: FontWeight.w900,
               ),
@@ -387,17 +387,17 @@ class _AiInsightBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.amber.withValues(alpha: 0.12),
-        border: Border.all(color: AppColors.amber.withValues(alpha: 0.25)),
+        color: context.bm.amber.withValues(alpha: 0.12),
+        border: Border.all(color: context.bm.amber.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
           children: <Widget>[
-            const Icon(
+            Icon(
               Icons.auto_awesome_rounded,
-              color: Color(0xFFFCD34D),
+              color: context.bm.amberText,
               size: 24,
             ),
             const SizedBox(width: 12),
@@ -405,10 +405,10 @@ class _AiInsightBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'AI Insight',
                     style: TextStyle(
-                      color: Color(0xFFFCD34D),
+                      color: context.bm.amberText,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
                     ),
@@ -416,8 +416,8 @@ class _AiInsightBanner extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     text,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.bm.textSecondary,
                       fontSize: 12,
                       height: 1.45,
                     ),
@@ -453,8 +453,8 @@ class _SectionHeader extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: context.bm.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
@@ -469,10 +469,10 @@ class _SectionHeader extends StatelessWidget {
             onTap: onSeeAll,
             child: TextButton(
               onPressed: onSeeAll,
-              child: const Text(
+              child: Text(
                 'See all',
                 style: TextStyle(
-                  color: AppColors.lavender,
+                  color: context.bm.accent,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -523,7 +523,7 @@ class _CategoryRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
+            : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -531,13 +531,13 @@ class _CategoryRow extends StatelessWidget {
           children: <Widget>[
             DecoratedBox(
               decoration: BoxDecoration(
-                color: category.color.withValues(alpha: 0.18),
+                color: context.bm.tone(category.tone).withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: SizedBox(
                 width: 34,
                 height: 34,
-                child: Icon(category.icon, color: category.color, size: 19),
+                child: Icon(category.icon, color: context.bm.tone(category.tone), size: 19),
               ),
             ),
             const SizedBox(width: 12),
@@ -547,8 +547,8 @@ class _CategoryRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     category.name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -559,7 +559,7 @@ class _CategoryRow extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: progress.clamp(0, 1),
                       minHeight: 4,
-                      color: category.color,
+                      color: context.bm.tone(category.tone),
                       backgroundColor: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
@@ -572,8 +572,8 @@ class _CategoryRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   formatInr(category.spent),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
@@ -582,7 +582,7 @@ class _CategoryRow extends StatelessWidget {
                 Text(
                   '$percent% of ${formatInr(category.budget)}',
                   style: TextStyle(
-                    color: AppColors.legible(category.color),
+                    color: context.bm.legible(context.bm.tone(category.tone)),
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -623,7 +623,7 @@ class _TransactionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = entry.category.color;
+    final color = context.bm.tone(entry.category.tone);
     final income = entry.type == MoneyEntryType.income;
     final day = relativeDayLabel(entry.date, now);
     final when = day == 'Today' ? 'Today ${timeOfDayLabel(entry.date)}' : day;
@@ -649,15 +649,15 @@ class _TransactionRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   entry.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text('${entry.category.name} | $when',
-                    style: AppTextStyles.caption),
+                    style: context.bmText.caption),
               ],
             ),
           ),
@@ -665,8 +665,8 @@ class _TransactionRow extends StatelessWidget {
           Text(
             formatInr(entry.signedAmount, showPlus: income),
             style: TextStyle(
-              color: AppColors.legible(
-                  income ? AppColors.success : AppColors.danger),
+              color: context.bm.legible(
+                  income ? context.bm.success : context.bm.danger),
               fontSize: 14,
               fontWeight: FontWeight.w900,
             ),
@@ -700,16 +700,16 @@ class _ExploreGrid extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.card,
-                border: Border.all(color: AppColors.border),
+                color: context.bm.card,
+                border: Border.all(color: context.bm.border),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(item.$1, color: AppColors.lavender, size: 18),
+                  Icon(item.$1, color: context.bm.accent, size: 18),
                   const SizedBox(width: 8),
-                  Text(item.$2, style: AppTextStyles.body),
+                  Text(item.$2, style: context.bmText.body),
                 ],
               ),
             ),

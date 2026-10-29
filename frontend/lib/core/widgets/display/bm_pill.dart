@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 class BmPill extends StatelessWidget {
@@ -32,8 +32,8 @@ class BmPill extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: AppColors.legible(
-                    color == AppColors.brand ? AppColors.lavender : color),
+                color: context.bm.legible(
+                    color == context.bm.brand ? context.bm.accent : color),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),

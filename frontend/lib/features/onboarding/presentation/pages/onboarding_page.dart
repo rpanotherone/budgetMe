@@ -1,7 +1,7 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'dart:async';
 
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
@@ -66,7 +66,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               TextButton(
                 onPressed: () => _finish('/register'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
+                  foregroundColor: context.bm.textSecondary,
                   textStyle: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -124,8 +124,8 @@ class _OnboardingSlideView extends StatelessWidget {
         const Spacer(),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: slide.color.withValues(alpha: 0.18),
-            border: Border.all(color: slide.color.withValues(alpha: 0.38)),
+            color: context.bm.tone(slide.tone).withValues(alpha: 0.18),
+            border: Border.all(color: context.bm.tone(slide.tone).withValues(alpha: 0.38)),
             borderRadius: BorderRadius.circular(18),
           ),
           child: SizedBox(
@@ -133,15 +133,15 @@ class _OnboardingSlideView extends StatelessWidget {
             height: 64,
             child: Icon(
               slide.icon,
-              color: slide.color,
+              color: context.bm.tone(slide.tone),
               size: 34,
             ),
           ),
         ),
         const SizedBox(height: 18),
-        Text(slide.title, style: AppTextStyles.title),
+        Text(slide.title, style: context.bmText.title),
         const SizedBox(height: 10),
-        Text(slide.body, style: AppTextStyles.body),
+        Text(slide.body, style: context.bmText.body),
         const SizedBox(height: 22),
         Wrap(
           spacing: 8,
@@ -150,7 +150,7 @@ class _OnboardingSlideView extends StatelessWidget {
               .map(
                 (_OnboardingPill pill) => BmPill(
                   label: pill.label,
-                  color: pill.color,
+                  color: context.bm.tone(pill.tone),
                   icon: pill.icon,
                 ),
               )
@@ -185,8 +185,8 @@ class _SlideIndicator extends StatelessWidget {
             height: 5,
             decoration: BoxDecoration(
               color: isActive
-                  ? AppColors.brand
-                  : AppColors.textPrimary.withValues(alpha: 0.2),
+                  ? context.bm.brand
+                  : context.bm.textPrimary.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -201,26 +201,26 @@ class _OnboardingSlide {
     required this.title,
     required this.body,
     required this.icon,
-    required this.color,
+    required this.tone,
     required this.pills,
   });
 
   final String title;
   final String body;
   final IconData icon;
-  final Color color;
+  final BmTone tone;
   final List<_OnboardingPill> pills;
 }
 
 class _OnboardingPill {
   const _OnboardingPill({
     required this.label,
-    required this.color,
+    required this.tone,
     required this.icon,
   });
 
   final String label;
-  final Color color;
+  final BmTone tone;
   final IconData icon;
 }
 
@@ -230,26 +230,26 @@ const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
     body:
         'Track budgets, investments, and group expenses all in one place. Works offline too.',
     icon: Icons.pie_chart_rounded,
-    color: AppColors.lavender,
+    tone: BmTone.accent,
     pills: <_OnboardingPill>[
       _OnboardingPill(
         label: 'Group plans',
-        color: AppColors.lavender,
+        tone: BmTone.accent,
         icon: Icons.groups_rounded,
       ),
       _OnboardingPill(
         label: 'Works offline',
-        color: AppColors.success,
+        tone: BmTone.success,
         icon: Icons.wifi_off_rounded,
       ),
       _OnboardingPill(
         label: 'AI insights',
-        color: AppColors.amber,
+        tone: BmTone.amber,
         icon: Icons.auto_awesome_rounded,
       ),
       _OnboardingPill(
         label: 'Smart alerts',
-        color: AppColors.danger,
+        tone: BmTone.danger,
         icon: Icons.notifications_rounded,
       ),
     ],
@@ -259,21 +259,21 @@ const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
     body:
         'Create budgets, map categories, and record spending with the same structure your family or business uses.',
     icon: Icons.account_balance_wallet_rounded,
-    color: AppColors.amber,
+    tone: BmTone.amber,
     pills: <_OnboardingPill>[
       _OnboardingPill(
         label: 'Budget alerts',
-        color: AppColors.amber,
+        tone: BmTone.amber,
         icon: Icons.savings_rounded,
       ),
       _OnboardingPill(
         label: 'Category rules',
-        color: AppColors.lavender,
+        tone: BmTone.accent,
         icon: Icons.category_rounded,
       ),
       _OnboardingPill(
         label: 'Reports',
-        color: AppColors.success,
+        tone: BmTone.success,
         icon: Icons.bar_chart_rounded,
       ),
     ],
@@ -283,21 +283,21 @@ const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
     body:
         'Capture expenses anywhere, queue changes per device, and sync back with conflict-aware versioning.',
     icon: Icons.cloud_sync_rounded,
-    color: AppColors.success,
+    tone: BmTone.success,
     pills: <_OnboardingPill>[
       _OnboardingPill(
         label: 'Offline queue',
-        color: AppColors.success,
+        tone: BmTone.success,
         icon: Icons.offline_bolt_rounded,
       ),
       _OnboardingPill(
         label: 'Secure sync',
-        color: AppColors.lavender,
+        tone: BmTone.accent,
         icon: Icons.lock_rounded,
       ),
       _OnboardingPill(
         label: 'Family groups',
-        color: AppColors.amber,
+        tone: BmTone.amber,
         icon: Icons.diversity_3_rounded,
       ),
     ],

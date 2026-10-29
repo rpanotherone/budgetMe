@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -24,15 +24,15 @@ class BmOtpBoxes extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: isFilled || isActive
-                  ? AppColors.brand.withValues(alpha: 0.2)
-                  : AppColors.field,
+                  ? context.bm.brand.withValues(alpha: 0.2)
+                  : context.bm.field,
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(
                 color: isActive
-                    ? AppColors.amber
+                    ? context.bm.amber
                     : isFilled
-                        ? AppColors.brand
-                        : AppColors.border,
+                        ? context.bm.brand
+                        : context.bm.border,
               ),
             ),
             child: SizedBox(
@@ -41,8 +41,8 @@ class BmOtpBoxes extends StatelessWidget {
               child: Center(
                 child: Text(
                   values[index],
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),

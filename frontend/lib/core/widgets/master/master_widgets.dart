@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
@@ -66,8 +66,8 @@ class MasterSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(top: 14, bottom: 8),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.textTertiary,
+        style: TextStyle(
+          color: context.bm.textTertiary,
           fontSize: 11,
           fontWeight: FontWeight.w900,
         ),
@@ -120,14 +120,14 @@ class MasterToggle extends StatelessWidget {
                   margin: const EdgeInsets.all(4),
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.brand : Colors.transparent,
+                    color: selected ? context.bm.brand : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Text(
                     entry.value,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected ? Colors.white : AppColors.textTertiary,
+                      color: selected ? Colors.white : context.bm.textTertiary,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -170,7 +170,7 @@ class MasterIconRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
+            : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -194,14 +194,14 @@ class MasterIconRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: AppTextStyles.caption),
+                  Text(subtitle, style: context.bmText.caption),
                 ],
               ),
             ),
@@ -244,13 +244,13 @@ class MasterStatGrid extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                   child: Column(
                     children: <Widget>[
-                      Text(stat.label, style: AppTextStyles.caption),
+                      Text(stat.label, style: context.bmText.caption),
                       const SizedBox(height: 4),
                       Text(
                         stat.value,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppColors.legible(stat.color),
+                          color: context.bm.legible(stat.color),
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
                         ),

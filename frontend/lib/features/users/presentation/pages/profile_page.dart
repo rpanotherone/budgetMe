@@ -1,8 +1,8 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
@@ -34,7 +34,7 @@ class ProfilePage extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: Text(
               error.toString(),
-              style: AppTextStyles.body,
+              style: context.bmText.body,
               textAlign: TextAlign.center,
             ),
           ),
@@ -80,13 +80,13 @@ class _ProfileContent extends ConsumerWidget {
               20,
               24,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: <Color>[
-                  Color(0xFF2A0F6E),
-                  AppColors.surface,
+                  context.bm.backgroundGradientStart,
+                  context.bm.surface,
                 ],
               ),
             ),
@@ -111,18 +111,18 @@ class _ProfileContent extends ConsumerWidget {
                   width: 72,
                   height: 72,
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: <Color>[AppColors.brand, AppColors.amber],
+                      colors: <Color>[context.bm.brand, context.bm.amber],
                     ),
                   ),
                   child: CircleAvatar(
-                    backgroundColor: AppColors.surface,
+                    backgroundColor: context.bm.surface,
                     child: Text(
                       user.initials,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: context.bm.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                       ),
@@ -132,8 +132,8 @@ class _ProfileContent extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Text(
                   user.fullName ?? user.email,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -141,22 +141,22 @@ class _ProfileContent extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${user.email}${user.phone == null ? '' : '  |  ${user.phone}'}',
-                  style: AppTextStyles.caption,
+                  style: context.bmText.caption,
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: <Widget>[
-                    const BmPill(
+                    BmPill(
                       label: 'Free',
-                      color: AppColors.lavender,
+                      color: context.bm.accent,
                       icon: Icons.workspace_premium_rounded,
                     ),
                     BmPill(
                       label: user.emailVerified ? 'Verified' : 'Unverified',
                       color: user.emailVerified
-                          ? AppColors.success
-                          : AppColors.amber,
+                          ? context.bm.success
+                          : context.bm.amber,
                       icon: user.emailVerified
                           ? Icons.check_rounded
                           : Icons.info_rounded,
@@ -180,14 +180,14 @@ class _ProfileContent extends ConsumerWidget {
                       children: <Widget>[
                         BmSettingsTile(
                           icon: Icons.currency_rupee_rounded,
-                          iconColor: AppColors.lavender,
+                          iconColor: context.bm.accent,
                           title: 'Currency',
                           subtitle: user.preferredCurrency ?? 'INR',
                           onTap: comingSoon(context, 'Currency settings'),
                         ),
                         BmSettingsTile(
                           icon: Icons.notifications_rounded,
-                          iconColor: AppColors.success,
+                          iconColor: context.bm.success,
                           title: 'Notification preferences',
                           subtitle: 'Email, SMS, WhatsApp, Push',
                           onTap:
@@ -195,7 +195,7 @@ class _ProfileContent extends ConsumerWidget {
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,
-                          iconColor: AppColors.amber,
+                          iconColor: context.bm.amber,
                           title: 'Language',
                           subtitle: user.locale ?? 'en-IN',
                           onTap: comingSoon(context, 'Language settings'),
@@ -212,13 +212,13 @@ class _ProfileContent extends ConsumerWidget {
                       children: <Widget>[
                         BmSettingsTile(
                           icon: Icons.lock_rounded,
-                          iconColor: const Color(0xFFFCA5A5),
+                          iconColor: context.bm.dangerText,
                           title: 'Change Password',
                           onTap: comingSoon(context, 'Change password'),
                         ),
-                        const BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.fingerprint_rounded,
-                          iconColor: Color(0xFF6EE7B7),
+                          iconColor: context.bm.successText,
                           title: 'Biometric Login',
                           subtitle: 'Fingerprint / Face ID',
                           showDivider: false,
@@ -235,25 +235,25 @@ class _ProfileContent extends ConsumerWidget {
                       children: <Widget>[
                         BmSettingsTile(
                           icon: Icons.notifications_active_rounded,
-                          iconColor: AppColors.success,
+                          iconColor: context.bm.success,
                           title: 'Notifications',
                           onTap: () => context.push('/notifications'),
                         ),
                         BmSettingsTile(
                           icon: Icons.sync_rounded,
-                          iconColor: AppColors.lavender,
+                          iconColor: context.bm.accent,
                           title: 'Sync status',
                           onTap: () => context.push('/sync-status'),
                         ),
                         BmSettingsTile(
                           icon: Icons.download_rounded,
-                          iconColor: AppColors.amber,
+                          iconColor: context.bm.amber,
                           title: 'Export data',
                           onTap: () => context.push('/export'),
                         ),
                         BmSettingsTile(
                           icon: Icons.palette_rounded,
-                          iconColor: const Color(0xFF93C5FD),
+                          iconColor: context.bm.info,
                           title: 'Icon manager',
                           onTap: () => context.push('/icon-manager'),
                           showDivider: false,
@@ -362,12 +362,12 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
-    const textStyle = TextStyle(color: AppColors.textPrimary);
+    final textStyle = TextStyle(color: context.bm.textPrimary);
     return AlertDialog(
-      backgroundColor: AppColors.surfaceHigh,
-      title: const Text(
+      backgroundColor: context.bm.surfaceHigh,
+      title: Text(
         'Edit profile',
-        style: TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: context.bm.textPrimary),
       ),
       content: SingleChildScrollView(
         child: Form(
@@ -423,7 +423,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                   liveRegion: true,
                   child: Text(
                     _serverError!,
-                    style: const TextStyle(color: AppColors.danger),
+                    style: TextStyle(color: context.bm.danger),
                   ),
                 ),
               ],
@@ -451,9 +451,9 @@ class _ProfileStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.bm.card,
+        border: Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Row(
         children: const <Widget>[
@@ -484,7 +484,7 @@ class _ProfileStat extends StatelessWidget {
         decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(right: BorderSide(color: AppColors.border)),
+              : Border(right: BorderSide(color: context.bm.border)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -492,14 +492,14 @@ class _ProfileStat extends StatelessWidget {
             children: <Widget>[
               Text(
                 value,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: context.bm.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(label, style: AppTextStyles.caption),
+              Text(label, style: context.bmText.caption),
             ],
           ),
         ),
@@ -519,8 +519,8 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 2, bottom: 8),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.textTertiary,
+        style: TextStyle(
+          color: context.bm.textTertiary,
           fontSize: 11,
           fontWeight: FontWeight.w800,
         ),
@@ -542,7 +542,7 @@ class _BiometricSwitch extends ConsumerWidget {
         label: 'Biometric login',
         child: Switch(
           value: on,
-          activeThumbColor: AppColors.success,
+          activeThumbColor: context.bm.success,
           onChanged: (v) =>
               ref.read(localToggleProvider('biometric_login').notifier).set(v),
         ),

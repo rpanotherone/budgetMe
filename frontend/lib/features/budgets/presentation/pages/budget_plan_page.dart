@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
@@ -32,7 +32,7 @@ class BudgetPlanPage extends StatelessWidget {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const <Widget>[
+                        children: <Widget>[
                           BmStepIndicator(
                             currentStep: 1,
                             labels: <String>['Details', 'Allocate', 'Review'],
@@ -44,7 +44,7 @@ class BudgetPlanPage extends StatelessWidget {
                           SizedBox(height: 18),
                           Text(
                             'Category allocations',
-                            style: AppTextStyles.sectionTitle,
+                            style: context.bmText.sectionTitle,
                           ),
                           SizedBox(height: 10),
                           _AllocationList(),
@@ -75,10 +75,10 @@ class _BudgetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const BmPageHeader(
+    return BmPageHeader(
       title: 'Budget Plan',
       actions: <Widget>[
-        BmPill(label: 'Monthly', color: AppColors.lavender),
+        BmPill(label: 'Monthly', color: context.bm.accent),
         SizedBox(width: 8),
       ],
     );
@@ -100,21 +100,21 @@ class _PlanSummaryCard extends ConsumerWidget {
               children: <Widget>[
                 Text(
                   '$month | Monthly Budget',
-                  style: const TextStyle(
-                    color: AppColors.lavender,
+                  style: TextStyle(
+                    color: context.bm.accent,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text('Total envelope: ₹60,000',
-                    style: AppTextStyles.caption),
+                Text('Total envelope: ₹60,000',
+                    style: context.bmText.caption),
               ],
             ),
           ),
-          const ComingSoonTap(
+          ComingSoonTap(
             label: 'Edit plan',
-            child: Icon(Icons.edit_rounded, color: AppColors.lavender, size: 20),
+            child: Icon(Icons.edit_rounded, color: context.bm.accent, size: 20),
           ),
         ],
       ),
@@ -129,20 +129,20 @@ class _UnallocatedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.1),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
+        color: context.bm.success.withValues(alpha: 0.1),
+        border: Border.all(color: context.bm.success.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text('Unallocated', style: AppTextStyles.body),
+            Text('Unallocated', style: context.bmText.body),
             Text(
               '₹21,500',
               style: TextStyle(
-                color: AppColors.success,
+                color: context.bm.success,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
               ),
@@ -162,31 +162,31 @@ class _AllocationList extends StatelessWidget {
     return BmCard(
       padding: EdgeInsets.zero,
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           _AllocationRow(
             icon: Icons.restaurant_rounded,
-            color: AppColors.danger,
+            color: context.bm.danger,
             name: 'Dining',
             alert: 'Alert at 80%',
             amount: '10,000',
           ),
           _AllocationRow(
             icon: Icons.shopping_cart_rounded,
-            color: AppColors.success,
+            color: context.bm.success,
             name: 'Groceries',
             alert: 'Alert at 80%',
             amount: '10,000',
           ),
           _AllocationRow(
             icon: Icons.directions_car_rounded,
-            color: AppColors.lavender,
+            color: context.bm.accent,
             name: 'Transport',
             alert: 'Alert at 75%',
             amount: '8,500',
           ),
           _AllocationRow(
             icon: Icons.lightbulb_rounded,
-            color: Color(0xFF93C5FD),
+            color: context.bm.info,
             name: 'Utilities',
             alert: 'Alert at 90%',
             amount: '10,000',
@@ -221,7 +221,7 @@ class _AllocationRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
+            : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -245,13 +245,13 @@ class _AllocationRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text(alert, style: AppTextStyles.caption),
+                  Text(alert, style: context.bmText.caption),
                 ],
               ),
             ),
@@ -259,8 +259,8 @@ class _AllocationRow extends StatelessWidget {
               label: 'Edit $name allocation',
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.field,
-                  border: Border.all(color: AppColors.border),
+                  color: context.bm.field,
+                  border: Border.all(color: context.bm.border),
                   borderRadius: BorderRadius.circular(AppRadius.xs),
                 ),
                 child: Padding(
@@ -268,8 +268,8 @@ class _AllocationRow extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   child: Text(
                     '₹$amount',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -295,22 +295,22 @@ class _AddCategoryButton extends StatelessWidget {
       child: DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(
-          color: AppColors.brand.withValues(alpha: 0.35),
+          color: context.bm.brand.withValues(alpha: 0.35),
           style: BorderStyle.solid,
         ),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.all(12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(Icons.add_rounded, color: AppColors.brand, size: 18),
+            Icon(Icons.add_rounded, color: context.bm.brand, size: 18),
             SizedBox(width: 6),
             Text(
               'Add category',
               style: TextStyle(
-                color: AppColors.lavender,
+                color: context.bm.accent,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
@@ -331,13 +331,13 @@ class _ThresholdNote extends StatelessWidget {
     return BmCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const <Widget>[
-          Icon(Icons.info_outline_rounded, color: Color(0xFFFCD34D), size: 18),
+        children: <Widget>[
+          Icon(Icons.info_outline_rounded, color: context.bm.amberText, size: 18),
           SizedBox(width: 8),
           Expanded(
             child: Text(
               'Alert threshold triggers a notification when spending reaches that percent of your allocation.',
-              style: AppTextStyles.caption,
+              style: context.bmText.caption,
             ),
           ),
         ],

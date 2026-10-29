@@ -1,8 +1,8 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'dart:async';
 
 import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
@@ -146,27 +146,27 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           children: <Widget>[
             DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.brand.withValues(alpha: 0.2),
+                color: context.bm.brand.withValues(alpha: 0.2),
                 border:
-                    Border.all(color: AppColors.brand.withValues(alpha: 0.35)),
+                    Border.all(color: context.bm.brand.withValues(alpha: 0.35)),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const SizedBox(
+              child: SizedBox(
                 width: 48,
                 height: 48,
                 child: Icon(
                   Icons.verified_user_rounded,
-                  color: AppColors.lavender,
+                  color: context.bm.accent,
                   size: 28,
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Verify your login', style: AppTextStyles.pageTitle),
+            Text('Verify your login', style: context.bmText.pageTitle),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Enter your registered email or phone and request a one-time code.',
-              style: AppTextStyles.caption,
+              style: context.bmText.caption,
             ),
             const SizedBox(height: 24),
             BmTextField(
@@ -189,7 +189,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 liveRegion: true,
                 child: Text(
                   _cooldownNotice!,
-                  style: const TextStyle(color: AppColors.amber, fontSize: 12),
+                  style: TextStyle(color: context.bm.amber, fontSize: 12),
                 ),
               ),
             ],
@@ -206,8 +206,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               BmCard(
                 child: Text(
                   'Development OTP: $_devOtp',
-                  style: const TextStyle(
-                    color: Color(0xFF6EE7B7),
+                  style: TextStyle(
+                    color: context.bm.successText,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -215,15 +215,15 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               ),
             if (_expiresInSeconds != null) ...<Widget>[
               if (_devOtp == null) ...<Widget>[
-                const Text(
+                Text(
                   'If the account exists, a code was sent. Enter it above.',
-                  style: AppTextStyles.caption,
+                  style: context.bmText.caption,
                 ),
               ],
               const SizedBox(height: 12),
               Text(
                 'OTP expires in ${(_expiresInSeconds! / 60).round()} minutes',
-                style: AppTextStyles.caption,
+                style: context.bmText.caption,
               ),
             ],
             const SizedBox(height: 20),
@@ -241,8 +241,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                       : 'Did not receive it? Resend',
                   style: TextStyle(
                     color: _cooldown > 0
-                        ? AppColors.textTertiary
-                        : AppColors.lavender,
+                        ? context.bm.textTertiary
+                        : context.bm.accent,
                   ),
                 ),
               ),

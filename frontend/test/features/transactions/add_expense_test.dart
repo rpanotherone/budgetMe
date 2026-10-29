@@ -1,4 +1,4 @@
-import 'package:budgetme/app/theme.dart';
+import 'package:budgetme/core/theme/app_theme.dart';
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
@@ -58,7 +58,7 @@ Future<(GoRouter, ProviderContainer)> _open(
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp.router(theme: buildLightTheme(), routerConfig: router),
+    child: MaterialApp.router(theme: buildDarkTheme(), routerConfig: router),
   ));
   await tester.pumpAndSettle();
   router.push('/add-expense');

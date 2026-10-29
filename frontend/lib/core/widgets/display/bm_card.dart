@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -16,8 +16,8 @@ class BmCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
+        color: context.bm.card,
+        border: Border.all(color: context.bm.border),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(

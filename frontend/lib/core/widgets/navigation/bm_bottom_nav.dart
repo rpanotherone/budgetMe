@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -45,9 +45,9 @@ class BmBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = _resolve(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceHigh,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.bm.surfaceHigh,
+        border: Border(top: BorderSide(color: context.bm.border)),
       ),
       child: SafeArea(
         top: false,
@@ -75,7 +75,7 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.lavender : AppColors.textTertiary;
+    final color = active ? context.bm.accent : context.bm.textTertiary;
     return Semantics(
       selected: active,
       child: BmTap(

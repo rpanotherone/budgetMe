@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -34,63 +34,53 @@ class _IconManagerPageState extends State<IconManagerPage> {
       Icons.paid_rounded,
       Icons.card_giftcard_rounded,
     ];
-    final colors = <Color>[
-      AppColors.brand,
-      AppColors.success,
-      AppColors.amber,
-      AppColors.danger,
-      const Color(0xFF3B82F6),
-      const Color(0xFFEC4899),
-      const Color(0xFF8B5CF6),
-      const Color(0xFF06B6D4),
-      const Color(0xFF64748B),
-    ];
+    final colors = context.bm.chartPalette;
 
     return MasterPageShell(
       title: 'Icon & Color Picker',
       children: <Widget>[
         _PreviewCard(icon: icons[_icon], color: colors[_color]),
         const SizedBox(height: 12),
-        const ComingSoonTap(
+        ComingSoonTap(
           label: 'Search icons',
           child: SizedBox(
             width: double.infinity,
             child: BmCard(
               child: Row(
                 children: <Widget>[
-                  Icon(Icons.search_rounded, color: AppColors.textTertiary),
+                  Icon(Icons.search_rounded, color: context.bm.textTertiary),
                   SizedBox(width: 8),
                   Text('Search icons...',
-                      style: TextStyle(color: AppColors.textTertiary)),
+                      style: TextStyle(color: context.bm.textTertiary)),
                 ],
               ),
             ),
           ),
         ),
         const SizedBox(height: 10),
-        const Wrap(
+        Wrap(
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            BmPill(label: 'All', color: AppColors.brand),
+            BmPill(label: 'All', color: context.bm.brand),
             ComingSoonTap(
                 label: 'Food icons',
                 borderRadius: BorderRadius.all(Radius.circular(999)),
-                child: BmPill(label: 'Food', color: AppColors.textSecondary)),
+                child: BmPill(label: 'Food', color: context.bm.textSecondary)),
             ComingSoonTap(
                 label: 'Finance icons',
                 borderRadius: BorderRadius.all(Radius.circular(999)),
                 child:
-                    BmPill(label: 'Finance', color: AppColors.textSecondary)),
+                    BmPill(label: 'Finance', color: context.bm.textSecondary)),
             ComingSoonTap(
                 label: 'Transport icons',
                 borderRadius: BorderRadius.all(Radius.circular(999)),
                 child: BmPill(
-                    label: 'Transport', color: AppColors.textSecondary)),
+                    label: 'Transport', color: context.bm.textSecondary)),
             ComingSoonTap(
                 label: 'Home icons',
                 borderRadius: BorderRadius.all(Radius.circular(999)),
-                child: BmPill(label: 'Home', color: AppColors.textSecondary)),
+                child: BmPill(label: 'Home', color: context.bm.textSecondary)),
           ],
         ),
         const MasterSectionLabel('Choose icon'),
@@ -111,16 +101,16 @@ class _IconManagerPageState extends State<IconManagerPage> {
               borderRadius: BorderRadius.circular(AppRadius.sm),
               child: DecoratedBox(
               decoration: BoxDecoration(
-                color: selected ? AppColors.brand : AppColors.card,
+                color: selected ? context.bm.brand : context.bm.card,
                 border: Border.all(
-                  color: selected ? Colors.white : AppColors.border,
+                  color: selected ? Colors.white : context.bm.border,
                   width: selected ? 2 : 1,
                 ),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Icon(
                 icons[index],
-                color: selected ? Colors.white : AppColors.textSecondary,
+                color: selected ? Colors.white : context.bm.textSecondary,
                 size: 20,
               ),
             ),
@@ -148,7 +138,7 @@ class _IconManagerPageState extends State<IconManagerPage> {
                       border: Border.all(
                         color: entry.key == _color
                             ? Colors.white
-                            : AppColors.border,
+                            : context.bm.border,
                         width: entry.key == _color ? 2 : 1,
                       ),
                       borderRadius: BorderRadius.circular(AppRadius.xs),
@@ -165,12 +155,12 @@ class _IconManagerPageState extends State<IconManagerPage> {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.card,
-                    border: Border.all(color: AppColors.border),
+                    color: context.bm.card,
+                    border: Border.all(color: context.bm.border),
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
-                  child: const Icon(Icons.add_rounded,
-                      color: AppColors.textTertiary),
+                  child: Icon(Icons.add_rounded,
+                      color: context.bm.textTertiary),
                 ),
               ),
             ),
@@ -199,7 +189,7 @@ class _PreviewCard extends StatelessWidget {
             child: Icon(icon, color: Colors.white),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -208,11 +198,11 @@ class _PreviewCard extends StatelessWidget {
                         color: Colors.white, fontWeight: FontWeight.w900)),
                 Text('Selected icon and color preview',
                     style:
-                        TextStyle(color: AppColors.textTertiary, fontSize: 11)),
+                        TextStyle(color: context.bm.textTertiary, fontSize: 11)),
               ],
             ),
           ),
-          Icon(Icons.check_circle_rounded, color: AppColors.success),
+          Icon(Icons.check_circle_rounded, color: context.bm.success),
         ],
       ),
     );

@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
@@ -33,16 +33,16 @@ class BmButton extends StatelessWidget {
     final bool isGhost = variant == BmButtonVariant.ghost;
 
     final Color background = switch (variant) {
-      BmButtonVariant.primary => AppColors.brand,
+      BmButtonVariant.primary => context.bm.brand,
       BmButtonVariant.secondary => Colors.transparent,
-      BmButtonVariant.danger => AppColors.danger.withValues(alpha: 0.12),
+      BmButtonVariant.danger => context.bm.danger.withValues(alpha: 0.12),
       BmButtonVariant.ghost => Colors.transparent,
     };
     final Color foreground = isPrimary
         ? Colors.white
         : isDanger
-            ? const Color(0xFFFCA5A5)
-            : AppColors.textSecondary;
+            ? context.bm.dangerText
+            : context.bm.textSecondary;
 
     final Widget content = Row(
       mainAxisSize: MainAxisSize.min,
@@ -70,8 +70,8 @@ class BmButton extends StatelessWidget {
                 ? BorderSide.none
                 : BorderSide(
                     color: isDanger
-                        ? AppColors.danger.withValues(alpha: 0.25)
-                        : AppColors.border,
+                        ? context.bm.danger.withValues(alpha: 0.25)
+                        : context.bm.border,
                   ),
           ),
           textStyle: const TextStyle(

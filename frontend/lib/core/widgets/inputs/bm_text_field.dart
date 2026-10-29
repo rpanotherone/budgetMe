@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:flutter/material.dart';
 
 class BmTextField extends StatelessWidget {
@@ -36,7 +36,7 @@ class BmTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         // The visible label is exposed once, as the field's accessible name (below), not as a separate node.
-        ExcludeSemantics(child: Text(label, style: AppTextStyles.label)),
+        ExcludeSemantics(child: Text(label, style: context.bmText.label)),
         const SizedBox(height: 6),
         Semantics(
           label: label,
@@ -48,15 +48,15 @@ class BmTextField extends StatelessWidget {
             obscureText: obscureText,
             keyboardType: keyboardType,
             maxLines: obscureText ? 1 : maxLines,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+            style: TextStyle(color: context.bm.textPrimary, fontSize: 14),
             decoration: InputDecoration(
               hintText: hint,
               prefixIcon: icon == null
                   ? null
-                  : Icon(icon, size: 18, color: AppColors.textTertiary),
+                  : Icon(icon, size: 18, color: context.bm.textTertiary),
               prefixText: prefixText,
-              prefixStyle: const TextStyle(
-                color: AppColors.textSecondary,
+              prefixStyle: TextStyle(
+                color: context.bm.textSecondary,
                 fontWeight: FontWeight.w700,
               ),
               suffixIcon: trailing,

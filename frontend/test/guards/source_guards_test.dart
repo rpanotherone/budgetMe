@@ -58,4 +58,30 @@ void main() {
     }
     expect(offenders, isEmpty);
   });
+
+  test('no AppColors or raw Color(0x...) outside core/theme (use context.bm roles)',
+      () {
+    final offenders = <String>[];
+    final raw = RegExp(r'AppColors\.|Color\(0x');
+    for (final f in _dartFiles('lib')) {
+      final p = f.path.replaceAll('\\', '/');
+      if (p.startsWith('lib/core/theme/')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (raw.hasMatch(lines[i]) && !lines[i].trimLeft().startsWith('//')) {
+          offenders.add('$p:${i + 1}');
+        }
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: 'read colours through context.bm; add a role if none fits');
+  });
+
+  test('the old app/theme.dart alias is gone (FE-025)', () {
+    expect(File('lib/app/theme.dart').existsSync(), isFalse);
+    final lightIsDark = RegExp(r'buildLightTheme\(\)\s*\{\s*return buildBudgetMeTheme');
+    for (final f in _dartFiles('lib')) {
+      expect(lightIsDark.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+    }
+  });
 }

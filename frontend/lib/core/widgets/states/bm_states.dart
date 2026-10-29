@@ -1,6 +1,6 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +26,7 @@ class BmEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StateBody(
       icon: icon,
-      iconColor: AppColors.lavender,
+      iconColor: context.bm.accent,
       title: title,
       message: message,
       actionLabel: actionLabel,
@@ -52,7 +52,7 @@ class BmErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StateBody(
       icon: Icons.error_outline_rounded,
-      iconColor: AppColors.danger,
+      iconColor: context.bm.danger,
       title: title,
       message: message,
       actionLabel: onRetry == null ? null : 'Retry',
@@ -96,15 +96,15 @@ class _StateBody extends StatelessWidget {
               const SizedBox(height: 12),
               Text(title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   )),
               if (message != null) ...<Widget>[
                 const SizedBox(height: 6),
                 Text(message!,
-                    textAlign: TextAlign.center, style: AppTextStyles.body),
+                    textAlign: TextAlign.center, style: context.bmText.body),
               ],
               if (actionLabel != null && onAction != null) ...<Widget>[
                 const SizedBox(height: 16),

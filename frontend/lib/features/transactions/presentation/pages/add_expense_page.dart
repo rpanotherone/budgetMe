@@ -1,8 +1,8 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -139,14 +139,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   Future<void> _pickCategory() async {
     final picked = await showModalBottomSheet<MockCategory>(
       context: context,
-      backgroundColor: AppColors.surfaceHigh,
+      backgroundColor: context.bm.surfaceHigh,
       showDragHandle: true,
       builder: (ctx) => _PickerSheet<MockCategory>(
         title: 'Select category',
         items: mockCategoriesFor(_type),
         labelOf: (c) => c.name,
         iconOf: (c) => c.icon,
-        colorOf: (c) => c.color,
+        colorOf: (c) => context.bm.tone(c.tone),
         selected: _category,
       ),
     );
@@ -159,14 +159,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   Future<void> _pickPlan() async {
     final picked = await showModalBottomSheet<MockPlan>(
       context: context,
-      backgroundColor: AppColors.surfaceHigh,
+      backgroundColor: context.bm.surfaceHigh,
       showDragHandle: true,
       builder: (ctx) => _PickerSheet<MockPlan>(
         title: 'Select budget plan',
         items: _plans,
         labelOf: (p) => p.name,
         iconOf: (_) => Icons.bar_chart_rounded,
-        colorOf: (_) => AppColors.lavender,
+        colorOf: (_) => context.bm.accent,
         selected: _plan,
       ),
     );
@@ -267,7 +267,8 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     _PickerField(
                       label: 'Category',
                       icon: _category?.icon ?? Icons.category_rounded,
-                      iconColor: _category?.color,
+                      iconColor:
+                          _category == null ? null : context.bm.tone(_category!.tone),
                       value: _category?.name,
                       placeholder: 'Select a category',
                       errorText: categoryError,
@@ -404,14 +405,14 @@ class _ToggleItem extends StatelessWidget {
           margin: const EdgeInsets.all(4),
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.brand : Colors.transparent,
+            color: selected ? context.bm.brand : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Text(
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected ? Colors.white : AppColors.textTertiary,
+              color: selected ? Colors.white : context.bm.textTertiary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -436,17 +437,17 @@ class _AmountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.brand.withValues(alpha: 0.16),
-        border: Border.all(color: AppColors.brand.withValues(alpha: 0.3)),
+        color: context.bm.brand.withValues(alpha: 0.16),
+        border: Border.all(color: context.bm.brand.withValues(alpha: 0.3)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           children: <Widget>[
-            const Text('Amount',
+            Text('Amount',
                 style: TextStyle(
-                    color: AppColors.lavender, fontWeight: FontWeight.w700)),
+                    color: context.bm.accent, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             TextField(
               controller: controller,
@@ -514,7 +515,7 @@ class _PickerField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(label, style: AppTextStyles.label),
+        Text(label, style: context.bmText.label),
         const SizedBox(height: 6),
         BmTap(
           label: '$label: $shown',
@@ -526,19 +527,19 @@ class _PickerField extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   Icon(icon,
-                      color: iconColor ?? AppColors.textTertiary, size: 18),
+                      color: iconColor ?? context.bm.textTertiary, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       shown,
                       style: value == null
-                          ? AppTextStyles.body
-                              .copyWith(color: AppColors.textTertiary)
-                          : AppTextStyles.body,
+                          ? context.bmText.body
+                              .copyWith(color: context.bm.textTertiary)
+                          : context.bmText.body,
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textTertiary),
+                  Icon(Icons.keyboard_arrow_down_rounded,
+                      color: context.bm.textTertiary),
                 ],
               ),
             ),
@@ -548,7 +549,7 @@ class _PickerField extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
             child: Text(errorText!,
-                style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+                style: TextStyle(color: context.bm.danger, fontSize: 12)),
           ),
       ],
     );
@@ -571,7 +572,7 @@ class _NoteField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Text('Note (optional)', style: AppTextStyles.label),
+        Text('Note (optional)', style: context.bmText.label),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -579,15 +580,15 @@ class _NoteField extends StatelessWidget {
           maxLines: 2,
           minLines: 1,
           textCapitalization: TextCapitalization.sentences,
-          style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+          style: context.bmText.body.copyWith(color: context.bm.textPrimary),
           decoration: InputDecoration(
             labelText: 'Note',
             floatingLabelBehavior: FloatingLabelBehavior.never,
             hintText: 'e.g. Dinner with friends',
-            prefixIcon: const Icon(Icons.edit_rounded,
-                color: AppColors.textTertiary, size: 18),
+            prefixIcon: Icon(Icons.edit_rounded,
+                color: context.bm.textTertiary, size: 18),
             counterText: '${controller.text.length}/$maxNoteLength',
-            counterStyle: AppTextStyles.caption,
+            counterStyle: context.bmText.caption,
             errorText: errorText,
           ),
         ),
@@ -617,11 +618,11 @@ class _RecurringCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.refresh_rounded,
-                  color: AppColors.lavender, size: 20),
+              Icon(Icons.refresh_rounded,
+                  color: context.bm.accent, size: 20),
               const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Recurring', style: AppTextStyles.body),
+              Expanded(
+                child: Text('Recurring', style: context.bmText.body),
               ),
               MergeSemantics(
                 child: Semantics(
@@ -629,7 +630,7 @@ class _RecurringCard extends StatelessWidget {
                   child: Switch(
                     value: recurring,
                     onChanged: onRecurring,
-                    activeThumbColor: AppColors.brand,
+                    activeThumbColor: context.bm.brand,
                   ),
                 ),
               ),
@@ -667,9 +668,9 @@ class _ActionBox extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(icon, color: AppColors.lavender, size: 20),
+          Icon(icon, color: context.bm.accent, size: 20),
           const SizedBox(width: 8),
-          Text(label, style: AppTextStyles.body),
+          Text(label, style: context.bmText.body),
         ],
       ),
     );
@@ -687,7 +688,7 @@ class _BudgetWarning extends StatelessWidget {
     if (category.budget <= 0) return const SizedBox.shrink();
     final percent = ((category.spent + amount) / category.budget * 100).round();
     final over = percent >= 90;
-    final color = over ? AppColors.danger : AppColors.success;
+    final color = over ? context.bm.danger : context.bm.success;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
@@ -700,14 +701,14 @@ class _BudgetWarning extends StatelessWidget {
           children: <Widget>[
             Icon(
               over ? Icons.warning_amber_rounded : Icons.check_circle_outline,
-              color: over ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
+              color: over ? context.bm.dangerText : context.bm.successText,
               size: 20,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'After this expense, ${category.name} will reach $percent% of its ${formatInr(category.budget)} budget.',
-                style: AppTextStyles.caption,
+                style: context.bmText.caption,
               ),
             ),
           ],
@@ -743,7 +744,7 @@ class _PickerSheet<T> extends StatelessWidget {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(title, style: AppTextStyles.pageTitle),
+            child: Text(title, style: context.bmText.pageTitle),
           ),
           Flexible(
             child: ListView(
@@ -753,10 +754,10 @@ class _PickerSheet<T> extends StatelessWidget {
                   ListTile(
                     leading: Icon(iconOf(item), color: colorOf(item)),
                     title: Text(labelOf(item),
-                        style: const TextStyle(color: AppColors.textPrimary)),
+                        style: TextStyle(color: context.bm.textPrimary)),
                     trailing: item == selected
-                        ? const Icon(Icons.check_rounded,
-                            color: AppColors.lavender)
+                        ? Icon(Icons.check_rounded,
+                            color: context.bm.accent)
                         : null,
                     selected: item == selected,
                     onTap: () => Navigator.of(context).pop(item),

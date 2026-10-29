@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
@@ -65,27 +65,27 @@ class _OfflineBannerState extends State<_OfflineBanner> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      color: AppColors.amber.withValues(alpha: 0.15),
+      color: context.bm.amber.withValues(alpha: 0.15),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.wifi_off_rounded, color: Color(0xFFFCD34D)),
+          Icon(Icons.wifi_off_rounded, color: context.bm.amberText),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('You are offline',
                     style: TextStyle(
-                        color: Color(0xFFFCD34D), fontWeight: FontWeight.w900)),
+                        color: context.bm.amberText, fontWeight: FontWeight.w900)),
                 Text('Changes saved locally. Will sync when online.',
-                    style: AppTextStyles.caption),
+                    style: context.bmText.caption),
               ],
             ),
           ),
           BmIconAction(
             icon: Icons.close_rounded,
             tooltip: 'Dismiss offline banner',
-            color: const Color(0xCCFCD34D),
+            color: context.bm.amberText.withValues(alpha: 0.8),
             onPressed: () => setState(() => _visible = false),
           ),
         ],
@@ -101,27 +101,27 @@ class _OfflineStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.amber.withValues(alpha: 0.1),
-        border: Border.all(color: AppColors.amber.withValues(alpha: 0.25)),
+        color: context.bm.amber.withValues(alpha: 0.1),
+        border: Border.all(color: context.bm.amber.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.all(18),
         child: Column(
           children: <Widget>[
             CircleAvatar(
               radius: 26,
-              backgroundColor: Color(0x33F59E0B),
-              child: Icon(Icons.cloud_off_rounded, color: Color(0xFFFCD34D)),
+              backgroundColor: context.bm.amber.withValues(alpha: 0.2),
+              child: Icon(Icons.cloud_off_rounded, color: context.bm.amberText),
             ),
             SizedBox(height: 10),
             Text('Offline Mode',
                 style: TextStyle(
-                    color: Color(0xFFFCD34D),
+                    color: context.bm.amberText,
                     fontSize: 16,
                     fontWeight: FontWeight.w900)),
             SizedBox(height: 4),
-            Text('Last synced: Today, 2:14 PM', style: AppTextStyles.caption),
+            Text('Last synced: Today, 2:14 PM', style: context.bmText.caption),
           ],
         ),
       ),
@@ -136,13 +136,13 @@ class _PendingQueueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BmCard(
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           Row(
             children: <Widget>[
               Expanded(
                   child: Text('Pending to sync',
-                      style: AppTextStyles.sectionTitle)),
-              BmPill(label: '4 changes', color: AppColors.amber),
+                      style: context.bmText.sectionTitle)),
+              BmPill(label: '4 changes', color: context.bm.amber),
             ],
           ),
           SizedBox(height: 10),
@@ -187,17 +187,17 @@ class _SyncRow extends StatelessWidget {
       decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: AppColors.border))),
+              : Border(bottom: BorderSide(color: context.bm.border))),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: <Widget>[
-            const CircleAvatar(radius: 4, backgroundColor: AppColors.amber),
+            CircleAvatar(radius: 4, backgroundColor: context.bm.amber),
             const SizedBox(width: 10),
-            Icon(icon, color: AppColors.textSecondary, size: 18),
+            Icon(icon, color: context.bm.textSecondary, size: 18),
             const SizedBox(width: 10),
-            Expanded(child: Text(text, style: AppTextStyles.caption)),
-            Text(time, style: AppTextStyles.caption),
+            Expanded(child: Text(text, style: context.bmText.caption)),
+            Text(time, style: context.bmText.caption),
           ],
         ),
       ),
@@ -213,22 +213,22 @@ class _SyncHistoryCard extends StatelessWidget {
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const <Widget>[
-          Text('Sync history', style: AppTextStyles.sectionTitle),
+        children: <Widget>[
+          Text('Sync history', style: context.bmText.sectionTitle),
           SizedBox(height: 8),
           _HistoryRow(
               icon: Icons.check_rounded,
-              color: AppColors.success,
+              color: context.bm.success,
               text: 'Full sync - 18 changes applied',
               time: '2:14 PM'),
           _HistoryRow(
               icon: Icons.check_rounded,
-              color: AppColors.success,
+              color: context.bm.success,
               text: 'Full sync - 3 changes applied',
               time: '10:02 AM'),
           _HistoryRow(
               icon: Icons.warning_amber_rounded,
-              color: AppColors.amber,
+              color: context.bm.amber,
               text: 'Conflict resolved - 1 item',
               time: 'Yesterday'),
         ],
@@ -257,8 +257,8 @@ class _HistoryRow extends StatelessWidget {
         children: <Widget>[
           Icon(icon, color: color, size: 18),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: AppTextStyles.caption)),
-          Text(time, style: AppTextStyles.caption),
+          Expanded(child: Text(text, style: context.bmText.caption)),
+          Text(time, style: context.bmText.caption),
         ],
       ),
     );
@@ -272,8 +272,8 @@ class _ConflictCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.08),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.22)),
+        color: context.bm.danger.withValues(alpha: 0.08),
+        border: Border.all(color: context.bm.danger.withValues(alpha: 0.22)),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(
@@ -281,20 +281,20 @@ class _ConflictCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Row(
+            Row(
               children: <Widget>[
                 Icon(Icons.account_tree_rounded,
-                    color: Color(0xFFFCA5A5), size: 18),
+                    color: context.bm.dangerText, size: 18),
                 SizedBox(width: 8),
                 Text('Conflict detected',
                     style: TextStyle(
-                        color: Color(0xFFFCA5A5), fontWeight: FontWeight.w900)),
+                        color: context.bm.dangerText, fontWeight: FontWeight.w900)),
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
                 'Transaction "Big Basket ₹2,340" was edited on 2 devices. Which version do you want to keep?',
-                style: AppTextStyles.caption),
+                style: context.bmText.caption),
             const SizedBox(height: 12),
             Row(
               children: const <Widget>[

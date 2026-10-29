@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -25,18 +25,18 @@ class NotificationsPage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const <Widget>[
+                children: <Widget>[
                   Row(
                     children: <Widget>[
                       Expanded(
-                          child: Text('UNREAD', style: AppTextStyles.caption)),
-                      BmPill(label: '3 new', color: AppColors.lavender),
+                          child: Text('UNREAD', style: context.bmText.caption)),
+                      BmPill(label: '3 new', color: context.bm.accent),
                     ],
                   ),
                   SizedBox(height: 12),
                   _NotificationCard(
                     icon: Icons.warning_amber_rounded,
-                    color: AppColors.danger,
+                    color: context.bm.danger,
                     tag: 'Alert',
                     title: 'Budget Alert - Dining',
                     body:
@@ -47,7 +47,7 @@ class NotificationsPage extends StatelessWidget {
                   SizedBox(height: 10),
                   _NotificationCard(
                     icon: Icons.auto_awesome_rounded,
-                    color: AppColors.amber,
+                    color: context.bm.amber,
                     tag: 'Insight',
                     title: 'AI Insight',
                     body:
@@ -57,7 +57,7 @@ class NotificationsPage extends StatelessWidget {
                   SizedBox(height: 10),
                   _NotificationCard(
                     icon: Icons.event_available_rounded,
-                    color: AppColors.lavender,
+                    color: context.bm.accent,
                     tag: 'Reminder',
                     title: 'EMI Due in 3 Days',
                     body: 'Your loan repayment reminder is coming up soon.',
@@ -79,9 +79,9 @@ class _NotificationsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.bm.surface,
+        border: Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Column(
         children: <Widget>[
@@ -96,9 +96,9 @@ class _NotificationsHeader extends StatelessWidget {
               ),
               TextButton(
                 onPressed: comingSoon(context, 'Mark all read'),
-                child: const Text('Mark all read',
+                child: Text('Mark all read',
                     style: TextStyle(
-                        color: AppColors.lavender,
+                        color: context.bm.accent,
                         fontWeight: FontWeight.w800,
                         fontSize: 12)),
               ),
@@ -149,14 +149,14 @@ class _Tab extends StatelessWidget {
             margin: const EdgeInsets.all(4),
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: selected ? AppColors.brand : Colors.transparent,
+              color: selected ? context.bm.brand : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: selected ? Colors.white : AppColors.textTertiary,
+                color: selected ? Colors.white : context.bm.textTertiary,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
@@ -222,9 +222,9 @@ class _NotificationCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 5),
-                      Text(body, style: AppTextStyles.caption),
+                      Text(body, style: context.bmText.caption),
                       const SizedBox(height: 6),
-                      Text(meta, style: AppTextStyles.caption),
+                      Text(meta, style: context.bmText.caption),
                     ],
                   ),
                 ),

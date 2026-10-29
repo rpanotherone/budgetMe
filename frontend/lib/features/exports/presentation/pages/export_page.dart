@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -19,14 +19,14 @@ class ExportPage extends ConsumerWidget {
       title: 'Export & Share',
       children: <Widget>[
         const MasterSectionLabel('Format'),
-        const Row(
+        Row(
           children: <Widget>[
             Expanded(
                 child: _FormatCard(
                     icon: Icons.table_chart_rounded,
                     title: 'CSV',
                     subtitle: 'Excel compatible',
-                    color: AppColors.success,
+                    color: context.bm.success,
                     selected: true)),
             SizedBox(width: 10),
             Expanded(
@@ -34,7 +34,7 @@ class ExportPage extends ConsumerWidget {
                     icon: Icons.picture_as_pdf_rounded,
                     title: 'PDF Report',
                     subtitle: 'Print ready',
-                    color: AppColors.danger)),
+                    color: context.bm.danger)),
           ],
         ),
         const MasterSectionLabel('What to include'),
@@ -75,11 +75,11 @@ class _FormatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ComingSoonTap(
       label: '$title format',
-      child: SizedBox(width: double.infinity, child: _card()),
+      child: SizedBox(width: double.infinity, child: _card(context)),
     );
   }
 
-  Widget _card() {
+  Widget _card(BuildContext context) {
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,7 +91,7 @@ class _FormatCard extends StatelessWidget {
                   color: Colors.white, fontWeight: FontWeight.w900)),
           Text(subtitle,
               style:
-                  const TextStyle(color: AppColors.textTertiary, fontSize: 11)),
+                  TextStyle(color: context.bm.textTertiary, fontSize: 11)),
         ],
       ),
     );
@@ -135,12 +135,12 @@ class _OptionRowState extends State<_OptionRow> {
     return Row(
       children: <Widget>[
         Icon(enabled ? Icons.check_rounded : Icons.close_rounded,
-            color: enabled ? AppColors.success : AppColors.textTertiary),
+            color: enabled ? context.bm.success : context.bm.textTertiary),
         const SizedBox(width: 10),
         Expanded(
             child: Text(text,
                 style: TextStyle(
-                    color: enabled ? Colors.white : AppColors.textSecondary))),
+                    color: enabled ? Colors.white : context.bm.textSecondary))),
         MergeSemantics(
           child: Semantics(
             label: 'Include $text',
@@ -165,22 +165,22 @@ class _DateBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return ComingSoonTap(
       label: '$label date',
-      child: SizedBox(width: double.infinity, child: _card()),
+      child: SizedBox(width: double.infinity, child: _card(context)),
     );
   }
 
-  Widget _card() {
+  Widget _card(BuildContext context) {
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(label,
               style:
-                  const TextStyle(color: AppColors.textTertiary, fontSize: 11)),
+                  TextStyle(color: context.bm.textTertiary, fontSize: 11)),
           const SizedBox(height: 6),
           Row(children: <Widget>[
-            const Icon(Icons.calendar_month_rounded,
-                color: AppColors.textSecondary, size: 18),
+            Icon(Icons.calendar_month_rounded,
+                color: context.bm.textSecondary, size: 18),
             const SizedBox(width: 6),
             Expanded(
                 child: Text(value,
@@ -197,31 +197,31 @@ class _ShareGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: <Widget>[
         Expanded(
             child: _ShareItem(
                 icon: Icons.chat_rounded,
                 label: 'WhatsApp',
-                color: AppColors.success)),
+                color: context.bm.success)),
         SizedBox(width: 8),
         Expanded(
             child: _ShareItem(
                 icon: Icons.mail_rounded,
                 label: 'Email',
-                color: AppColors.textSecondary)),
+                color: context.bm.textSecondary)),
         SizedBox(width: 8),
         Expanded(
             child: _ShareItem(
                 icon: Icons.download_rounded,
                 label: 'Download',
-                color: AppColors.textSecondary)),
+                color: context.bm.textSecondary)),
         SizedBox(width: 8),
         Expanded(
             child: _ShareItem(
                 icon: Icons.link_rounded,
                 label: 'Copy link',
-                color: AppColors.textSecondary)),
+                color: context.bm.textSecondary)),
       ],
     );
   }
@@ -239,11 +239,11 @@ class _ShareItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ComingSoonTap(
       label: 'Share via $label',
-      child: SizedBox(width: double.infinity, child: _card()),
+      child: SizedBox(width: double.infinity, child: _card(context)),
     );
   }
 
-  Widget _card() {
+  Widget _card(BuildContext context) {
     return BmCard(
       child: Column(children: <Widget>[
         Icon(icon, color: color),

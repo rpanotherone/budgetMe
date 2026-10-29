@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 class BmStepIndicator extends StatelessWidget {
@@ -23,8 +23,8 @@ class BmStepIndicator extends StatelessWidget {
                 child: Container(
                   height: 2,
                   color: step < currentStep
-                      ? AppColors.brand
-                      : AppColors.textPrimary.withValues(alpha: 0.1),
+                      ? context.bm.brand
+                      : context.bm.textPrimary.withValues(alpha: 0.1),
                 ),
               );
             }
@@ -33,12 +33,12 @@ class BmStepIndicator extends StatelessWidget {
             return CircleAvatar(
               radius: 13,
               backgroundColor: isActive
-                  ? AppColors.brand
-                  : AppColors.textPrimary.withValues(alpha: 0.1),
+                  ? context.bm.brand
+                  : context.bm.textPrimary.withValues(alpha: 0.1),
               child: Text(
                 '${stepIndex + 1}',
                 style: TextStyle(
-                  color: isActive ? Colors.white : AppColors.textTertiary,
+                  color: isActive ? Colors.white : context.bm.textTertiary,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
@@ -57,8 +57,8 @@ class BmStepIndicator extends StatelessWidget {
                   entry.value,
                   style: TextStyle(
                     color: entry.key == currentStep
-                        ? AppColors.lavender
-                        : AppColors.textTertiary,
+                        ? context.bm.accent
+                        : context.bm.textTertiary,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
