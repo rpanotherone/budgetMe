@@ -40,18 +40,24 @@ Known product behaviour the tests encode
 * Changing the password while logged in does not exist yet (the "Change Password" tile is a UI mock): only the
   forgot/reset flow can change a password, and it revokes all sessions.
 
-## Bugs found while writing these tests (production code was NOT changed)
+## Bugs found by these tests (production code was NOT changed by the tester)
 
-| Bug | Severity | Repro | Test (disabled) |
+Status after the Senior Dev's backend queue (`feature/p0-close-backend`, re-verified by the tests in this catalogue):
+
+| Bug | Sev | What the test proved | Verdict |
 |---|---|---|---|
-| BE-042 | Medium | No login throttling/lockout: `budgetme.security.rate-limiter.*` is configured but nothing implements it. 200 wrong passwords in a row are all answered 401 and the right password still works. | `LoginE2ETest` LI-API-15 |
-| BE-040 | High | Banned/inactive user keeps minting tokens: `refreshToken()` never checks `UserStatus`. Login, set `users.status=BANNED`, `POST /auth/refresh-token` -> 200. | `LoginE2ETest` LI-API-26 |
-| BE-044 | Low | NUL character in the login username (`"a\u0000b"`) -> PostgreSQL error -> `500 Unexpected error` instead of the generic 401. | `LoginE2ETest` LI-API-11b |
-| BE-043 | Medium | Register with a password of 73-100 characters (allowed by `@Size(max=100)`) -> `500`, because BCrypt rejects more than 72 bytes. | `LoginE2ETest` LI-API-10c |
-| BE-041 | High | `POST /auth/otp/verify` issues access+refresh tokens for a BANNED/INACTIVE account (password login for the same account is refused). | `LoginE2ETest` LI-API-22 |
+| BE-040 | High | refresh of a BANNED/INACTIVE user is 401 and ends all that user's sessions | VERIFIED FIXED (LI-API-26) |
+| BE-041 | High | otp/verify issues no tokens for a non-ACTIVE account | VERIFIED FIXED (LI-API-22) |
+| BE-042 | Medium | login lockout: 10 failures per identifier+IP / 15 min, then 429 + Retry-After, correct password refused during the lock, atomic under concurrency, identical for unknown/inactive, works on real Redis | VERIFIED FIXED (LK-API-01..15) |
+| BE-043 | Medium | passwords are limited to 72 UTF-8 bytes: 400 at register/reset, generic 401 at login, no silent BCrypt truncation | VERIFIED FIXED (PW-API-01..05, LI-API-10b/10c) |
+| BE-044 | Low | NUL/control characters in username -> generic 401, in other fields -> 400, never 500 | VERIFIED FIXED (LI-API-11b, NM-API-06) |
+| BE-045 | Info | /users/me is 401 for a banned/inactive account's still-valid token | VERIFIED FIXED (LI-API-27) |
+| BE-046 | Low | the phone DTO `@Size(max=20)` runs on the raw text, so a valid number with many separators is 400 | OPEN (PH-API-13, disabled with the bug ID) |
 
-Observation (policy question, not a failing test): a still-valid access token of an account that is banned afterwards keeps
-working on `/users/me` (LI-API-27 accepts 200/401/403 and records the actual status in the failure message).
+Behaviour changes caused by the fixes that the tests now encode (not bugs):
+* While the session store is down, every well-formed login answers 503 (the lockout counters are read before the password), not only the ones with the right password (LI-API-16).
+* TAB / newline anywhere in a login username is a control character: generic 401, no trimming (LI-API-03).
+* Names: leading/trailing invisible characters (e.g. a trailing BEL) are stripped, only interior control characters are rejected (NM-API-04).
 
 ---
 
@@ -63,7 +69,7 @@ Preconditions: backend running with memory stores (or Redis), a registered ACTIV
 |---|---|---|---|---|
 | LI-API-01 | Login by e-mail, response shape | `POST /auth/login {username:U.email,password}` | 200, `success:true`, message "Login successful", `data` = exactly `accessToken` (3-part JWT), `refreshToken`, `tokenType:"Bearer"`, `accessTokenExpiresAt` (~15 min ahead, equals JWT `exp`); no password hash; JWT `sub`=e-mail; the access token returns the same user on `GET /users/me` | LoginE2ETest |
 | LI-API-02 | Login by phone | Register with phone; login with phone, with inner spaces, with outer spaces | 200 each, same account | LoginE2ETest |
-| LI-API-03 | E-mail case-insensitive + trimmed | login with UPPER-CASE, leading/trailing space/tab | 200 | LoginE2ETest |
+| LI-API-03 | E-mail case-insensitive + trimmed | login with UPPER-CASE, surrounding spaces; TAB/newline variants | 200; TAB/newline (control characters) 401 | LoginE2ETest |
 | LI-API-04 | Password exact | wrong case, trailing/leading space | 401 | LoginE2ETest |
 | LI-API-05 | Wrong password | login with wrong password | 401, message "Invalid username or password", `data:null`, no tokens | LoginE2ETest |
 | LI-API-06 | Unknown user = wrong password | login with unknown e-mail / unknown phone | identical status AND body to LI-API-05 (no enumeration) | LoginE2ETest |
@@ -72,25 +78,25 @@ Preconditions: backend running with memory stores (or Redis), a registered ACTIV
 | LI-API-09 | Malformed requests | broken JSON, plain text, `[]`, `"str"`, empty body; form content type; GET | 400 (no stack trace/jackson text); 415; 401/403/405 | LoginE2ETest |
 | LI-API-10 | Very long input | 200 000-char username and/or password | 400/401/413, never 500, fast, server stays healthy | LoginE2ETest |
 | LI-API-10b | Longest valid password (72 chars) | register + login with 72 chars; 71 chars | 200 / 401 | LoginE2ETest |
-| LI-API-10c | 73-100 char password at register | register with 100 chars | 201 or 400, never 500 | DISABLED (BE-043) |
+| LI-API-10c | 73-100 char password at register | register with 100 chars | 201 or 400, never 500 (now 400) | LoginE2ETest (BE-043 fixed) |
 | LI-API-11 | Injection-looking strings | SQL (`' OR '1'='1`, `x'; DROP TABLE users;--`), JNDI, HTML, JSON-escape tricks in username/password; NoSQL objects/arrays as values; extra property `role:ADMIN` | 401 generic (or 400 for non-string types), never 200 for bad credentials, never 500; extra property ignored; DB intact, legit login still works | LoginE2ETest |
-| LI-API-11b | NUL byte in username | username `a\u0000b` | 401 generic | DISABLED (BE-044) |
+| LI-API-11b | Control characters in username | NUL, SOH, DEL inside the username; a username that is only NUL | 401 generic; 400 for the NUL-only blank | LoginE2ETest (BE-044 fixed) |
 | LI-API-12 | Refresh token per login, independent sessions | register, login twice | 3 distinct refresh tokens; each refreshable; a rotated token is single-use (replay 401); refreshing one does not affect the others | LoginE2ETest |
 | LI-API-13 | Stale/garbage `Authorization` header on login | send `Bearer garbage` / 5000 chars | login still 200 (public endpoint) | LoginE2ETest |
 | LI-API-14 | Password never echoed | wrong login, blank-username with password, truncated JSON | response bodies do not contain the password | LoginE2ETest |
-| LI-API-15 | Brute force throttling | 200 rapid wrong passwords | some 429 (or lockout), correct password blocked during lockout | DISABLED (BE-042) |
-| LI-API-16 | Redis outage | app with dead Redis: valid credentials; wrong password; unknown user; `{}` | 503 generic (no host/exception text); 401; 401; 400; healthy instance logs in fine | LoginE2ETest |
+| LI-API-15 | Brute force throttling | see section 8 (LK-API-xx) | 429 + Retry-After after 10 failures | LoginLockoutE2ETest, LoginLockoutRedisE2ETest, ThrottleAndCooldownConfigE2ETest (BE-042 fixed) |
+| LI-API-16 | Redis outage | app with dead Redis: valid credentials; wrong password; unknown user; `{}` | 503 generic for all well-formed logins (identical bodies, no host/exception text; the lockout store is read first); 400 for `{}`; healthy instance logs in fine | LoginE2ETest |
 | LI-API-17 | OTP login success | `otp/send` (dev code) then `otp/verify` (destination upper-case + spaces) | 200, `verified:true`, `verificationToken`, `tokens` usable on `/users/me` and refreshable | LoginE2ETest |
 | LI-API-18 | OTP wrong / never sent | wrong code; verify without send; too-short/blank otp; blank destination | 400 "OTP is invalid or expired" (identical for wrong and never-sent), 400 validation; right code still works after one miss | LoginE2ETest |
 | LI-API-19 | OTP lockout | N (=3 in test) wrong attempts, then the right code | 400 for all, even the right code; a fresh `otp/send` starts a new counter and works | LoginE2ETest (+ OtpConcurrencyTest, StoresContextTest) |
 | LI-API-20 | OTP single-use / resend | verify twice; send twice and use the first code | replay 400; superseded code 400 | LoginE2ETest |
 | LI-API-21 | OTP for address without account | send+verify for a stranger address | 200 `verified:true` but `tokens:null` | LoginE2ETest |
-| LI-API-22 | OTP for banned/inactive user | status BANNED, send+verify | 400 or `tokens:null` | DISABLED (BE-041) |
+| LI-API-22 | OTP for banned/inactive user | status BANNED, send+verify | 200 but `tokens:null` (or 400) | LoginE2ETest (BE-041 fixed) |
 | LI-API-23 | Reset then login | forgot -> reset with new password | new password 200, old 401, ALL earlier sessions' refresh tokens 401, reset token single-use | LoginE2ETest |
 | LI-API-24 | Reset validation | new password too short/blank/101 chars | 400 each; old password still works; token not consumed by invalid attempts | LoginE2ETest |
 | LI-API-25 | Forgot is generic | forgot for known vs unknown; reset with garbage token | both 200 (unknown: no token); garbage 400 | LoginE2ETest |
-| LI-API-26 | Banned user's refresh | login, ban, refresh | 401 | DISABLED (BE-040) |
-| LI-API-27 | Banned user's live access token | register, ban, `GET /users/me` with the old access token | policy: 200/401/403 accepted; actual status reported | LoginE2ETest |
+| LI-API-26 | Banned user's refresh | two sessions, ban, refresh | 401 "Refresh token is invalid or expired"; the other session is revoked too, even after reactivation | LoginE2ETest (BE-040 fixed) |
+| LI-API-27 | Banned/inactive user's live access token | register, ban (then INACTIVE), `GET /users/me` with the old token | 401 "Authentication required"; reactivated: 200 again | LoginE2ETest (BE-045 fixed) |
 | LI-API-28 | Token TTL | UNIT/config | access TTL default 15 min, refresh 30 days (config) | covered by LI-API-01 (exp window) + ConfigResolutionTest |
 | LI-UNIT-01 | `LoginRequest` validation | blank/null username/password | violation on the right property | LoginLogoutDtoValidationTest |
 | LI-UNIT-02 | `LoginRequest` accepts any non-blank content | phone-like, SQL-like | no violations | LoginLogoutDtoValidationTest |
@@ -227,22 +233,99 @@ Preconditions: see `frontend/e2e/README.md`. Each test uses a unique account.
 | Real Redis outage (not a closed port) | covered with a closed port; a real mid-session Redis kill is an ops drill |
 | Brute-force throttling | blocked by BE-042 (test disabled until implemented) |
 
-## 7. Prepared cases: OTP resend cooldown (BE-029 fix, to be verified after the Senior Dev merges it)
+## 7. OTP resend cooldown (BE-029)
 
-Preconditions: backend with the cooldown at its default (30 s) unless stated; user `U` registered; `otp-resend-cooldown` config name to be confirmed from the Dev's handback. IDs reserved: `OT-API-xx` (to be implemented in `auth/e2e/OtpResendCooldownE2ETest`).
+Preconditions: memory stores (`OtpResendCooldownE2ETest`, 3 s cooldown so the "allowed again" case is quick) and the same cases on a real Redis 7.4 (`OtpResendCooldownRedisE2ETest`); production default and validation in `ThrottleAndCooldownConfigE2ETest`.
 
-| ID | Title | Steps | Expected |
-|---|---|---|---|
-| OT-API-01 | First send is never blocked | `otp/send` for a fresh destination | 200 |
-| OT-API-02 | Second send inside the cooldown is blocked | send, immediately send again | 429 with a `Retry-After` header (seconds, 1..30) and the generic ApiResponse failure body, no OTP in the body |
-| OT-API-03 | Pending OTP survives a blocked resend | send (code A), blocked send, verify with code A | 200 (the 429 did not replace or delete code A) |
-| OT-API-04 | Allowed again after the cooldown | send, wait cooldown (config set to 1-2 s in the test), send | 200 and the new code replaces the old one |
-| OT-API-05 | Cooldown is per destination | send to X, send to Y | both 200; X again -> 429 |
-| OT-API-06 | Destination normalisation cannot bypass it | send to `a@b.co`, then `A@B.CO` and ` a@b.co ` (and phone with spaces) | 429 each |
-| OT-API-07 | Enumeration-safe | cooldown response for a registered vs unregistered destination | identical status, headers (except the Retry-After value) and body |
-| OT-API-08 | Forgot-password unaffected | `password/forgot` repeatedly and right after an `otp/send` for the same destination | always the generic 200 (no 429) |
-| OT-API-09 | Cooldown 0 disables | start with cooldown 0, send twice | both 200 |
-| OT-API-10 | Concurrent resends | 10 parallel `otp/send` for one destination | exactly one 200, nine 429; the stored OTP is the one returned to the 200 |
-| OT-API-11 | Wrong-guess counter vs cooldown | wrong guesses then blocked resend | attempt counter unchanged by the 429; lockout rules (LI-API-19) still apply |
-| OT-API-12 | Redis outage | send while Redis is down | 503 generic (not 429) |
-| OT-API-13 | Real Redis | OT-API-02/04/10 against a real Redis (guarded by the Dev's documented env var) | same results (atomic SET NX PX semantics) |
+| ID | Title | Expected |
+|---|---|---|
+| OT-API-01 | First send for a destination | 200 |
+| OT-API-02 | Second send inside the cooldown | 429, `Retry-After` 1..cooldown, failure body, no code in the body; stays blocked when hammered |
+| OT-API-03 | Pending OTP after a blocked resend | the first code still verifies (200) |
+| OT-API-04 | After the cooldown | send allowed (polled, no fixed sleep); the new code replaces the old one |
+| OT-API-05 | Per destination | other destinations unaffected |
+| OT-API-06 | Normalisation | upper-case e-mail, surrounding spaces, phone with spaces share the cooldown |
+| OT-API-07 | Enumeration-safe | registered and unregistered destinations get the same status, message shape and headers |
+| OT-API-08 | Forgot-password | never 429; does not start a cooldown for otp/send |
+| OT-API-09 | Cooldown 0 | disables the limit (ThrottleAndCooldownConfigE2ETest) |
+| OT-API-10 | Concurrency | 10 parallel sends: exactly one 200, nine 429; the 200's code verifies |
+| OT-API-11 | Wrong-guess counter | 2 wrong guesses + blocked resend + right code = still valid (counter untouched) |
+| OT-API-12 | Redis outage | 503 generic (ThrottleAndCooldownConfigE2ETest) |
+| OT-API-13 | Real Redis | the whole class runs on real Redis (OtpResendCooldownRedisE2ETest) |
+| OT-API-14 | Validation | blank / control-character destination is 400 and does not consume the cooldown |
+| OT-API-15 | Default | 30 s (Retry-After 25..30) (ThrottleAndCooldownConfigE2ETest) |
+| OT-API-16 | Config validation | 601, -1, 99999 stop the app from starting; 0, 1, 600 accepted (ThrottleAndCooldownConfigE2ETest) |
+
+## 8. Failed-login lockout (BE-042)
+
+`LoginLockoutE2ETest` (memory) and `LoginLockoutRedisE2ETest` (real Redis) use the production defaults except the per-IP counter; the configuration cases are in `ThrottleAndCooldownConfigE2ETest`.
+
+| ID | Title | Expected |
+|---|---|---|
+| LK-API-01 | Ten wrong passwords, then the eleventh | 401 x10, then 429 + `Retry-After` (1..900) + "Too many failed login attempts. Try again in N minute(s)." |
+| LK-API-02 | Correct password during the lock | 429, no tokens |
+| LK-API-03 | Success resets the identifier+IP counter | 9 failures, success, 10 more failures all 401 |
+| LK-API-04 | Enumeration-safe | unknown, inactive (even with the right password) and wrong-password accounts lock at the same attempt with the same message |
+| LK-API-05 | Per account | another user from the same IP still logs in |
+| LK-API-06 | Normalised identifier | case, spaces share one counter |
+| LK-API-07 | Login only | refresh, logout, /users/me keep working while locked |
+| LK-API-08 | Concurrency | 30 parallel wrong logins: exactly 10 evaluated (401), 20 locked (429) |
+| LK-API-09 | Concurrency with the correct password in the burst | only 200/401/429; at most 10 evaluations when no success happened |
+| LK-API-10 | Edge inputs | >72-byte passwords count like any wrong password |
+| LK-API-11 | Validation errors | 400 for malformed bodies, not counted |
+| LK-API-12 | `login-throttle.enabled=false` | no 429 |
+| LK-API-13 | Window | with a 1-minute window the lock ends (polled up to 80 s) and the correct password works |
+| LK-API-14 | Per-identifier backstop | limit 5 across IPs |
+| LK-API-15 | Per-IP backstop | limit 5: spraying usernames locks the IP; OTP send unaffected |
+
+## 9. Passwords (72 bytes), names, control characters (BE-043, BE-026, BE-044) - `PasswordAndNameE2ETest`
+
+| ID | Title | Expected |
+|---|---|---|
+| PW-API-01 | ASCII boundary | 72 bytes works (register+login), 73 -> 400 and no account created |
+| PW-API-02 | Multibyte boundaries | 2-, 3-, 4-byte characters: exactly 72 bytes works, more is 400; 71 ASCII + 1 two-byte char (72 characters, 73 bytes) is 400 |
+| PW-API-03 | Minimum 8 characters | 7 -> 400, 8 -> 201, 8 two-byte characters fine |
+| PW-API-04 | Login with > 72 bytes | generic 401 identical to a wrong password; no silent truncation (real password + tail is 401) |
+| PW-API-05 | Reset | 73 bytes -> 400 without consuming the token; 72 bytes works; sessions revoked |
+| NM-API-01 | Accepted names | trimmed, NFC-normalised, Devanagari, CJK, emoji-only, punctuation |
+| NM-API-02 | Blank-looking names | empty, spaces, NBSP, em space, ideographic space, ZWSP, BOM, U+2028 -> 400 "fullName ..." |
+| NM-API-03 | Length | 100 code points ok (also 100 emoji = 200 UTF-16 units), 101 -> 400, measured after normalisation and stripping |
+| NM-API-04 | Interior control characters | 400, never 500 |
+| NM-API-05 | PUT /users/me | same rules and normalisation |
+| NM-API-06 | Control characters elsewhere | e-mail, phone, OTP/forgot destination, locale -> 400 |
+
+## 10. Phone numbers (INT-010 / INT-011) and login timing (BE-070) - `PhoneE2ETest`, `PhoneSpellingThrottleE2ETest`
+
+| ID | Title | Expected |
+|---|---|---|
+| PH-API-01 | One number, many spellings | first registers (stored as +91XXXXXXXXXX), every other spelling is 409 "A user with this phone number already exists" |
+| PH-API-02 | Boundaries | +7 digits 400, +8/9/12/15 digits 201, +16/+20 400; bare 10-digit starting 6-9 ok, starting 0-5, 9 or 11 digits 400 |
+| PH-API-03 | Invalid characters | Arabic-Indic/full-width digits, letters, stray or double +, "+" alone, trailing +, slashes, tabs -> 400; no phone or blank phone is fine |
+| PH-API-04 | Login by spelling | five spellings of one number all log in; wrong password 401; another number 401 |
+| PH-API-05 | Legacy rows (written by SQL) | exact typed string (and with spaces) logs in; the +91 spelling does not find a legacy row (401); non-phone legacy values still match exactly |
+| PH-API-06 | Concurrent duplicates | 10 parallel registers with one number (mixed spellings): one 201, nine 409; 10 parallel with one e-mail: one 201, nine 409; no 5xx |
+| PH-API-07 | PUT /users/me | other user's number 409; own number in another spelling 200 (canonical stored); invalid 400; change frees the old number; blank clears |
+| PH-API-08 | OTP/forgot/reset by spelling | all reach the same account; reset revokes sessions |
+| PH-API-09 | Rejected register creates nothing | invalid phone -> 400 and the e-mail stays free |
+| PH-API-10 | BE-070 timing parity (FYI numbers printed) | unknown e-mail, known user wrong password, inactive user, unknown phone: medians within 0.6-1.6x of each other |
+| PH-API-11 | Shared lockout | 10 attempts spread over 4 spellings, then 429 for any spelling |
+| PH-API-12 | Shared cooldown and code | OTP sent to one spelling blocks the others (429) and verifies through another |
+| PH-API-13 | Long spellings | > 20 raw characters are normalised (409), not size-rejected. DISABLED (BE-046) |
+
+## 11. Real Redis (BE-024, BE-023) - `AuthRealRedisE2ETest`, `*RedisE2ETest`
+
+Run with `BUDGETME_TEST_REDIS_URL` (e.g. a throw-away `redis:7.4-alpine`); skipped without it unless `BUDGETME_TEST_REQUIRE_REDIS=true`. Nothing is flushed.
+
+| ID | Title | Expected |
+|---|---|---|
+| RD-API-01 | Session lifecycle | register, login x2, rotation (replay 401), logout, double logout, reset revokes every session |
+| RD-API-02 | BE-024 corrupted per-user index key | login, logout, reset are 503 (never 500), no stray token key, the password is unchanged, the SAME reset token works exactly once after repair |
+| RD-API-03 | Concurrent refresh | exactly one winner |
+| RD-API-04 | No plaintext in Redis | no e-mail local part, password or refresh token in keys/values |
+| LK-API-xx / OT-API-xx | Lockout and cooldown on real Redis | same cases as memory |
+
+## 12. Still manual / not automatable
+
+* LI-MAN-01, LI-MAN-02, LO-MAN-01 (see section 6).
+* BE-025 (revoke script is not Redis-Cluster-safe) is documented, not testable on a single Redis.
+* BE-028 / BE-030 are documentation items.
