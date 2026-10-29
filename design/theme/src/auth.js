@@ -146,4 +146,4 @@ function build() {
 </div>`;
   return shell({ title: 'BudgetMe Register and Login', body, extraCss: CSS });
 }
-module.exports = { build };
+module.exports = { build, CSS, field, eye, errBanner, lockBanner, offline, strength, btn, logo };
