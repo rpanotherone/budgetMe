@@ -1,10 +1,11 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'dart:async';
-
-import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
+import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
+import 'package:budgetme/core/widgets/inputs/bm_otp_input.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
@@ -16,6 +17,9 @@ import 'package:go_router/go_router.dart';
 class OtpPage extends ConsumerStatefulWidget {
   const OtpPage({super.key});
 
+  /// Resend wait used when the server does not say (matches the backend default of 30 s).
+  static const int defaultCooldownSeconds = 30;
+
   @override
   ConsumerState<OtpPage> createState() => _OtpPageState();
 }
@@ -26,50 +30,51 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   String? _devOtp;
   int? _expiresInSeconds;
   bool _loading = false;
+  String? _verifyError;
 
-  /// Seconds left before another code may be requested (0 = allowed). Starts after every successful send and, on a
-  /// 429, from the server's Retry-After.
-  int _cooldown = 0;
-  String? _cooldownNotice;
-  Timer? _timer;
+  /// 429 on send/resend: banner + disabled countdown button, same components as the login lockout.
+  String? _throttleMessage;
+  bool _throttled = false;
 
-  /// Resend wait used when the server does not say (matches the backend default).
-  static const int defaultCooldownSeconds = 30;
+  /// The post-send resend wait (normal, not an error).
+  bool _resendWait = false;
 
-  void _startCooldown(int seconds, {String? notice}) {
-    _timer?.cancel();
+  late final CooldownTimer _cooldown = CooldownTimer(
+    onTick: () {
+      if (mounted) setState(() {});
+    },
+    onDone: _cooldownDone,
+  );
+
+  void _cooldownDone() {
+    if (!mounted) return;
+    final wasThrottled = _throttled;
     setState(() {
-      _cooldown = seconds;
-      _cooldownNotice = notice;
+      _throttled = false;
+      _throttleMessage = null;
+      _resendWait = false;
     });
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      if (_cooldown <= 1) {
-        t.cancel();
-        setState(() {
-          _cooldown = 0;
-          _cooldownNotice = null;
-        });
-      } else {
-        setState(() => _cooldown--);
-      }
-    });
+    announcePolite(
+      context,
+      wasThrottled
+          ? 'You can request a new code now'
+          : 'You can resend the code now',
+    );
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _cooldown.dispose();
     _destinationController.dispose();
     _otpController.dispose();
     super.dispose();
   }
 
+  bool get _waiting => _cooldown.active;
+
   Future<void> _sendOtp() async {
-    if (_cooldown > 0) {
-      return;
+    if (_loading || _waiting) {
+      return; // double-tap / countdown guard
     }
     await _guard(() async {
       try {
@@ -79,15 +84,22 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         setState(() {
           _devOtp = response.devOtp;
           _expiresInSeconds = response.expiresInSeconds;
+          _verifyError = null;
+          _throttled = false;
+          _throttleMessage = null;
+          _resendWait = true;
         });
-        _startCooldown(defaultCooldownSeconds);
+        _cooldown.start(OtpPage.defaultCooldownSeconds);
       } catch (error) {
         if (isTooManyRequests(error)) {
-          // The previous code is still valid; just wait. Use the server's wording and wait time.
-          _startCooldown(
-            retryAfterSeconds(error) ?? defaultCooldownSeconds,
-            notice: apiErrorMessage(error),
-          );
+          // The previous code stays valid; only wait. Never a raw error, never treated as offline.
+          setState(() {
+            _throttled = true;
+            _resendWait = false;
+            _throttleMessage = apiErrorMessage(error);
+          });
+          _cooldown.start(rateLimitWaitSeconds(error,
+              fallback: OtpPage.defaultCooldownSeconds));
           return;
         }
         rethrow;
@@ -96,6 +108,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   }
 
   Future<void> _verifyOtp() async {
+    if (_loading || _otpController.text.length != 6) {
+      return;
+    }
     await _guard(() async {
       final loggedIn =
           await ref.read(authSessionControllerProvider.notifier).loginWithOtp(
@@ -113,10 +128,13 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           );
         }
       }
-    });
+    }, inlineError: true);
   }
 
-  Future<void> _guard(Future<void> Function() action) async {
+  Future<void> _guard(
+    Future<void> Function() action, {
+    bool inlineError = false,
+  }) async {
     setState(() {
       _loading = true;
     });
@@ -124,9 +142,13 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(error))),
-        );
+        if (inlineError) {
+          setState(() => _verifyError = apiErrorMessage(error));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(apiErrorMessage(error))),
+          );
+        }
       }
     } finally {
       if (mounted) {
@@ -139,6 +161,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.bm;
+    final codeComplete = _otpController.text.length == 6;
     return BmScreen(
       child: SingleChildScrollView(
         child: Column(
@@ -146,9 +170,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           children: <Widget>[
             DecoratedBox(
               decoration: BoxDecoration(
-                color: context.bm.brand.withValues(alpha: 0.2),
-                border:
-                    Border.all(color: context.bm.brand.withValues(alpha: 0.35)),
+                color: c.brand.withValues(alpha: 0.2),
+                border: Border.all(color: c.brand.withValues(alpha: 0.35)),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: SizedBox(
@@ -156,7 +179,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 height: 48,
                 child: Icon(
                   Icons.verified_user_rounded,
-                  color: context.bm.accent,
+                  color: c.accentText,
                   size: 28,
                 ),
               ),
@@ -174,42 +197,49 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               label: 'Email or phone',
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
+              autofillHints: const <String>[AutofillHints.username],
+              textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 14),
-            BmButton(
-              label: _loading
-                  ? 'Sending...'
-                  : (_cooldown > 0
-                      ? 'Send OTP (wait ${_cooldown}s)'
-                      : 'Send OTP'),
-              icon: Icons.sms_rounded,
-              onPressed: _loading || _cooldown > 0 ? null : _sendOtp,
-            ),
-            if (_cooldownNotice != null) ...<Widget>[
-              const SizedBox(height: 8),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _cooldownNotice!,
-                  style: TextStyle(color: context.bm.amber, fontSize: 12),
-                ),
-              ),
+            if (_throttleMessage != null) ...<Widget>[
+              BmWarningBanner(message: _throttleMessage!),
+              const SizedBox(height: 12),
             ],
+            if (_throttled)
+              BmCountdownButton(
+                remaining: _cooldown.remaining,
+                semanticsAction: 'Send OTP',
+                spokenStep: 60,
+              )
+            else
+              BmButton(
+                label: _loading ? 'Sending...' : 'Send OTP',
+                icon: Icons.sms_rounded,
+                onPressed: _loading || _resendWait ? null : _sendOtp,
+              ),
             const SizedBox(height: 18),
-            BmTextField(
+            Text('One-time code', style: context.bmText.label),
+            const SizedBox(height: 6),
+            BmOtpInput(
               controller: _otpController,
-              label: 'OTP',
-              hint: '123456',
-              icon: Icons.password_rounded,
-              keyboardType: TextInputType.number,
+              hasError: _verifyError != null,
+              onChanged: (_) {
+                if (_verifyError != null) setState(() => _verifyError = null);
+                setState(() {});
+              },
+              onSubmitted: (_) => _verifyOtp(),
             ),
+            if (_verifyError != null) ...<Widget>[
+              const SizedBox(height: 10),
+              BmErrorBanner(message: _verifyError!),
+            ],
             const SizedBox(height: 14),
             if (_devOtp != null)
               BmCard(
                 child: Text(
                   'Development OTP: $_devOtp',
                   style: TextStyle(
-                    color: context.bm.successText,
+                    color: c.successText,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -231,26 +261,44 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             const SizedBox(height: 20),
             BmButton(
               label: _loading ? 'Verifying...' : 'Verify OTP',
-              onPressed: _loading ? null : _verifyOtp,
+              onPressed: _loading || !codeComplete ? null : _verifyOtp,
             ),
             const SizedBox(height: 12),
-            Center(
-              child: TextButton(
-                onPressed: _loading || _cooldown > 0 ? null : _sendOtp,
-                child: Text(
-                  _cooldown > 0
-                      ? 'Resend available in ${_cooldown}s'
-                      : 'Did not receive it? Resend',
-                  style: TextStyle(
-                    color: _cooldown > 0
-                        ? context.bm.textTertiary
-                        : context.bm.accent,
-                  ),
-                ),
-              ),
-            ),
+            Center(child: _resendLine(context)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _resendLine(BuildContext context) {
+    final c = context.bm;
+    if (_resendWait && _cooldown.active) {
+      // label updates (for screen readers) every 10 s; visible time every second
+      return Semantics(
+        label: 'Resend code in ${spokenWait(_cooldown.remaining, step: 10)}',
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Text(
+            'Resend code in ${formatMmSs(_cooldown.remaining)}',
+            style: TextStyle(
+              color: c.textSecondary,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      );
+    }
+    if (_throttled) {
+      return const SizedBox.shrink();
+    }
+    return TextButton(
+      onPressed: _loading ? null : _sendOtp,
+      child: Text(
+        'Did not receive it? Resend',
+        style: TextStyle(color: c.accentText),
       ),
     );
   }

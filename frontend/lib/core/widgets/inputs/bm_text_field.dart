@@ -1,6 +1,7 @@
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class BmTextField extends StatelessWidget {
   const BmTextField({
@@ -15,6 +16,11 @@ class BmTextField extends StatelessWidget {
     this.onChanged,
     this.enabled = true,
     this.maxLines = 1,
+    this.errorText,
+    this.textInputAction,
+    this.onSubmitted,
+    this.autofillHints,
+    this.inputFormatters,
     super.key,
   });
 
@@ -29,6 +35,15 @@ class BmTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool enabled;
   final int maxLines;
+
+  /// Inline validation message (danger border + message, announced to screen readers).
+  final String? errorText;
+  final TextInputAction? textInputAction;
+
+  /// Called on the keyboard's Done/Enter key (Enter submits the form).
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -45,12 +60,22 @@ class BmTextField extends StatelessWidget {
             controller: controller,
             enabled: enabled,
             onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: textInputAction,
+            autofillHints: autofillHints,
+            inputFormatters: inputFormatters,
             obscureText: obscureText,
             keyboardType: keyboardType,
             maxLines: obscureText ? 1 : maxLines,
             style: TextStyle(color: context.bm.textPrimary, fontSize: 14),
             decoration: InputDecoration(
               hintText: hint,
+              errorText: errorText,
+              errorStyle: TextStyle(
+                color: context.bm.dangerText,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
               prefixIcon: icon == null
                   ? null
                   : Icon(icon, size: 18, color: context.bm.textTertiary),

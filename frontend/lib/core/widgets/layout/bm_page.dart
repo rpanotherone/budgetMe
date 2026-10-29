@@ -3,8 +3,14 @@ import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Content width cap for wide screens (web/desktop/tablet).
-const double bmMaxContentWidth = 520;
+/// Layout constants shared by every page.
+abstract final class BmLayout {
+  /// Content column cap on wide screens (web/desktop/tablet): ONE constant for all pages, auth included
+  /// (UX-THEME-1 v1.1 / UX-THEME-7; fixes FE-022).
+  static const double maxContentWidth = 560;
+}
+
+const double bmMaxContentWidth = BmLayout.maxContentWidth;
 
 /// Gap between the status bar and the first header row, used by every page header.
 const double bmHeaderTopGap = 12;

@@ -70,6 +70,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.resetCalls, 1);
+    // success state, then Back to Login opens the LOGIN form
+    expect(find.text('Password updated'), findsOneWidget);
+    expect(find.text("You've been signed out on your other devices."),
+        findsOneWidget);
+    await tester.tap(find.text('Back to Login'));
+    await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Create account'), findsNothing);
   });

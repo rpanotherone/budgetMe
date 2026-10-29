@@ -92,7 +92,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '   ');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Full name is required'), findsOneWidget);
+    expect(find.text('Enter your full name.'), findsOneWidget);
     expect(find.text('Edit profile'), findsOneWidget);
     expect(session.saves, 0);
   });
@@ -103,9 +103,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '1' * 21);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(
-        find.text('Full name must be at most 100 characters'), findsOneWidget);
-    expect(find.text('Phone must be at most 20 characters'), findsOneWidget);
+    expect(find.text('Name must be at most 100 characters.'), findsOneWidget);
+    expect(find.text('Enter a valid phone number, for example +919876543210.'),
+        findsOneWidget);
     expect(session.saves, 0);
   });
 

@@ -6,11 +6,19 @@ class BmOtpBoxes extends StatelessWidget {
   const BmOtpBoxes({
     required this.values,
     this.activeIndex,
+    this.hasError = false,
+    this.semanticLabels,
     super.key,
   });
 
   final List<String> values;
   final int? activeIndex;
+
+  /// Danger border on every box (wrong or expired code).
+  final bool hasError;
+
+  /// Optional per-box accessible names, for example "Digit 1 of 6".
+  final List<String>? semanticLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -28,23 +36,31 @@ class BmOtpBoxes extends StatelessWidget {
                   : context.bm.field,
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(
-                color: isActive
-                    ? context.bm.amber
-                    : isFilled
-                        ? context.bm.brand
-                        : context.bm.borderStrong,
+                color: hasError
+                    ? context.bm.danger
+                    : isActive
+                        ? context.bm.amber
+                        : isFilled
+                            ? context.bm.brand
+                            : context.bm.borderStrong,
               ),
             ),
-            child: SizedBox(
-              width: 42,
-              height: 48,
-              child: Center(
-                child: Text(
-                  values[index],
-                  style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+            child: Semantics(
+              label: semanticLabels?[index],
+              value: semanticLabels == null
+                  ? null
+                  : (values[index].isEmpty ? 'empty' : values[index]),
+              child: SizedBox(
+                width: 42,
+                height: 48,
+                child: Center(
+                  child: Text(
+                    values[index],
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),

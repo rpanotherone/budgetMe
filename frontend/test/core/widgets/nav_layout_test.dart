@@ -157,7 +157,7 @@ void main() {
       '/groups': const GroupsPage(),
     };
     for (final e in pages.entries) {
-      testWidgets('${e.key} @1024px is capped at 520 and centred',
+      testWidgets('${e.key} @1024px is capped at 560 and centred',
           (tester) async {
         await pumpAppPage(tester, e.key, e.value, size: const Size(1024, 900));
         drainOverflow(tester);

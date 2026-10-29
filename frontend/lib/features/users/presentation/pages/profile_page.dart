@@ -6,6 +6,7 @@ import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
@@ -334,7 +335,8 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
     try {
       await ref.read(authSessionControllerProvider.notifier).updateProfile(
             fullName: _name.text.trim(),
-            phone: _phone.text.trim(),
+            phone:
+                _phone.text.trim().isEmpty ? '' : normalizePhone(_phone.text),
             preferredCurrency: _currency.text.trim(),
             locale: _locale.text.trim(),
           );
@@ -373,14 +375,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 controller: _name,
                 style: textStyle,
                 decoration: const InputDecoration(labelText: 'Full name'),
-                validator: (v) {
-                  final t = (v ?? '').trim();
-                  if (t.isEmpty) return 'Full name is required';
-                  if (t.length > 100) {
-                    return 'Full name must be at most 100 characters';
-                  }
-                  return null;
-                },
+                validator: validateFullName,
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -388,9 +383,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 style: textStyle,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(labelText: 'Phone'),
-                validator: (v) => (v ?? '').trim().length > 20
-                    ? 'Phone must be at most 20 characters'
-                    : null,
+                validator: validatePhoneOptional,
               ),
               const SizedBox(height: 10),
               TextFormField(
