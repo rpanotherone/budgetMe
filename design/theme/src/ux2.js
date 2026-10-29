@@ -55,7 +55,7 @@ function profileBody({ selected = 'system', rowState = '', ts = 1 } = {}) {
       <button class="tile"><span class="ic danger">${ic('lock')}</span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev">${ic('chev')}</span></button>
     </div>
   </div>
-  ${nav(4)}`;
+  ${nav(3)}`;
 }
 
 function stage(theme, selected, { open = true, error = false, states = {}, rowState = '', ts = 1, cls = '' } = {}) {

@@ -51,7 +51,7 @@ function cssTokens() {
 }
 const BASE = fs.readFileSync(path.join(__dirname, 'base.css'), 'utf8').replace('/*@TOKENS@*/', cssTokens());
 
-const nav = (active, cls = '') => `<nav class="nav ${cls}" aria-label="Main">` + [['home', 'Home'], ['chart', 'Plans'], ['swap', 'Txns'], ['groups', 'Groups'], ['person', 'Profile']]
+const nav = (active, cls = '') => `<nav class="nav ${cls}" aria-label="Main">` + [['home', 'Home'], ['chart', 'Plans'], ['swap', 'Txns'], ['person', 'Profile']]
   .map(([i, l], k) => `<a href="#" class="${k === active ? 'active' : ''}" ${k === active ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('') + '</nav>';
 
 function shell({ title, body, extraCss = '', script = '', metaDark = '#0F0A1E', metaLight = '#F4F0FF' }) {
@@ -88,3 +88,5 @@ Object.assign(P, {
   key: 'M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
   premium: 'M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z',
 });
+
+Object.assign(P, { sync: 'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z' });

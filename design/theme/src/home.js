@@ -47,21 +47,23 @@ function body(state) {
 // the app column. offset scrolls the body (header is fixed in the app: Column(header, Expanded(scroll)))
 function column(theme, { state = 'default', offset = 0, ts = 1, h = 844, wide = false } = {}) {
   const empty = state === 'empty';
-  return `<div class="hcol ${wide ? 'inwide' : 'frame'} anim" ${wide ? '' : `data-theme="${theme}"`} style="--ts:${ts};height:${h}px">
-  <div class="hdr">
+  const scrolls = ts > 1.3; // v1.1 (FE-045): above 1.3x the header scrolls with the content
+  const hdrHtml = `  <div class="hdr">
     <div style="display:flex;align-items:center;gap:10px">
       <div style="flex:1"><div class="caption">Good morning,</div><div style="font-size:calc(var(--ts)*18px);font-weight:800;color:var(--textPrimary)">Priya Sharma</div></div>
       <button class="chipc" aria-label="Notifications, 3 unread"><i>${ic('bell')}</i><span class="dot"></span></button>
       <div class="ring"><span>PS</span></div>
     </div>
     <div style="margin-top:18px">${summary(state)}</div>
-    <div class="stats3">
+    <div class="stats3 ${ts >= 1.5 ? 'stack' : ''}">
       <div class="bm-card stat"><div class="caption">Income</div><div class="v success">${empty ? '₹0' : '₹85,000'}</div></div>
       <div class="bm-card stat"><div class="caption">Expense</div><div class="v danger">${empty ? '₹0' : state === 'over' ? '₹66,800' : '₹42,800'}</div></div>
       <div class="bm-card stat"><div class="caption">Savings</div><div class="v accent">${empty ? '₹0' : state === 'over' ? '₹18,200' : '₹42,200'}</div></div>
     </div>
-  </div>
-  <div class="scrollarea"><div class="inner" style="transform:translateY(-${offset}px)">${body(state)}</div></div>
+  </div>`;
+  return `<div class="hcol ${wide ? 'inwide' : 'frame'} anim" ${wide ? '' : `data-theme="${theme}"`} style="--ts:${ts};height:${h}px">
+  ${scrolls ? '' : hdrHtml}
+  <div class="scrollarea ${scrolls ? 'hs' : ''}"><div class="inner" style="transform:translateY(-${offset}px)">${scrolls ? hdrHtml + `<div style="padding:0 16px">${body(state)}</div>` : body(state)}</div></div>
   <button class="fab" aria-label="Add expense">${ic('add')}</button>
   ${nav(0)}
 </div>`;
@@ -73,6 +75,9 @@ const CSS = `
 .hcol .hdr { flex: none; }
 .hcol .scrollarea { flex: 1; overflow: hidden; padding: 0 16px; }
 .hcol .inner { padding-top: 16px; display: block; }
+.hcol .summary > div:first-child { flex-wrap: wrap; }
+.stats3.stack { grid-template-columns: 1fr; }
+.hcol .scrollarea.hs { padding: 0; }
 .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .stat { text-align: center; padding: 12px 10px; }
 .amt { font-size: calc(var(--ts) * 24px); font-weight: 900; color: var(--textPrimary); margin-top: 4px; }
@@ -119,7 +124,14 @@ function build() {
   <p>Confirms <code>BmLayout.maxContentWidth = 560</code>: the column is centred, the header gradient, FAB and bottom nav live inside it (FAB 16 px from the column's right edge, nav exactly the column width), and the area outside is <code>background</code> with a 1 px <code>border</code> on each column edge. At 1200 the column leaves 320 px each side; at 561-1024 px the same rule applies; at 560 and below the column is the full width (no side borders). 560 is approved as the value (matches 1024 and 1200 balance; larger values make the stat cards and amounts float apart).</p>
   <div class="pair one"><div>${wide('dark')}<p class="cap" style="max-width:none">Dark, 1200 x 760</p></div><div>${wide('light')}<p class="cap" style="max-width:none">Light, 1200 x 760</p></div></div>
   <h2>6. Large text (1.3)</h2>${pair((t) => column(t, { ts: 1.3, h: 900, offset: 0 }), '(text scale 1.3)')}
-  <h2>7. Redlines and roles</h2>
+  <h2 id="v11">7. v1.1: large text, header scrolls (FE-045, CTO-approved)</h2>
+  <p>Up to 1.3x the header is fixed as shown above. <b>Above 1.3x the header scrolls with the content</b> (it moves into the scroll body, so the list keeps the full screen). At 1.5x and above the three stat cards stack to one per row (value 14 x scale would not fit three across). No global text-scale clamp: everything wraps or scrolls up to 2.0x; the FAB and the bottom nav stay fixed (nav labels wrap to two lines, targets stay 48 dp). Frames: 1.5x top, 2.0x top, 2.0x scrolled.</p>
+  ${pair((t) => column(t, { ts: 1.5, h: 900 }), '1.5x, top')}
+  ${pair((t) => column(t, { ts: 2, h: 900 }), '2.0x, top')}
+  ${pair((t) => column(t, { ts: 2, h: 900, offset: 700 }), '2.0x, scrolled')}
+  <h2>8. Entry points (FE-042)</h2>
+  <p>The notification bell in the header (48 x 48, semantics "Notifications, 3 unread") opens the Notifications page. See <a href="notes-ux-theme-7.md">notes-ux-theme-7.md</a> and UX-THEME-11 for the Profile "Sync status" row.</p>
+  <h2>9. Redlines and roles</h2>
   <div class="scroll"><table class="t"><thead><tr><th>Element</th><th>Spec</th></tr></thead><tbody>
   <tr><td>Header</td><td>gradient <code>backgroundGradientStart</code> to <code>surface</code> (135 deg); padding 20 / 16 + status bar / 20 / 16; greeting caption 12 <code>textTertiary</code>, name 18/800 <code>textPrimary</code></td></tr>
   <tr><td>Bell</td><td>48 x 48 target, 36 circle <code>card</code> + 1 px <code>border</code>, icon <code>textSecondary</code>; unread dot 9 px <code>danger</code> with a 1.5 px <code>surface</code> ring; semantics "Notifications, N unread"</td></tr>

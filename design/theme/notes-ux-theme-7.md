@@ -24,3 +24,7 @@ Progress bars carry role=progressbar with a value label; the over-budget label s
 ## Open questions
 1. Show a third transaction ("Reliance Fresh") in the mock to illustrate negative amounts: fine, data is illustrative only.
 2. Empty-state copy: "No spending yet" / "No transactions yet. Add your first expense to see it here." OK?
+
+## v1.1 (FE-045, CTO-approved): large text
+Up to 1.3x the header stays fixed. Above 1.3x it scrolls with the content (moves into the scroll body); at 1.5x and above the three stat cards stack one per row; the summary row wraps (pill below the amount). No text-scale clamp: up to 2.0x everything wraps or scrolls; FAB and bottom nav stay fixed (nav labels wrap, targets 48 dp). Frames 1.5x, 2.0x, 2.0x scrolled in `ux-theme-7-home.html#v11`.
+Also (FE-042): the bell opens Notifications ("Notifications, N unread"); the bottom nav shows only the 4 tab pages (Home, Plans, Txns, Profile), so the mocks no longer show a Groups tab.

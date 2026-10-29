@@ -69,12 +69,12 @@ function profile(theme, { verified = true, ts = 1, mode = 'System default', bio 
   <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
   <div class="pf-body" style="flex:1">
     <div class="sec-label">Preferences</div>
-    <div class="bm-card flush">${tile('rupee', 'accent', 'Currency', 'INR')}${tile('bell', 'success', 'Notifications', 'Email, SMS, WhatsApp, Push')}${tile('globe', 'amber', 'Language', 'en-IN')}${tile('appearance', 'accent', 'Appearance', mode)}</div>
+    <div class="bm-card flush">${tile('rupee', 'accent', 'Currency', 'INR')}${tile('bell', 'success', 'Notifications', 'Email, SMS, WhatsApp, Push')}${tile('globe', 'amber', 'Language', 'en-IN')}${tile('appearance', 'accent', 'Appearance', mode)}${tile('sync', 'success', 'Sync status', 'All changes synced')}</div>
     <div class="sec-label" style="margin-top:18px">Security</div>
     <div class="bm-card flush">${tile('lock', 'danger', 'Change Password', '')}${tile('verified', 'success', 'Biometric Login', 'Fingerprint / Face ID', '<span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span>')}</div>
     <div style="margin-top:18px"><button class="bm-btn danger">Sign Out ${ic('logout')}</button></div>
   </div>
-  ${nav(4)}</div>`;
+  ${nav(3)}</div>`;
 }
 function buildProfile() {
   const wide = (t) => `<div class="wideframe p anim" data-theme="${t}"><div class="wcol">${profile(t, { bare: true, h: 700 })}</div></div>`;
@@ -138,7 +138,7 @@ const boxes = (vals, cls = '') => `<div class="otp big">${vals.map((v, i) => `<b
 
 function otpScreen(theme, o = {}) {
   const { stage = 'request', ts = 1 } = o;
-  const head = `${A.logo}<div style="margin-top:24px" class="badge48 brand">${ic('verified')}</div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p>`;
+  const head = `<button class="backbtn" aria-label="Back">${ic('back')}</button>${A.logo}<div style="margin-top:24px" class="badge48 brand">${ic('verified')}</div><h1 class="t-page" style="margin:16px 0 0">Verify your login</h1><p class="caption" style="margin:4px 0 20px">Enter your registered email or phone and request a one-time code.</p>`;
   const email = A.field({ label: 'Email or phone', ph: '', value: 'priya.sharma@example.com', icon: 'mail', state: stage === 'loadingSend' ? 'disabled' : '' });
   let inner = '';
   if (stage === 'request') inner = A.field({ label: 'Email or phone', ph: 'you@example.com', icon: 'mail', state: 'focused' }) + `<div style="margin-top:14px"><button class="bm-btn primary">Send OTP ${ic('sms')}</button></div>`;
