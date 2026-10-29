@@ -1,8 +1,10 @@
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 class InvestmentsPage extends StatelessWidget {
@@ -11,13 +13,17 @@ class InvestmentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MasterPageShell(
-      title: 'Rs 4,82,300',
+      title: '₹4,82,300',
       subtitle: 'Portfolio value',
-      trailing: const Row(
+      trailing: Row(
         children: <Widget>[
-          BmPill(label: '+12.4%', color: AppColors.success),
-          SizedBox(width: 8),
-          Icon(Icons.add_rounded, color: AppColors.textSecondary),
+          BmPill(label: '+12.4%', color: context.bm.success),
+          const SizedBox(width: 8),
+          BmIconAction(
+            icon: Icons.add_rounded,
+            tooltip: 'Add investment',
+            onPressed: comingSoon(context, 'Add investment'),
+          ),
         ],
       ),
       children: const <Widget>[
@@ -39,11 +45,11 @@ class _AllocationBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bars = <({String label, double height, Color color})>[
-      (label: 'Stocks', height: 82, color: AppColors.brand),
-      (label: 'MF', height: 58, color: AppColors.success),
-      (label: 'Gold', height: 36, color: AppColors.amber),
-      (label: 'FD', height: 26, color: Color(0xFF3B82F6)),
-      (label: 'RE', height: 18, color: Color(0xFFEC4899)),
+      (label: 'Stocks', height: 82, color: context.bm.brand),
+      (label: 'MF', height: 58, color: context.bm.success),
+      (label: 'Gold', height: 36, color: context.bm.amber),
+      (label: 'FD', height: 26, color: context.bm.chartPalette[4]),
+      (label: 'RE', height: 18, color: context.bm.chartPalette[5]),
     ];
 
     return BmCard(
@@ -83,14 +89,14 @@ class _AllocationBars extends StatelessWidget {
                   .toList(),
             ),
           ),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: <Widget>[
-              Text('48%', style: AppTextStyles.caption),
-              Text('28%', style: AppTextStyles.caption),
-              Text('13%', style: AppTextStyles.caption),
-              Text('7%', style: AppTextStyles.caption),
-              Text('4%', style: AppTextStyles.caption),
+              Text('48%', style: context.bmText.caption),
+              Text('28%', style: context.bmText.caption),
+              Text('13%', style: context.bmText.caption),
+              Text('7%', style: context.bmText.caption),
+              Text('4%', style: context.bmText.caption),
             ],
           ),
         ],
@@ -107,38 +113,39 @@ class _HoldingsList extends StatelessWidget {
     return BmCard(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.trending_up_rounded,
-            color: AppColors.lavender,
+            color: context.bm.accent,
             title: 'Reliance Ind.',
             subtitle: 'NSE | 12 shares',
-            trailing:
-                _MoneyTrail(value: 'Rs 36,240', meta: '+18.2%', good: true),
+            trailing: _MoneyTrail(value: '₹36,240', meta: '+18.2%', good: true),
           ),
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.account_balance_rounded,
-            color: AppColors.success,
+            color: context.bm.success,
             title: 'Mirae Asset MF',
-            subtitle: 'SIP | Rs 5,000/mo',
+            subtitle: 'SIP | ₹5,000/mo',
             trailing:
-                _MoneyTrail(value: 'Rs 1,34,200', meta: '+9.4%', good: true),
+                _MoneyTrail(value: '₹1,34,200', meta: '+9.4%', good: true),
           ),
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.paid_rounded,
-            color: AppColors.amber,
+            color: context.bm.amber,
             title: 'SGB Gold 2022',
             subtitle: '4g | Sovereign',
-            trailing:
-                _MoneyTrail(value: 'Rs 62,800', meta: '+6.1%', good: true),
+            trailing: _MoneyTrail(value: '₹62,800', meta: '+6.1%', good: true),
           ),
           MasterIconRow(
+            comingSoon: 'Holding details',
             icon: Icons.trending_down_rounded,
-            color: AppColors.danger,
+            color: context.bm.danger,
             title: 'Zomato Ltd.',
             subtitle: 'NSE | 200 shares',
-            trailing:
-                _MoneyTrail(value: 'Rs 24,600', meta: '-3.8%', good: false),
+            trailing: _MoneyTrail(value: '₹24,600', meta: '-3.8%', good: false),
             last: true,
           ),
         ],
@@ -165,8 +172,8 @@ class _MoneyTrail extends StatelessWidget {
       children: <Widget>[
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.bm.textPrimary,
             fontWeight: FontWeight.w900,
             fontSize: 12,
           ),
@@ -174,7 +181,8 @@ class _MoneyTrail extends StatelessWidget {
         Text(
           meta,
           style: TextStyle(
-            color: good ? AppColors.success : AppColors.danger,
+            color: context.bm
+                .legible(good ? context.bm.success : context.bm.danger),
             fontWeight: FontWeight.w800,
             fontSize: 11,
           ),
@@ -191,16 +199,16 @@ class _XirrCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BmCard(
       child: Row(
-        children: const <Widget>[
+        children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('XIRR overall', style: AppTextStyles.caption),
+                Text('XIRR overall', style: context.bmText.caption),
                 Text(
                   '14.7%',
                   style: TextStyle(
-                    color: AppColors.success,
+                    color: context.bm.success,
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
                   ),
@@ -211,11 +219,11 @@ class _XirrCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Text('vs Nifty 50', style: AppTextStyles.caption),
+              Text('vs Nifty 50', style: context.bmText.caption),
               Text(
                 '+2.3%',
                 style: TextStyle(
-                  color: AppColors.amber,
+                  color: context.bm.amber,
                   fontWeight: FontWeight.w900,
                 ),
               ),

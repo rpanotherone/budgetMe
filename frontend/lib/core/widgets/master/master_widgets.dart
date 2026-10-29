@@ -1,7 +1,11 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
+import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:flutter/material.dart';
 
 class MasterPageShell extends StatelessWidget {
@@ -11,6 +15,7 @@ class MasterPageShell extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.bottom,
+    this.showBottomNav = false,
     super.key,
   });
 
@@ -20,45 +25,19 @@ class MasterPageShell extends StatelessWidget {
   final List<Widget> children;
   final Widget? bottom;
 
+  /// Show the app bottom navigation (for pages that are one of its tabs, e.g. Groups).
+  final bool showBottomNav;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
+    return BmPage(
+      bottomNavigationBar: showBottomNav ? const BmBottomNav() : null,
       body: Column(
         children: <Widget>[
-          Container(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + 10,
-              16,
-              12,
-            ),
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(bottom: BorderSide(color: AppColors.border)),
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      if (subtitle != null)
-                        Text(subtitle!, style: AppTextStyles.caption),
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                trailing ?? const SizedBox.shrink(),
-              ],
-            ),
+          BmPageHeader(
+            title: title,
+            subtitle: subtitle,
+            actions: <Widget>[if (trailing != null) trailing!],
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -87,8 +66,8 @@ class MasterSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(top: 14, bottom: 8),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.textTertiary,
+        style: TextStyle(
+          color: context.bm.textTertiary,
           fontSize: 11,
           fontWeight: FontWeight.w900,
         ),
@@ -97,41 +76,64 @@ class MasterSectionLabel extends StatelessWidget {
   }
 }
 
+/// Segmented toggle. Without [onChanged], tapping a non-selected segment shows the labelled "coming soon" message
+/// (the view behind it is not built yet) and the selection stays put.
 class MasterToggle extends StatelessWidget {
   const MasterToggle({
     required this.items,
     this.selectedIndex = 0,
+    this.onChanged,
     super.key,
   });
 
   final List<String> items;
   final int selectedIndex;
+  final ValueChanged<int>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.22),
+        color: context.bm.track,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: items.asMap().entries.map((entry) {
           final bool selected = entry.key == selectedIndex;
           return Expanded(
-            child: Container(
-              margin: const EdgeInsets.all(4),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: selected ? AppColors.brand : Colors.transparent,
+            child: Semantics(
+              selected: selected,
+              inMutuallyExclusiveGroup: true,
+              child: BmTap(
+                label: entry.value,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Text(
-                entry.value,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: selected ? Colors.white : AppColors.textTertiary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                onTap: () {
+                  if (selected) return;
+                  if (onChanged != null) {
+                    onChanged!(entry.key);
+                  } else {
+                    showComingSoon(context, '${entry.value} view');
+                  }
+                },
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: selected ? context.bm.brand : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    entry.value,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: selected
+                          ? context.bm.onBrand
+                          : context.bm.textTertiary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -150,6 +152,7 @@ class MasterIconRow extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.last = false,
+    this.comingSoon,
     super.key,
   });
 
@@ -160,13 +163,15 @@ class MasterIconRow extends StatelessWidget {
   final Widget? trailing;
   final bool last;
 
+  /// When set, the row is tappable and shows this labelled "coming soon" message.
+  final String? comingSoon;
+
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final row = DecoratedBox(
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
+        border:
+            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -190,14 +195,14 @@ class MasterIconRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: AppTextStyles.caption),
+                  Text(subtitle, style: context.bmText.caption),
                 ],
               ),
             ),
@@ -205,6 +210,14 @@ class MasterIconRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (comingSoon == null) {
+      return row;
+    }
+    return ComingSoonTap(
+      label: comingSoon!,
+      borderRadius: BorderRadius.zero,
+      child: SizedBox(width: double.infinity, child: row),
     );
   }
 }
@@ -232,13 +245,13 @@ class MasterStatGrid extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                   child: Column(
                     children: <Widget>[
-                      Text(stat.label, style: AppTextStyles.caption),
+                      Text(stat.label, style: context.bmText.caption),
                       const SizedBox(height: 4),
                       Text(
                         stat.value,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: stat.color,
+                          color: context.bm.legible(stat.color),
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
                         ),

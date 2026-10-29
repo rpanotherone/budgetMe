@@ -19,6 +19,8 @@ import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
 import 'package:budgetme/features/splash/presentation/pages/splash_page.dart';
+import 'package:budgetme/core/mock/mock_scenario.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,27 +66,53 @@ String? resolveRedirect({
         authenticated: authenticated,
         onboardingSeen: onboardingSeen,
         sessionKeptOffline: sessionKeptOffline,
+        fullLocation: target,
       );
       return redirected ?? target;
     }
     if (authenticated) {
       return '/home';
     }
-    return onboardingSeen
-        ? (sessionKeptOffline ? loginPath : '/register')
-        : '/';
+    return _entry(onboardingSeen, sessionKeptOffline);
   }
   final isPublic = publicPaths.contains(location);
   if (authenticated && isPublic) {
+    // After a login that happened on the offline-retry screen, continue to where the user was heading.
+    final target = _safeFrom(from);
+    if (target != null && !publicPaths.contains(Uri.parse(target).path)) {
+      return target;
+    }
     return '/home';
   }
   if (!authenticated && !isPublic) {
-    return onboardingSeen
-        ? (sessionKeptOffline ? loginPath : '/register')
-        : '/';
+    return _entry(
+      onboardingSeen,
+      sessionKeptOffline,
+      // Remember the protected page only for the offline case (tokens are kept, so Retry can still succeed).
+      sessionKeptOffline ? _safeFrom(fullLocation) : null,
+    );
   }
   return null;
 }
+
+/// Where an unauthenticated user goes: onboarding on first run, else the login form (when a session is being kept
+/// because the server is unreachable, carrying the page they wanted so Retry/login can return to it) or register.
+String _entry(bool onboardingSeen, bool sessionKeptOffline, [String? target]) {
+  if (!onboardingSeen) {
+    return '/';
+  }
+  if (!sessionKeptOffline) {
+    return '/register';
+  }
+  return target == null
+      ? loginPath
+      : '$loginPath&from=${Uri.encodeQueryComponent(target)}';
+}
+
+/// `?mock=loading|empty|error|data` previews the shared states on mock-backed pages. Ignored in release builds.
+MockScenario _mockScenario(GoRouterState state) => kReleaseMode
+    ? MockScenario.data
+    : MockScenario.fromQuery(state.uri.queryParameters['mock']);
 
 /// Only in-app absolute paths are honoured as a post-splash target.
 String? _safeFrom(String? from) {
@@ -163,7 +191,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/home',
         name: 'home',
-        builder: (context, state) => const HomePage(),
+        builder: (context, state) => HomePage(scenario: _mockScenario(state)),
       ),
       GoRoute(
         path: '/budget-plan',
@@ -178,7 +206,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/transactions',
         name: 'transactions',
-        builder: (context, state) => const TransactionsPage(),
+        builder: (context, state) =>
+            TransactionsPage(scenario: _mockScenario(state)),
       ),
       GoRoute(
         path: '/sync-status',

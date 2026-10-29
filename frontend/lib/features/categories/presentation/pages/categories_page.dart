@@ -1,9 +1,11 @@
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:flutter/material.dart';
 
 class CategoriesPage extends StatelessWidget {
@@ -13,7 +15,11 @@ class CategoriesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MasterPageShell(
       title: 'Categories',
-      trailing: const Icon(Icons.add_rounded, color: AppColors.textSecondary),
+      trailing: BmIconAction(
+        icon: Icons.add_rounded,
+        tooltip: 'Add category',
+        onPressed: comingSoon(context, 'Add category'),
+      ),
       children: const <Widget>[
         MasterToggle(items: <String>['All', 'Expense', 'Income', 'Custom']),
         MasterSectionLabel('Food & dining'),
@@ -23,7 +29,7 @@ class CategoriesPage extends StatelessWidget {
         MasterSectionLabel('Add category'),
         _AddCategoryPreview(),
         SizedBox(height: 12),
-        BmButton(label: 'Save Category'),
+        BmComingSoonButton(label: 'Save Category'),
       ],
     );
   }
@@ -36,31 +42,34 @@ class _CategoryTree extends StatelessWidget {
   Widget build(BuildContext context) {
     return BmCard(
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           MasterIconRow(
+              comingSoon: 'Category details',
               icon: Icons.restaurant_rounded,
-              color: AppColors.danger,
+              color: context.bm.danger,
               title: 'Dining Out',
               subtitle: '12 transactions | May',
               trailing: Icon(Icons.chevron_right_rounded,
-                  color: AppColors.textTertiary)),
+                  color: context.bm.textTertiary)),
           Padding(
             padding: EdgeInsets.only(left: 24),
             child: MasterIconRow(
+                comingSoon: 'Category details',
                 icon: Icons.local_dining_rounded,
-                color: AppColors.danger,
+                color: context.bm.danger,
                 title: 'Restaurants',
                 subtitle: '8 txns',
-                trailing: BmPill(label: 'Rs 7,200', color: AppColors.danger)),
+                trailing: BmPill(label: '₹7,200', color: context.bm.danger)),
           ),
           Padding(
             padding: EdgeInsets.only(left: 24),
             child: MasterIconRow(
+                comingSoon: 'Category details',
                 icon: Icons.delivery_dining_rounded,
-                color: AppColors.danger,
+                color: context.bm.danger,
                 title: 'Food Delivery',
                 subtitle: '4 txns',
-                trailing: BmPill(label: 'Rs 2,000', color: AppColors.danger),
+                trailing: BmPill(label: '₹2,000', color: context.bm.danger),
                 last: true),
           ),
         ],
@@ -76,22 +85,24 @@ class _TransportTree extends StatelessWidget {
   Widget build(BuildContext context) {
     return BmCard(
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           MasterIconRow(
+              comingSoon: 'Category details',
               icon: Icons.directions_car_rounded,
-              color: AppColors.lavender,
+              color: context.bm.accent,
               title: 'Transport',
               subtitle: '6 transactions',
               trailing: Icon(Icons.chevron_right_rounded,
-                  color: AppColors.textTertiary)),
+                  color: context.bm.textTertiary)),
           Padding(
             padding: EdgeInsets.only(left: 24),
             child: MasterIconRow(
+                comingSoon: 'Category details',
                 icon: Icons.local_gas_station_rounded,
-                color: AppColors.lavender,
+                color: context.bm.accent,
                 title: 'Fuel',
                 subtitle: 'Monthly fuel spend',
-                trailing: BmPill(label: 'Rs 4,800', color: AppColors.lavender),
+                trailing: BmPill(label: '₹4,800', color: context.bm.accent),
                 last: true),
           ),
         ],
@@ -137,14 +148,20 @@ class _InputLike extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, color: AppColors.textTertiary, size: 18),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: AppTextStyles.caption)),
-        ],
+    return ComingSoonTap(
+      label: text.replaceAll('...', ''),
+      child: SizedBox(
+        width: double.infinity,
+        child: BmCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, color: context.bm.textTertiary, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text(text, style: context.bmText.caption)),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -136,7 +136,7 @@ void _fabA11yAndClearanceTests() {
       while (tester.takeException() != null) {}
 
       final fab = tester.getRect(find.byType(FloatingActionButton));
-      final amount = tester.getRect(find.text('-Rs 680').last);
+      final amount = tester.getRect(find.text('−₹680').last);
       expect(fab.overlaps(amount), isFalse,
           reason: 'FAB $fab must not cover the last amount $amount');
     });

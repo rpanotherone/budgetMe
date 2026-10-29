@@ -1,4 +1,5 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:flutter/material.dart';
 
 class BmScreen extends StatelessWidget {
@@ -20,23 +21,25 @@ class BmScreen extends StatelessWidget {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.bm.surface,
           gradient: gradient
-              ? const LinearGradient(
+              ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: <Color>[
-                    Color(0xFF2A0F6E),
-                    AppColors.midnight,
+                    context.bm.backgroundGradientStart,
+                    context.bm.background,
                   ],
                   stops: <double>[0, 0.62],
                 )
               : null,
         ),
         child: SafeArea(
-          child: Padding(
-            padding: padding,
-            child: child,
+          child: BmWidthCap(
+            child: Padding(
+              padding: padding,
+              child: child,
+            ),
           ),
         ),
       ),

@@ -1,81 +1,107 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-class BmBottomNav extends StatelessWidget {
-  const BmBottomNav({
-    this.activeIndex = 4,
-    super.key,
-  });
+class BmNavDestination {
+  const BmNavDestination(this.icon, this.label, this.route);
 
-  final int activeIndex;
+  final IconData icon;
+  final String label;
+  final String route;
+}
+
+const List<BmNavDestination> bmNavDestinations = <BmNavDestination>[
+  BmNavDestination(Icons.home_rounded, 'Home', '/home'),
+  BmNavDestination(Icons.bar_chart_rounded, 'Budget', '/budget-plan'),
+  BmNavDestination(Icons.swap_horiz_rounded, 'Transactions', '/transactions'),
+  BmNavDestination(Icons.groups_rounded, 'Groups', '/groups'),
+  BmNavDestination(Icons.person_rounded, 'Profile', '/profile'),
+];
+
+/// Tab index owning [path] (a nav root, or a screen opened from it), or -1 when no tab owns it.
+int navIndexForPath(String path) {
+  if (path == '/add-expense') return 2;
+  for (var i = 0; i < bmNavDestinations.length; i++) {
+    if (path == bmNavDestinations[i].route) return i;
+  }
+  return -1;
+}
+
+/// Bottom navigation. The active tab is derived from the current route unless [activeIndex] is given.
+class BmBottomNav extends StatelessWidget {
+  const BmBottomNav({this.activeIndex, super.key});
+
+  final int? activeIndex;
+
+  int _resolve(BuildContext context) {
+    if (activeIndex != null) return activeIndex!;
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return -1;
+    return navIndexForPath(router.routeInformationProvider.value.uri.path);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final List<_NavItem> items = <_NavItem>[
-      const _NavItem(Icons.home_rounded, 'Home', '/home'),
-      const _NavItem(Icons.bar_chart_rounded, 'Plans', '/budget-plan'),
-      const _NavItem(Icons.swap_horiz_rounded, 'Txns', '/transactions'),
-      const _NavItem(Icons.groups_rounded, 'Groups', '/groups'),
-      const _NavItem(Icons.person_rounded, 'Profile', '/profile'),
-    ];
-
+    final active = _resolve(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceHigh,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.bm.surfaceHigh,
+        border: Border(top: BorderSide(color: context.bm.border)),
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: items.asMap().entries.map((entry) {
-              final bool active = entry.key == activeIndex;
-              return InkWell(
-                onTap: entry.value.route == null
-                    ? null
-                    : () => context.go(entry.value.route!),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        entry.value.icon,
-                        color:
-                            active ? AppColors.brand : AppColors.textTertiary,
-                        size: 22,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        entry.value.label,
-                        style: TextStyle(
-                          color:
-                              active ? AppColors.brand : AppColors.textTertiary,
-                          fontSize: 10,
-                          fontWeight:
-                              active ? FontWeight.w700 : FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+        child: Row(
+          children: <Widget>[
+            for (var i = 0; i < bmNavDestinations.length; i++)
+              Expanded(
+                child: _NavButton(
+                  item: bmNavDestinations[i],
+                  active: i == active,
                 ),
-              );
-            }).toList(),
-          ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _NavItem {
-  const _NavItem(this.icon, this.label, [this.route]);
+class _NavButton extends StatelessWidget {
+  const _NavButton({required this.item, required this.active});
 
-  final IconData icon;
-  final String label;
-  final String? route;
+  final BmNavDestination item;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? context.bm.accentText : context.bm.textTertiary;
+    return Semantics(
+      selected: active,
+      child: BmTap(
+        label: item.label,
+        onTap: () => context.go(item.route),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(item.icon, color: color, size: 22),
+              const SizedBox(height: 3),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 10,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

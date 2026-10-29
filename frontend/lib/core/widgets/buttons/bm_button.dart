@@ -1,4 +1,5 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -32,22 +33,22 @@ class BmButton extends StatelessWidget {
     final bool isGhost = variant == BmButtonVariant.ghost;
 
     final Color background = switch (variant) {
-      BmButtonVariant.primary => AppColors.brand,
+      BmButtonVariant.primary => context.bm.brand,
       BmButtonVariant.secondary => Colors.transparent,
-      BmButtonVariant.danger => AppColors.danger.withValues(alpha: 0.12),
+      BmButtonVariant.danger => context.bm.danger.withValues(alpha: 0.12),
       BmButtonVariant.ghost => Colors.transparent,
     };
     final Color foreground = isPrimary
-        ? Colors.white
+        ? context.bm.onBrand
         : isDanger
-            ? const Color(0xFFFCA5A5)
-            : AppColors.textSecondary;
+            ? context.bm.dangerText
+            : context.bm.textSecondary;
 
     final Widget content = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Text(label),
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
         if (icon != null) ...<Widget>[
           const SizedBox(width: 8),
           Icon(icon, size: 18),
@@ -69,8 +70,8 @@ class BmButton extends StatelessWidget {
                 ? BorderSide.none
                 : BorderSide(
                     color: isDanger
-                        ? AppColors.danger.withValues(alpha: 0.25)
-                        : AppColors.border,
+                        ? context.bm.danger.withValues(alpha: 0.25)
+                        : context.bm.borderStrong,
                   ),
           ),
           textStyle: const TextStyle(
@@ -80,6 +81,34 @@ class BmButton extends StatelessWidget {
         ),
         child: content,
       ),
+    );
+  }
+}
+
+/// A [BmButton] for an action whose backend does not exist yet: tapping shows the labelled "coming soon" message
+/// (never a silent no-op). Listed in `frontend/UI_PLACEHOLDERS.md`.
+class BmComingSoonButton extends StatelessWidget {
+  const BmComingSoonButton({
+    required this.label,
+    this.icon,
+    this.variant = BmButtonVariant.primary,
+    this.fullWidth = true,
+    super.key,
+  });
+
+  final String label;
+  final IconData? icon;
+  final BmButtonVariant variant;
+  final bool fullWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return BmButton(
+      label: label,
+      icon: icon,
+      variant: variant,
+      fullWidth: fullWidth,
+      onPressed: () => showComingSoon(context, label),
     );
   }
 }
