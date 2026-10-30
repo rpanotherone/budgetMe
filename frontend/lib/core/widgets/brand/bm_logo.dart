@@ -12,6 +12,16 @@ class BmLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One name for the whole lockup (mark + wordmark), announced once as an image.
+    return Semantics(
+      label: 'BudgetMe',
+      image: true,
+      excludeSemantics: true,
+      child: _lockup(context),
+    );
+  }
+
+  Widget _lockup(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[

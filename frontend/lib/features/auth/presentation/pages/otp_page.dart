@@ -168,6 +168,15 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            IconButton.filledTonal(
+              tooltip: 'Back',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () => context.canPop()
+                  ? context.pop()
+                  : context.go('/register?mode=login'),
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            const SizedBox(height: 18),
             DecoratedBox(
               decoration: BoxDecoration(
                 color: c.brand.withValues(alpha: 0.2),

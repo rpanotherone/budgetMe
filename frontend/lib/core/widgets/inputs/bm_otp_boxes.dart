@@ -22,6 +22,17 @@ class BmOtpBoxes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      // 42 dp boxes normally; narrower on very small screens so six boxes always fit.
+      final gaps = 8.0 * (values.length - 1);
+      final boxWidth = constraints.maxWidth.isFinite
+          ? ((constraints.maxWidth - gaps) / values.length).clamp(28.0, 42.0)
+          : 42.0;
+      return _row(context, boxWidth);
+    });
+  }
+
+  Widget _row(BuildContext context, double boxWidth) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List<Widget>.generate(values.length, (int index) {
@@ -51,7 +62,7 @@ class BmOtpBoxes extends StatelessWidget {
                   ? null
                   : (values[index].isEmpty ? 'empty' : values[index]),
               child: SizedBox(
-                width: 42,
+                width: boxWidth,
                 height: 48,
                 child: Center(
                   child: Text(

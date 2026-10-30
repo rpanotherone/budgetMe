@@ -236,14 +236,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             BmPageHeader(
               title: isExpense ? 'Add Expense' : 'Add Income',
               subtitle: monthYear(now),
-              showBack: false,
-              actions: <Widget>[
-                BmIconAction(
-                  icon: Icons.close_rounded,
-                  tooltip: 'Close',
-                  onPressed: _requestClose,
-                ),
-              ],
+              showBack: true,
+              backIcon: Icons.close_rounded,
+              backTooltip: 'Close',
+              onBack: _requestClose,
             ),
             Expanded(
               child: SingleChildScrollView(

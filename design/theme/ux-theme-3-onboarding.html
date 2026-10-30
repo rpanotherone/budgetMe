@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BudgetMe Splash and Onboarding</title>
+<style>
+/* ===== BudgetMe theme mockups: shared base (generated into every page by build.js) =====
+   Component classes mirror the Flutter kit (BmScreen, BmCard, BmButton, BmPill, BmTextField, BmOtpBoxes,
+   BmBottomNav, BmSettingsTile, BmStepIndicator). Every colour is a role variable, named exactly as the role. */
+:root {
+  --r-xs: 8px; --r-sm: 10px; --r-md: 12px; --r-lg: 14px; --r-xl: 18px; /* AppRadius */
+  --s-xs: 4px; --s-sm: 8px; --s-md: 12px; --s-lg: 16px; --s-xl: 20px; --s-xxl: 24px; /* AppSpacing */
+  --ts: 1; /* text scale (1.3 on the large-text frame) */
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #E9E4F5; color: #1B1530; line-height: 1.45;
+}
+/* ---- documentation chrome (NOT part of the app; not roles) ---- */
+.doc { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+.doc h1 { font-size: 26px; margin: 0 0 4px; }
+.doc h2 { font-size: 19px; margin: 36px 0 6px; }
+.doc h3 { font-size: 15px; margin: 18px 0 6px; }
+.doc p, .doc li { font-size: 14px; max-width: 78ch; }
+.doc .lead { color: #4A4466; }
+.doc code { background: #D9D1EE; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.doc a { color: #4B1FC0; }
+.doc nav.top a { margin-right: 14px; font-size: 13px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #D9D1EE; color: #2B1F55; vertical-align: middle; }
+.badge.new { background: #FDE68A; color: #5B3A06; }
+.badge.derived { background: #CFE8DD; color: #0B4A33; }
+.badge.fail { background: #F9C9C9; color: #7A1010; }
+.badge.pass { background: #CFE8DD; color: #0B4A33; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 24px; align-items: start; justify-items: center; }
+.pair > * { min-width: 0; width: 100%; max-width: 390px; justify-self: center; }
+.pair.wide > *, .pair.one > * { max-width: none; }
+.pair.one { grid-template-columns: minmax(0, 1fr); }
+.pair.wide { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+@media (max-width: 560px) { .pair, .pair.wide, .demo-wrap { grid-template-columns: minmax(0, 1fr); } }
+.cap { font-size: 12px; color: #4A4466; margin: 8px 0 0; text-align: center; max-width: 390px; }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+table.t { border-collapse: collapse; width: 100%; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid #E4DEF3; text-align: left; vertical-align: top; }
+table.t th { background: #F3EFFB; font-size: 11.5px; position: sticky; top: 0; }
+table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sw { display: inline-block; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); vertical-align: middle; }
+.swp { display: inline-block; vertical-align: middle; position: relative; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); overflow: hidden;
+  background-image: linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,#fff 25%,#fff 75%,#ccc 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px; }
+.swp i { position: absolute; inset: 0; }
+.scroll { overflow-x: auto; }
+.chip-ok { color: #0B6B45; font-weight: 700; } .chip-bad { color: #A31B1B; font-weight: 700; }
+
+/* ---- the app frame (phone) ---- */
+.frame {
+  position: relative; width: min(390px, 100%); overflow: hidden; border-radius: 26px;
+  background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8;
+  font-size: calc(var(--ts) * 14px); isolation: isolate;
+}
+.frame.h-fixed { height: 780px; display: flex; flex-direction: column; }
+.frame.anim, .frame.anim * { transition: background-color .25s ease-in-out, color .25s ease-in-out, border-color .25s ease-in-out, box-shadow .25s ease-in-out, fill .25s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .frame.anim, .frame.anim * { transition: none; } }
+.frame button { font-family: inherit; }
+.statusbar { display: flex; justify-content: space-between; padding: 8px 20px 0; font-size: 11px; color: var(--textTertiary); }
+.statusbar b { font-weight: 600; color: var(--textSecondary); }
+
+/* BmScreen / headers */
+.hero { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--backgroundGradientEnd) 62%); }
+.hdr { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); padding: 16px var(--s-xl) 20px; }
+.caption { color: var(--textTertiary); font-size: calc(var(--ts) * 12px); line-height: 1.4; }
+.label { color: var(--textSecondary); font-size: calc(var(--ts) * 12px); font-weight: 500; }
+.body { color: var(--textSecondary); font-size: calc(var(--ts) * 14px); line-height: 1.5; }
+.t-title { color: var(--textPrimary); font-size: calc(var(--ts) * 24px); font-weight: 800; line-height: 1.18; }
+.t-page { color: var(--textPrimary); font-size: calc(var(--ts) * 22px); font-weight: 800; line-height: 1.2; }
+.t-sec { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); font-weight: 700; }
+.sec-label { color: var(--textTertiary); font-size: calc(var(--ts) * 11px); font-weight: 800; text-transform: uppercase; padding: 0 2px 8px; }
+
+/* BmCard */
+.bm-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; box-shadow: 0 2px 12px var(--shadow); }
+.bm-card.flush { padding: 0; }
+.bm-card.high { background: var(--cardHigh); }
+
+/* BmButton: min height 48 */
+.bm-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 14px 16px; border-radius: var(--r-lg);
+  font-size: calc(var(--ts) * 14px); font-weight: 700; border: 1px solid transparent; cursor: pointer; background: transparent; color: var(--textSecondary); }
+.bm-btn.primary { background: var(--brand); color: var(--onBrand); }
+.bm-btn.secondary { border-color: var(--borderStrong); }
+.bm-btn.danger { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 25%, transparent); color: var(--dangerText); }
+.bm-btn.ghost { }
+.bm-btn.inline { width: auto; }
+.bm-btn[disabled], .bm-btn.disabled { opacity: .45; cursor: not-allowed; }
+.bm-btn.loading::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bm-btn.loading::before { animation: none; } }
+.bm-btn.pressed.primary { background: color-mix(in srgb, var(--brandDeep) 70%, var(--brand)); }
+.bm-btn.pressed { filter: brightness(.94); }
+.bm-btn.hover.primary { background: color-mix(in srgb, var(--brandDeep) 35%, var(--brand)); }
+.focus, .focus-ring { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+
+/* BmPill */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; font-size: calc(var(--ts) * 11px); font-weight: 700; white-space: nowrap; }
+.pill svg { width: 13px; height: 13px; flex: none; }
+.pill.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accentText); }
+.pill.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amberText); }
+.pill.success { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--successText); }
+.pill.danger { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--dangerText); }
+
+/* BmTextField */
+.fld { display: block; }
+.fld .label { display: block; margin-bottom: 6px; }
+.fld .in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md);
+  color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.fld .in svg { width: 18px; height: 18px; flex: none; color: var(--textTertiary); }
+.fld .in .ph { color: var(--textTertiary); }
+.fld .in.focused { border-color: var(--brand); border-width: 1.2px; }
+.fld .in.error { border-color: var(--danger); }
+.fld .in.disabled { opacity: .5; }
+.fld .msg { display: flex; gap: 6px; margin-top: 6px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); }
+.fld .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+
+/* BmOtpBoxes: 42 x 48, 8 gap */
+.otp { display: flex; justify-content: center; gap: 8px; }
+.otp b { width: 42px; height: 48px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--field); border: 1px solid var(--borderStrong); color: var(--textPrimary); font-size: 20px; font-weight: 800; }
+.otp b.filled { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--brand); }
+.otp b.active { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--amber); }
+.otp b.err { border-color: var(--danger); }
+
+/* BmSettingsTile (min height 54) */
+.tile { display: flex; align-items: center; gap: 12px; padding: 11px 12px; min-height: 56px; border-bottom: 1px solid var(--border); background: transparent; width: 100%; text-align: left; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; cursor: pointer; }
+.tile:last-child { border-bottom: 0; }
+.tile .ic { width: 32px; height: 32px; border-radius: var(--r-xs); display: grid; place-items: center; flex: none; }
+.tile .ic svg { width: 18px; height: 18px; }
+.tile .ic.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accentText); }
+.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--gAmber); }
+.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--gSuccess); }
+.tile .ic.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--dangerText); }
+.tile .tx { flex: 1; min-width: 0; }
+.tile .tt { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+.tile .st { font-size: calc(var(--ts) * 11px); color: var(--textTertiary); margin-top: 2px; }
+.tile .chev { width: 24px; height: 24px; color: var(--textTertiary); flex: none; }
+.tile.hover { background: var(--cardHigh); }
+.tile.pressed { background: color-mix(in srgb, var(--accent) 16%, var(--cardHigh)); }
+.tile.focus { outline-offset: -2px; }
+.tile.hl { box-shadow: inset 3px 0 0 var(--accentText); }
+
+/* progress */
+.prog { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.prog i { display: block; height: 100%; border-radius: 99px; background: var(--amber); }
+.prog i.danger { background: var(--danger); } .prog i.success { background: var(--success); } .prog i.accent { background: var(--accentText); }
+
+/* summary card + stat */
+.summary { background: var(--brandContainer); border: 1px solid var(--brandContainerBorder); border-radius: 16px; padding: 16px; }
+.stat { text-align: left; }
+.stat .v { font-size: calc(var(--ts) * 14px); font-weight: 800; margin-top: 2px; }
+.stat .v.success { color: var(--successText); } .stat .v.danger { color: var(--dangerText); } .stat .v.accent { color: var(--accentText); }
+
+/* avatar ring */
+.ring { width: 40px; height: 40px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--amber)); flex: none; }
+.ring span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--surface); color: var(--textPrimary); font-weight: 900; font-size: 12px; }
+.ring.big { width: 72px; height: 72px; padding: 3px; } .ring.big span { font-size: 22px; }
+.chipc { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.chipc .dot { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 1.5px solid var(--surface); }
+.chipc i { width: 36px; height: 36px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--textSecondary); border: 1px solid var(--border); }
+.chipc svg { width: 18px; height: 18px; }
+
+/* bottom nav */
+.nav { display: flex; justify-content: space-around; background: var(--surfaceHigh); border-top: 1px solid var(--border); padding: 6px 0 8px; margin-top: auto; }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 48px; color: var(--textTertiary); font-size: calc(var(--ts) * 10px); font-weight: 500; text-decoration: none; border-radius: 12px; }
+.nav a svg { width: 22px; height: 22px; }
+.nav a.active { color: var(--navActive, var(--brand)); font-weight: 700; }
+
+/* banner (offline) */
+.banner { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-md); background: var(--warningContainer); border: 1px solid var(--amberText); color: var(--onWarningContainer); font-size: calc(var(--ts) * 13px); line-height: 1.35; }
+.banner svg { width: 20px; height: 20px; color: var(--amberText); flex: none; }
+.banner .retry { color: var(--amberText); font-weight: 700; background: none; border: 0; min-height: 48px; min-width: 48px; font-size: inherit; }
+
+/* step indicator */
+.steps { display: flex; align-items: center; }
+.steps .c { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--field); color: var(--textTertiary); flex: none; }
+.steps .c.on { background: var(--brand); color: var(--onBrand); }
+.steps .l { flex: 1; height: 2px; background: var(--field); } .steps .l.on { background: var(--brand); }
+
+/* ---- dark: TODAY's rendering vs dark a11y v1.1 (CTO-approved D-1..D-5, D-7 proposal) ---- */
+[data-theme="dark"] .nav a.active { color: var(--brand); }                        /* D-2 today */
+[data-theme="dark"] .pill.danger { color: var(--danger); }                        /* D-4 today */
+[data-theme="dark"] .pill.success { color: var(--success); }
+[data-theme="darkA11y"] .nav a.active { color: var(--accentText); }               /* D-2 v1.1 */
+[data-theme="darkA11y"] .fld .in.focused { border-color: var(--focusRing); border-width: 2px; } /* D-3 v1.1 */
+[data-theme="darkA11y"] .pill.accent { color: var(--textPrimary); }               /* D-7 proposal: white label, lavender icon */
+[data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
+.fld .in.focused { border-width: 1.2px; }
+.nav a.active svg { color: inherit; }
+/* glyph colours on tinted tiles: dark = graphic roles (today), light = *Text roles (UX-THEME-8 check group "Glyphs") */
+[data-theme="dark"], [data-theme="darkA11y"] { --gAmber: var(--amber); --gSuccess: var(--success); --gDanger: var(--danger); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+[data-theme="light"] { --gAmber: var(--amberText); --gSuccess: var(--successText); --gDanger: var(--dangerText); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--g, var(--c)); flex: none; }
+.ci svg { width: 19px; height: 19px; }
+.cm { flex: 1; min-width: 0; } .cn { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+/* icon sprite helper */
+svg.i { width: 1em; height: 1em; fill: currentColor; }
+
+/* ---- Theme tokens (generated) ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0F0A1E;
+  --backgroundGradientStart: #2A0F6E;
+  --backgroundGradientEnd: #0F0A1E;
+  --surface: #1A1030;
+  --surfaceHigh: #251840;
+  --card: rgba(255,255,255,0.08);
+  --cardHigh: rgba(255,255,255,0.13);
+  --field: rgba(255,255,255,0.10);
+  --border: rgba(255,255,255,0.12);
+  --borderStrong: rgba(255,255,255,0.12);
+  --textPrimary: #FFFFFF;
+  --textSecondary: rgba(255,255,255,0.70);
+  --textTertiary: rgba(255,255,255,0.45);
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #A78BFA;
+  --amber: #F59E0B;
+  --amberText: #FCD34D;
+  --success: #10B981;
+  --successText: #6EE7B7;
+  --danger: #EF4444;
+  --dangerText: #FCA5A5;
+  --scrim: rgba(0,0,0,0.54);
+  --shadow: rgba(0,0,0,0);
+  --focusRing: #A78BFA;
+  --warningContainer: #3B2F0B;
+  --onWarningContainer: #FDE68A;
+  --chartBlue: #93C5FD;
+  --brandContainer: rgba(108,46,250,0.30);
+  --brandContainerBorder: rgba(108,46,250,0.40);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #F4F0FF;
+  --backgroundGradientStart: #E4DAFF;
+  --backgroundGradientEnd: #F4F0FF;
+  --surface: #F8F6FF;
+  --surfaceHigh: #FFFFFF;
+  --card: #FFFFFF;
+  --cardHigh: #EFE9FF;
+  --field: #ECE7FA;
+  --border: #E2DBF3;
+  --borderStrong: #837CA0;
+  --textPrimary: #0F0A1E;
+  --textSecondary: #4A4466;
+  --textTertiary: #59527A;
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #5B21D9;
+  --amber: #C2620A;
+  --amberText: #92400E;
+  --success: #059669;
+  --successText: #065F46;
+  --danger: #EF4444;
+  --dangerText: #A31B1B;
+  --scrim: rgba(15,10,30,0.48);
+  --shadow: rgba(46,20,110,0.12);
+  --focusRing: #5B21D9;
+  --warningContainer: #FEF3C7;
+  --onWarningContainer: #78350F;
+  --chartBlue: #1D4ED8;
+  --brandContainer: rgba(108,46,250,0.08);
+  --brandContainerBorder: rgba(108,46,250,0.24);
+}
+
+
+
+.auth { padding: 20px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo .wm { font-size: calc(var(--ts) * 18px); font-weight: 800; color: var(--textPrimary); }
+.logo .me { color: var(--logoMe); }
+[data-theme="dark"], [data-theme="darkA11y"] { --logoMe: var(--accent); }
+[data-theme="light"] { --logoMe: #6C2EFA; } /* brand-logo sheet, light lockup: BmLogo is on the allow-list */
+.fields { display: grid; gap: 14px; }
+.fld .val { flex: 1; }
+.fld .in { position: relative; }
+.fld .in .ph, .fld .in .val { flex: 1; }
+.eye { margin-left: auto; width: 48px; height: 48px; margin-right: -14px; display: grid; place-items: center; color: var(--textSecondary); }
+.eye svg { width: 20px; height: 20px; }
+.fld .in:has(.eye) svg { color: inherit; }
+.fld .in > span:first-child svg { color: var(--textTertiary); }
+.str { margin-top: 12px; } .str .row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.str .sl { font-size: calc(var(--ts) * 12px); font-weight: 800; }
+.str .sl.neutral { color: var(--textTertiary); } .str .sl.danger { color: var(--dangerText); } .str .sl.amber { color: var(--amberText); } .str .sl.success { color: var(--successText); }
+.prog { background: var(--field); } .prog i.neutral { background: var(--textTertiary); }
+.eb { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); color: var(--dangerText); font-size: calc(var(--ts) * 13px); line-height: 1.35; font-weight: 700; }
+.eb svg { width: 20px; height: 20px; flex: none; }
+.banner.lock { align-items: flex-start; } .banner.lock b { font-weight: 800; }
+.lnk { color: var(--accentText); text-decoration: none; font-weight: 700; } .lnk.big { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; }
+.lnk2 { color: var(--textSecondary); display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; font-size: calc(var(--ts) * 14px); font-weight: 500; text-decoration: none; }
+.bm-btn.locked { background: var(--field); border-color: var(--borderStrong); color: var(--textSecondary); cursor: not-allowed; }
+.bm-btn.locked svg { width: 18px; height: 18px; } .bm-btn .cd { font-variant-numeric: tabular-nums; }
+.bm-btn.busy { background: var(--brand); color: var(--onBrand); cursor: progress; }
+.fld .in.focused { box-shadow: none; }
+.authf.wide { width: 100%; }
+.authbare { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.wideframe .auth { width: 100%; max-width: 560px; margin: 0 auto; }
+.wideframe { min-height: 760px; height: auto; display: block; }
+.wideframe .wcol { margin: 0 auto; height: 100%; min-height: 758px; }
+
+.sw { position: relative; width: 36px; height: 20px; border-radius: 14px; flex: none; background: var(--success); }
+.sw::after { content: ""; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--onBrand); }
+.sw.off { background: var(--field); border: 1px solid var(--borderStrong); } .sw.off::after { right: auto; left: 2px; top: 2px; background: var(--textTertiary); }
+[data-theme="darkA11y"] .sw::after { background: var(--background); }
+.pf-hdr { padding: 16px 20px 24px; background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); text-align: center; }
+.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-bottom: 1px solid var(--border); }
+.pf-stats > div { padding: 12px 4px; text-align: center; border-right: 1px solid var(--border); } .pf-stats > div:last-child { border-right: 0; }
+.pf-body { padding: 16px; }
+.badge48 { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; }
+.badge48 svg { width: 28px; height: 28px; }
+.badge48.brand { background: color-mix(in srgb, var(--brand) 20%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); color: var(--accentText); }
+.badge48.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); color: var(--amberText); }
+.badge48.success { background: color-mix(in srgb, var(--success) 18%, transparent); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); color: var(--successText); }
+.backbtn { width: 48px; height: 48px; margin-left: -12px; display: grid; place-items: center; color: var(--textPrimary); background: none; border: 0; border-radius: 50%; }
+.backbtn svg { width: 24px; height: 24px; }
+.note-ok { display: flex; gap: 8px; color: var(--successText); font-size: calc(var(--ts) * 12px); line-height: 1.4; margin-top: 12px; } .note-ok svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.resend { display: flex; justify-content: center; margin-top: 4px; }
+.resend a, .resend span { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; font-size: calc(var(--ts) * 14px); font-weight: 700; text-decoration: none; }
+.resend a { color: var(--accentText); } .resend span { color: var(--textSecondary); font-weight: 500; } .resend svg { width: 16px; height: 16px; } .resend .cd { font-variant-numeric: tabular-nums; font-weight: 700; }
+.otp.big { margin: 8px 0 4px; }
+.otpmsg { display: flex; gap: 6px; justify-content: center; margin-top: 8px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); } .otpmsg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.dlgstage { position: relative; height: 640px; overflow: hidden; border-radius: 26px; background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8; font-size: calc(var(--ts) * 14px); }
+.dlgstage .bg { padding: 16px; opacity: 1; }
+.dlgstage .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+.dlg { position: absolute; z-index: 3; left: 40px; right: 40px; top: 50%; transform: translateY(-50%); background: var(--surfaceHigh); border-radius: var(--r-xl); padding: 24px; box-shadow: 0 12px 32px var(--shadow); max-height: 92%; overflow: auto; }
+.dlgstage.w { width: 100%; }
+.dlg.wide { left: 50%; right: auto; width: 360px; transform: translate(-50%, -50%); }
+.dlg h2 { margin: 0 0 16px; font-size: calc(var(--ts) * 24px); font-weight: 400; color: var(--textPrimary); line-height: 1.2; }
+.dlg .ff { display: block; margin-bottom: 10px; }
+.dlg .ff .box { display: block; min-height: 56px; padding: 8px 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md); }
+.dlg .ff .box small { display: block; font-size: calc(var(--ts) * 12px); color: var(--textSecondary); }
+.dlg .ff .box span { display: block; color: var(--textPrimary); font-size: calc(var(--ts) * 14px); margin-top: 2px; }
+.dlg .ff.focus .box { border-color: var(--brand); border-width: 1.2px; } .dlg .ff.err .box { border-color: var(--danger); }
+.dlg .ff .msg { display: flex; gap: 6px; margin: 6px 4px 0; color: var(--dangerText); font-size: calc(var(--ts) * 12px); } .dlg .ff .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tb { min-height: 48px; min-width: 64px; padding: 0 14px; border: 0; background: none; border-radius: var(--r-xl); font-size: calc(var(--ts) * 14px); font-weight: 700; color: var(--accentText); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.tb.cancel { color: var(--textSecondary); font-weight: 500; } .tb[disabled] { opacity: .5; cursor: not-allowed; }
+.tb.focus { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+.tb .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+.snack { position: absolute; z-index: 4; left: 16px; right: 16px; bottom: 16px; padding: 14px 16px; border-radius: var(--r-xs); background: var(--textPrimary); color: var(--background); font-size: calc(var(--ts) * 14px); line-height: 1.4; box-shadow: 0 6px 18px var(--shadow); }
+.wideframe.p { position: relative; width: min(1024px, 100%); height: 700px; background: var(--background); display: flex; justify-content: center; overflow: hidden; border-radius: 12px; border: 1px solid #9C93B8; color: var(--textPrimary); }
+.wideframe.p .wcol { width: 560px; max-width: 100%; height: 100%; background: var(--surface); border-left: 1px solid var(--border); border-right: 1px solid var(--border); overflow: hidden; position: relative; }
+.wideframe.p .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+
+.ob { display: flex; flex-direction: column; min-height: 780px; padding: 20px; background: linear-gradient(135deg, var(--backgroundGradientStart), var(--backgroundGradientEnd) 62%); }
+.ob .top { display: flex; align-items: center; } .ob .skip { margin-left: auto; min-height: 48px; padding: 0 12px; color: var(--textSecondary); font-size: calc(var(--ts) * 13px); font-weight: 700; background: none; border: 0; }
+.ob .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0; }
+.ob .ico { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid color-mix(in srgb, var(--c) 38%, transparent); color: var(--g); }
+.ob .ico svg { width: 34px; height: 34px; }
+.ob h2 { margin: 18px 0 0; white-space: pre-line; } .ob .bd { margin: 10px 0 22px; }
+.dots { display: flex; gap: 6px; margin-bottom: 24px; } .dots i { display: block; width: 8px; height: 8px; border-radius: 99px; background: var(--textPrimary); opacity: .2; } .dots i.on { width: 22px; opacity: 1; background: var(--dotOn); }
+[data-theme="dark"] { --dotOn: var(--brand); } [data-theme="darkA11y"], [data-theme="light"] { --dotOn: var(--accentText); }
+.spl { min-height: 640px; display: grid; place-items: center; background: linear-gradient(135deg, var(--backgroundGradientStart), var(--backgroundGradientEnd) 62%); text-align: center; padding: 24px; }
+.spl .wm { font-size: calc(var(--ts) * 28px); font-weight: 800; color: var(--textPrimary); margin-top: 14px; } .spl .me { color: var(--logoMe); }
+.ring3 { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--field); border-top-color: var(--accentText); margin: 28px auto 12px; animation: spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ring3 { animation: none; } }
+.ob .pill { }
+.pill.neutral { background: var(--field); color: var(--textSecondary); }
+.txh { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.txh .t { flex: 1; font-size: calc(var(--ts) * 15px); font-weight: 800; }
+.iconb { width: 48px; height: 48px; margin: -6px -8px; display: grid; place-items: center; color: var(--textSecondary); background: none; border: 0; border-radius: 50%; } .iconb svg { width: 24px; height: 24px; }
+.srch { margin: 12px 16px 0; display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); background: var(--field); border: 1px solid var(--borderStrong); color: var(--textTertiary); font-size: calc(var(--ts) * 12px); }
+.srch svg { width: 18px; height: 18px; } .srch.f { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.chips { display: flex; gap: 8px; padding: 6px 16px; overflow: hidden; flex-wrap: wrap; }
+.chip { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border-radius: 99px; font-size: calc(var(--ts) * 12px); font-weight: 700; box-sizing: border-box; border: 1.5px solid transparent; }
+.chip::after { content: ""; position: absolute; inset: -8px 0; } /* 48 dp hit area */
+.chip svg { width: 14px; height: 14px; }
+.chip.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accentText); }
+.chip.success { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--successText); }
+.chip.danger { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--dangerText); }
+.chip.neutral { background: var(--field); color: var(--textSecondary); }
+.chip.sel { border-color: var(--accentText); }
+.tstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 16px 0; }
+.dl { padding: 14px 16px 4px; color: var(--textTertiary); font-size: calc(var(--ts) * 11px); font-weight: 800; text-transform: uppercase; }
+.txr { display: flex; align-items: center; gap: 12px; padding: 11px 12px; min-height: 64px; border-bottom: 1px solid var(--border); } .txr:last-child { border-bottom: 0; }
+.txr .rt { text-align: right; } .txr .am { font-size: calc(var(--ts) * 14px); font-weight: 900; } .txr .mt { display: inline-flex; gap: 3px; align-items: center; font-size: calc(var(--ts) * 11px); color: var(--textTertiary); } .txr .mt svg { width: 12px; height: 12px; }
+.sk { background: var(--field); border-radius: 6px; } .sk.a { animation: pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { .sk.a { animation: none; } }
+.stateblk { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 40px 24px; } .stateblk svg { width: 48px; height: 48px; color: var(--textTertiary); }
+.fabp { position: absolute; right: 16px; bottom: 76px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--brand); color: var(--onBrand); display: grid; place-items: center; box-shadow: 0 6px 16px color-mix(in srgb, var(--brand) 40%, transparent), 0 2px 6px rgba(0,0,0,.25); } .fabp svg { width: 28px; height: 28px; }
+
+</style>
+</head>
+<body>
+<div class="doc"><nav class="top"><a href="index.html">Index</a> <a href="ux-theme-1-tokens.html">UX-THEME-1</a> <a href="ux-theme-4-auth.html">UX-THEME-4</a> <a href="notes-ux-theme-3.md">notes</a></nav>
+  <h1>UX-THEME-3: Splash + onboarding <span class="badge">v1 - In review</span></h1>
+  <p class="lead">Splash (startup gate while the session is restored) and the three onboarding slides on the brand gradient hero (<code>BmScreen(gradient: true)</code>: <code>backgroundGradientStart</code> to <code>backgroundGradientEnd</code> at stop 0.62). Roles only. Text scale: slides scroll vertically when they do not fit (FE-045); the layout is a column with flexible spacers, so nothing is clipped up to 2.0x.</p>
+  <h2>1. Splash</h2><p>Today the splash is a bare "BudgetMe" text and a spinner on the default scaffold. Proposal: the same gradient hero as onboarding, logo mark 72 px (asset, unchanged), wordmark 28/800 ("Me" lavender in dark, brand #6C2EFA in light), a 28 px ring spinner (<code>accentText</code> arc on <code>field</code>), caption "Restoring your session..." (<code>textTertiary</code>, live region). After about 8 s the caption changes to "Taking longer than usual. Still trying...". No page flash between splash and the first screen in either theme (the splash background equals the first onboarding/auth gradient).</p>
+  <div class="pair"><div><div class="frame anim" data-theme="dark"><div class="spl"><div><svg width="72" height="72" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+  <div class="wm"><span>Budget</span><span class="me">Me</span></div><div class="ring3" role="progressbar" aria-label="Restoring your session"></div><div class="caption" role="status">Restoring your session...</div></div></div></div><p class="cap">Dark, splash</p></div><div><div class="frame anim" data-theme="light"><div class="spl"><div><svg width="72" height="72" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+  <div class="wm"><span>Budget</span><span class="me">Me</span></div><div class="ring3" role="progressbar" aria-label="Restoring your session"></div><div class="caption" role="status">Restoring your session...</div></div></div></div><p class="cap">Light, splash</p></div></div><div class="pair"><div><div class="frame anim" data-theme="dark"><div class="spl"><div><svg width="72" height="72" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+  <div class="wm"><span>Budget</span><span class="me">Me</span></div><div class="ring3" role="progressbar" aria-label="Restoring your session"></div><div class="caption" role="status">Taking longer than usual. Still trying...</div></div></div></div><p class="cap">Dark, slow</p></div><div><div class="frame anim" data-theme="light"><div class="spl"><div><svg width="72" height="72" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
+  <div class="wm"><span>Budget</span><span class="me">Me</span></div><div class="ring3" role="progressbar" aria-label="Restoring your session"></div><div class="caption" role="status">Taking longer than usual. Still trying...</div></div></div></div><p class="cap">Light, slow</p></div></div>
+  <h2>2. Onboarding, slides 1 to 3</h2><p>Step indicator = three dots; the active dot is 22 px wide (shape differs, not colour alone) in <code>accentText</code> (today it is <code>brand</code>, which is only about 2:1 on the dark gradient, finding D-9, so the dot moves to accentText in light and dark a11y v1.1). Icon tile: 64 px, radius 18, tint 18 % / border 38 % of the slide colour; icon colours are graphic roles (<code>accentText</code>, <code>amber</code>, <code>success</code>). Pills use the pill rules (text = *Text roles). Primary "Next" / "Get Started" and ghost "I already have an account" (48 high). Skip: 48 high, <code>textSecondary</code>.</p>
+  <div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--accentText);--g:var(--gAccent)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></div><h2 class="t-title">Plan smarter,
+spend better</h2><p class="body bd">Track budgets, investments, and group expenses all in one place. Works offline too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Group plans</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg>Works offline</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>AI insights</span><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Smart alerts</span></div></div>
+  <div class="dots" role="img" aria-label="Page 1 of 3"><i class="on"></i><i class=""></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Dark, slide 1</p></div><div><div class="frame anim" data-theme="light" style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--accentText);--g:var(--gAccent)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></div><h2 class="t-title">Plan smarter,
+spend better</h2><p class="body bd">Track budgets, investments, and group expenses all in one place. Works offline too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Group plans</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg>Works offline</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>AI insights</span><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Smart alerts</span></div></div>
+  <div class="dots" role="img" aria-label="Page 1 of 3"><i class="on"></i><i class=""></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Light, slide 1</p></div></div><div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--amber);--g:var(--gAmber)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></div><h2 class="t-title">Every rupee
+has a place</h2><p class="body bd">Create budgets, map categories, and record spending with the same structure your family or business uses.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Budget alerts</span><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z"/></svg>Category rules</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>Reports</span></div></div>
+  <div class="dots" role="img" aria-label="Page 2 of 3"><i class=""></i><i class="on"></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Dark, slide 2</p></div><div><div class="frame anim" data-theme="light" style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--amber);--g:var(--gAmber)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></div><h2 class="t-title">Every rupee
+has a place</h2><p class="body bd">Create budgets, map categories, and record spending with the same structure your family or business uses.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Budget alerts</span><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z"/></svg>Category rules</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>Reports</span></div></div>
+  <div class="dots" role="img" aria-label="Page 2 of 3"><i class=""></i><i class="on"></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Light, slide 2</p></div></div><div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--success);--g:var(--gSuccess)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg></div><h2 class="t-title">Works offline,
+syncs safely</h2><p class="body bd">Capture expenses anywhere, queue changes per device, and sync back with conflict-aware versioning.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>Offline queue</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>Secure sync</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Family groups</span></div></div>
+  <div class="dots" role="img" aria-label="Page 3 of 3"><i class=""></i><i class=""></i><i class="on"></i></div>
+  <button class="bm-btn primary">Get Started <svg style="transform:rotate(180deg)" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Dark, slide 3</p></div><div><div class="frame anim" data-theme="light" style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--success);--g:var(--gSuccess)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg></div><h2 class="t-title">Works offline,
+syncs safely</h2><p class="body bd">Capture expenses anywhere, queue changes per device, and sync back with conflict-aware versioning.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>Offline queue</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>Secure sync</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Family groups</span></div></div>
+  <div class="dots" role="img" aria-label="Page 3 of 3"><i class=""></i><i class=""></i><i class="on"></i></div>
+  <button class="bm-btn primary">Get Started <svg style="transform:rotate(180deg)" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Light, slide 3</p></div></div>
+  <h2>3. Large text and wide</h2><div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1.3"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--accentText);--g:var(--gAccent)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></div><h2 class="t-title">Plan smarter,
+spend better</h2><p class="body bd">Track budgets, investments, and group expenses all in one place. Works offline too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Group plans</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg>Works offline</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>AI insights</span><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Smart alerts</span></div></div>
+  <div class="dots" role="img" aria-label="Page 1 of 3"><i class="on"></i><i class=""></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Dark, text 1.3 (scrolls)</p></div><div><div class="frame anim" data-theme="light" style="--ts:1.3"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--accentText);--g:var(--gAccent)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></div><h2 class="t-title">Plan smarter,
+spend better</h2><p class="body bd">Track budgets, investments, and group expenses all in one place. Works offline too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Group plans</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg>Works offline</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>AI insights</span><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Smart alerts</span></div></div>
+  <div class="dots" role="img" aria-label="Page 1 of 3"><i class="on"></i><i class=""></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div><p class="cap">Light, text 1.3 (scrolls)</p></div></div>
+  <div class="pair one"><div><div class="wideframe p anim" data-theme="dark" style="height:780px"><div class="wcol" style="background:none"><div class="obw anim"  style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--accentText);--g:var(--gAccent)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></div><h2 class="t-title">Plan smarter,
+spend better</h2><p class="body bd">Track budgets, investments, and group expenses all in one place. Works offline too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Group plans</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg>Works offline</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>AI insights</span><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Smart alerts</span></div></div>
+  <div class="dots" role="img" aria-label="Page 1 of 3"><i class="on"></i><i class=""></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div></div></div><p class="cap" style="max-width:none">dark 1024 (560 px column over the gradient)</p></div><div><div class="wideframe p anim" data-theme="light" style="height:780px"><div class="wcol" style="background:none"><div class="obw anim"  style="--ts:1"><div class="ob">
+  <div class="top"><div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg><span class="wm"><span>Budget</span><span class="me">Me</span></span></div><button class="skip">Skip</button></div>
+  <div class="mid"><div class="ico" style="--c:var(--accentText);--g:var(--gAccent)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg></div><h2 class="t-title">Plan smarter,
+spend better</h2><p class="body bd">Track budgets, investments, and group expenses all in one place. Works offline too.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Group plans</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z"/></svg>Works offline</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>AI insights</span><span class="pill danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Smart alerts</span></div></div>
+  <div class="dots" role="img" aria-label="Page 1 of 3"><i class="on"></i><i class=""></i><i class=""></i></div>
+  <button class="bm-btn primary">Next <svg style="" class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div></div></div><p class="cap" style="max-width:none">light 1024 (560 px column over the gradient)</p></div></div>
+  <h2>4. Redlines</h2><div class="scroll"><table class="t"><tbody>
+  <tr><td>Header row</td><td><code>BmLogo</code> left, Skip right (48 high), padding 20</td></tr>
+  <tr><td>Title</td><td>24/800 <code>textPrimary</code> (2 lines, line break kept), body 14 <code>textSecondary</code> 1.5; spacing 18 / 10 / 22</td></tr>
+  <tr><td>Dots</td><td>8 x 8, active 22 x 8; inactive <code>textPrimary</code> 20 %, active <code>accentText</code>; 6 apart; semantics "Page n of 3"; swipe or Next</td></tr>
+  <tr><td>Contrast</td><td>pill text and icon glyphs over the gradient start are in tokens.md (Onboarding group), light and dark a11y pass</td></tr></tbody></table></div></div>
+
+</body>
+</html>
