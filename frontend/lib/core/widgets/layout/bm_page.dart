@@ -15,6 +15,13 @@ const double bmMaxContentWidth = BmLayout.maxContentWidth;
 /// Gap between the status bar and the first header row, used by every page header.
 const double bmHeaderTopGap = 12;
 
+/// True when the whole page (header included) should scroll as one: short viewports (landscape phones) and
+/// large text (> 1.3x). Pages keep a fixed header above a scrolling list otherwise. No global text-scale clamp.
+bool bmScrollWholePage(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return media.size.height < 560 || media.textScaler.scale(1) > 1.3;
+}
+
 /// Centres [child] and limits it to [maxWidth].
 class BmWidthCap extends StatelessWidget {
   const BmWidthCap({

@@ -43,72 +43,95 @@ class HomePage extends ConsumerWidget {
       ),
       // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
       bottomNavigationBar: const BmBottomNav(),
-      body: Column(
-        children: <Widget>[
-          const _HomeHeader(),
-          Expanded(
-            child: AsyncValueView<DashboardData>(
-              value: dashboard,
-              onRetry: () => ref.invalidate(dashboardProvider(scenario)),
-              isEmpty: (d) => d.isEmpty,
-              empty: BmEmptyState(
-                icon: Icons.account_balance_wallet_rounded,
-                title: 'No activity yet',
-                message:
-                    'Add your first income or expense to see your budget here.',
-                actionLabel: 'Add expense',
-                onAction: () => context.push('/add-expense'),
-              ),
-              data: (d) => _HomeContent(data: d),
-            ),
-          ),
-        ],
+      body: _body(context, ref, dashboard),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<DashboardData> dashboard,
+  ) {
+    // Above 1.3x text (or on short screens) the header scrolls with the content (UX-THEME-7 v1.1).
+    final scrollAll = bmScrollWholePage(context);
+    final view = AsyncValueView<DashboardData>(
+      value: dashboard,
+      onRetry: () => ref.invalidate(dashboardProvider(scenario)),
+      isEmpty: (d) => d.isEmpty,
+      empty: BmEmptyState(
+        icon: Icons.account_balance_wallet_rounded,
+        title: 'No activity yet',
+        message: 'Add your first income or expense to see your budget here.',
+        actionLabel: 'Add expense',
+        onAction: () => context.push('/add-expense'),
       ),
+      data: (d) => _HomeContent(data: d, scrollable: !scrollAll),
+    );
+    if (scrollAll) {
+      return SingleChildScrollView(
+        child: Column(children: <Widget>[const _HomeHeader(), view]),
+      );
+    }
+    return Column(
+      children: <Widget>[const _HomeHeader(), Expanded(child: view)],
     );
   }
 }
 
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.data});
+  const _HomeContent({required this.data, this.scrollable = true});
 
   final DashboardData data;
 
+  /// False when an ancestor scrolls the whole page (header included).
+  final bool scrollable;
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
+    final stats = <Widget>[
+      _QuickStatCard(
+        label: 'Income',
+        value: formatInr(data.income),
+        color: context.bm.success,
+      ),
+      _QuickStatCard(
+        label: 'Expense',
+        value: formatInr(data.spent),
+        color: context.bm.danger,
+      ),
+      _QuickStatCard(
+        label: 'Savings',
+        value: formatInr(data.savings),
+        color: context.bm.accent,
+      ),
+    ];
+    final content = Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           _BudgetSummaryCard(data: data),
           const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _QuickStatCard(
-                  label: 'Income',
-                  value: formatInr(data.income),
-                  color: context.bm.success,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _QuickStatCard(
-                  label: 'Expense',
-                  value: formatInr(data.spent),
-                  color: context.bm.danger,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _QuickStatCard(
-                  label: 'Savings',
-                  value: formatInr(data.savings),
-                  color: context.bm.accent,
-                ),
-              ),
-            ],
-          ),
+          // Stat cards stack at 1.5x text and above (UX-THEME-7 v1.1).
+          if (stack)
+            Column(
+              children: <Widget>[
+                for (var i = 0; i < stats.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(height: 8),
+                  SizedBox(width: double.infinity, child: stats[i]),
+                ],
+              ],
+            )
+          else
+            Row(
+              children: <Widget>[
+                for (var i = 0; i < stats.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: stats[i]),
+                ],
+              ],
+            ),
           const SizedBox(height: 16),
           if (data.insight != null) ...<Widget>[
             _AiInsightBanner(text: data.insight!),
@@ -129,6 +152,7 @@ class _HomeContent extends StatelessWidget {
         ],
       ),
     );
+    return scrollable ? SingleChildScrollView(child: content) : content;
   }
 }
 

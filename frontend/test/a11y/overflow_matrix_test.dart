@@ -1,0 +1,65 @@
+import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
+import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
+import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
+import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:budgetme/features/home/presentation/pages/home_page.dart';
+import 'package:budgetme/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:budgetme/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
+import 'package:budgetme/features/transactions/presentation/pages/add_expense_page.dart';
+import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:budgetme/features/auth/data/auth_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/auth_fakes.dart';
+import '../support/page_harness.dart';
+
+/// FE-040/041/043/044/045: Phase 1/2 pages must not overflow at phone widths, in landscape, or at large text
+/// (real Roboto metrics). No global textScaler clamp: pages scroll or wrap instead.
+void main() {
+  setUpAll(loadRoboto);
+
+  final pages = <String, Widget Function()>{
+    '/': () => const OnboardingPage(),
+    '/register': () => const RegisterPage(),
+    '/login': () => const RegisterPage(startInLoginMode: true),
+    '/otp': () => const OtpPage(),
+    '/forgot-password': () => const ForgotPasswordPage(),
+    '/home': () => const HomePage(),
+    '/transactions': () => const TransactionsPage(),
+    '/add-expense': () => const AddExpensePage(),
+    '/budget-plan': () => const BudgetPlanPage(),
+    '/profile': () => const ProfilePage(),
+    '/notifications': () => const NotificationsPage(),
+    '/sync-status': () => const SyncStatusPage(),
+  };
+
+  final cases = <String, (Size, double)>{
+    '320x568': (const Size(320, 568), 1.0),
+    '360x740': (const Size(360, 740), 1.0),
+    '390x844': (const Size(390, 844), 1.0),
+    'landscape 844x390': (const Size(844, 390), 1.0),
+    '360x740 @1.3x': (const Size(360, 740), 1.3),
+    '360x740 @2.0x': (const Size(360, 740), 2.0),
+  };
+
+  for (final p in pages.entries) {
+    for (final c in cases.entries) {
+      testWidgets('${p.key} ${c.key}: no overflow', (tester) async {
+        await pumpAppPage(
+          tester,
+          p.key.startsWith('/login') ? '/login' : p.key,
+          p.value(),
+          size: c.value.$1,
+          textScale: c.value.$2,
+          overrides: [
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          ],
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

@@ -69,7 +69,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       ),
       // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
       bottomNavigationBar: const BmBottomNav(),
-      body: Column(
+      body: _frame(
+        context,
         children: <Widget>[
           BmPageHeader(
             title: 'Transactions',
@@ -93,8 +94,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             onQuery: (v) => setState(() => _query = v),
             onFilter: (f) => setState(() => _filter = f),
           ),
-          Expanded(
-            child: AsyncValueView<TransactionsData>(
+          _listArea(
+            context,
+            AsyncValueView<TransactionsData>(
               value: async,
               onRetry: () =>
                   ref.invalidate(transactionsProvider(widget.scenario)),
@@ -110,6 +112,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 data: d,
                 visible: _apply(d.entries),
                 filtering: _filter != null || _query.trim().isNotEmpty,
+                inScroll: bmScrollWholePage(context),
               ),
             ),
           ),
@@ -117,6 +120,17 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       ),
     );
   }
+
+  /// Header above a scrolling list normally; the whole page scrolls as one on short screens / large text.
+  Widget _frame(BuildContext context, {required List<Widget> children}) {
+    if (bmScrollWholePage(context)) {
+      return SingleChildScrollView(child: Column(children: children));
+    }
+    return Column(children: children);
+  }
+
+  Widget _listArea(BuildContext context, Widget child) =>
+      bmScrollWholePage(context) ? child : Expanded(child: child);
 }
 
 class _FilterBar extends StatelessWidget {
@@ -245,11 +259,15 @@ class _TransactionsBody extends ConsumerWidget {
     required this.data,
     required this.visible,
     required this.filtering,
+    required this.inScroll,
   });
 
   final TransactionsData data;
   final List<MoneyEntry> visible;
   final bool filtering;
+
+  /// True when an ancestor already scrolls: render in flow instead of Expanded + own scroll view.
+  final bool inScroll;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -267,21 +285,36 @@ class _TransactionsBody extends ConsumerWidget {
     return Column(
       children: <Widget>[
         _SummaryStrip(data: data),
-        Expanded(
-          child: visible.isEmpty
+        if (inScroll)
+          visible.isEmpty
               ? const BmEmptyState(
                   icon: Icons.search_off_rounded,
                   title: 'No matching transactions',
                   message: 'Try a different search or filter.',
                 )
-              : SingleChildScrollView(
+              : Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 84),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: children,
                   ),
-                ),
-        ),
+                )
+        else
+          Expanded(
+            child: visible.isEmpty
+                ? const BmEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matching transactions',
+                    message: 'Try a different search or filter.',
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 84),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: children,
+                    ),
+                  ),
+          ),
       ],
     );
   }
