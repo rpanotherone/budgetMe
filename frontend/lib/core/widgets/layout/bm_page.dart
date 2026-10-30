@@ -91,6 +91,9 @@ class BmPageHeader extends StatelessWidget {
     this.actions = const <Widget>[],
     this.showBack,
     this.bordered = true,
+    this.backIcon = Icons.arrow_back_rounded,
+    this.backTooltip = 'Back',
+    this.onBack,
     super.key,
   });
 
@@ -101,6 +104,11 @@ class BmPageHeader extends StatelessWidget {
   /// null = show when the router can pop.
   final bool? showBack;
   final bool bordered;
+
+  /// The single top-left control: arrow "Back" by default; Add Expense uses a "Close" cross.
+  final IconData backIcon;
+  final String backTooltip;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -123,10 +131,10 @@ class BmPageHeader extends StatelessWidget {
         children: <Widget>[
           if (back)
             IconButton(
-              tooltip: 'Back',
-              onPressed: () => context.pop(),
-              icon: Icon(Icons.arrow_back_rounded,
-                  color: context.bm.textSecondary),
+              tooltip: backTooltip,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: onBack ?? () => context.pop(),
+              icon: Icon(backIcon, color: context.bm.textSecondary),
             ),
           Expanded(
             child: Column(

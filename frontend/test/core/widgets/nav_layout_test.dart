@@ -27,15 +27,18 @@ void main() {
     expect(navIndexForPath('/budget-plan'), 1);
     expect(navIndexForPath('/transactions'), 2);
     expect(navIndexForPath('/add-expense'), 2);
-    expect(navIndexForPath('/groups'), 3);
-    expect(navIndexForPath('/profile'), 4);
+    expect(navIndexForPath('/groups'),
+        -1); // Groups is not a tab (deferred module)
+    expect(navIndexForPath('/profile'), 3);
     expect(navIndexForPath('/reports'), -1);
     expect(navIndexForPath('/'), -1);
   });
 
   test('nav labels are full words', () {
     expect(bmNavDestinations.map((d) => d.label).toList(),
-        <String>['Home', 'Budget', 'Transactions', 'Groups', 'Profile']);
+        <String>['Home', 'Plans', 'Txns', 'Profile']);
+    expect(bmNavDestinations.map((d) => d.spokenLabel ?? d.label).toList(),
+        <String>['Home', 'Budget plans', 'Transactions', 'Profile']);
   });
 
   group('active tab is derived from the route', () {
@@ -43,7 +46,7 @@ void main() {
       '/home': (const HomePage(), 0),
       '/budget-plan': (const BudgetPlanPage(), 1),
       '/transactions': (const TransactionsPage(), 2),
-      '/profile': (const ProfilePage(), 4),
+      '/profile': (const ProfilePage(), 3),
     };
     for (final e in pages.entries) {
       testWidgets('${e.key} highlights tab ${e.value.$2}', (tester) async {
@@ -89,9 +92,9 @@ void main() {
 
       // tab: go replaces, nothing to pop back to
       await tester.tap(find.descendant(
-          of: find.byType(BmBottomNav), matching: find.text('Groups')));
+          of: find.byType(BmBottomNav), matching: find.text('Profile')));
       await tester.pumpAndSettle();
-      expect(find.text('ROUTE:/groups'), findsOneWidget);
+      expect(find.text('ROUTE:/profile'), findsOneWidget);
       expect(router.canPop(), isFalse);
     });
 

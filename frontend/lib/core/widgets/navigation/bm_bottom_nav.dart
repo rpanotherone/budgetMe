@@ -4,18 +4,25 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class BmNavDestination {
-  const BmNavDestination(this.icon, this.label, this.route);
+  const BmNavDestination(this.icon, this.label, this.route, [this.spokenLabel]);
 
   final IconData icon;
+
+  /// Visible label.
   final String label;
   final String route;
+
+  /// Screen-reader name when it differs from the visible (abbreviated) label.
+  final String? spokenLabel;
 }
 
 const List<BmNavDestination> bmNavDestinations = <BmNavDestination>[
+  // Four tabs (FE-042 / UX-THEME-7): Groups and the other module entry points stay deep-link-only until their modules.
   BmNavDestination(Icons.home_rounded, 'Home', '/home'),
-  BmNavDestination(Icons.bar_chart_rounded, 'Budget', '/budget-plan'),
-  BmNavDestination(Icons.swap_horiz_rounded, 'Transactions', '/transactions'),
-  BmNavDestination(Icons.groups_rounded, 'Groups', '/groups'),
+  BmNavDestination(
+      Icons.bar_chart_rounded, 'Plans', '/budget-plan', 'Budget plans'),
+  BmNavDestination(
+      Icons.swap_horiz_rounded, 'Txns', '/transactions', 'Transactions'),
   BmNavDestination(Icons.person_rounded, 'Profile', '/profile'),
 ];
 
@@ -79,7 +86,7 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       selected: active,
       child: BmTap(
-        label: item.label,
+        label: item.spokenLabel ?? item.label,
         onTap: () => context.go(item.route),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),

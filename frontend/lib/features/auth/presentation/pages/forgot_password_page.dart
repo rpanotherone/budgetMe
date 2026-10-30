@@ -158,6 +158,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           children: <Widget>[
             IconButton.filledTonal(
               tooltip: 'Back',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: () => context.go(loginPath),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
