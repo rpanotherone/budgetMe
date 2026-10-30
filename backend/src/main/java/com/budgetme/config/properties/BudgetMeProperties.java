@@ -57,8 +57,11 @@ public class BudgetMeProperties {
         private Jwt jwt = new Jwt();
         private Cors cors = new Cors();
         private RateLimiter rateLimiter = new RateLimiter();
+        private LoginThrottle loginThrottle = new LoginThrottle();
         private boolean exposeDevCodes = false;
         private int otpMaxAttempts = 5;
+        /** Minimum seconds between two OTP sends to the same destination; 0 disables. Must be 0..OTP TTL (600). */
+        private int otpResendCooldownSeconds = 30;
 
         public boolean isExposeDevCodes() {
             return exposeDevCodes;
@@ -66,6 +69,14 @@ public class BudgetMeProperties {
 
         public void setExposeDevCodes(boolean exposeDevCodes) {
             this.exposeDevCodes = exposeDevCodes;
+        }
+
+        public int getOtpResendCooldownSeconds() {
+            return otpResendCooldownSeconds;
+        }
+
+        public void setOtpResendCooldownSeconds(int otpResendCooldownSeconds) {
+            this.otpResendCooldownSeconds = otpResendCooldownSeconds;
         }
 
         public int getOtpMaxAttempts() {
@@ -90,6 +101,14 @@ public class BudgetMeProperties {
 
         public void setCors(Cors cors) {
             this.cors = cors;
+        }
+
+        public LoginThrottle getLoginThrottle() {
+            return loginThrottle;
+        }
+
+        public void setLoginThrottle(LoginThrottle loginThrottle) {
+            this.loginThrottle = loginThrottle;
         }
 
         public RateLimiter getRateLimiter() {
@@ -149,6 +168,55 @@ public class BudgetMeProperties {
 
         public void setAllowedOrigins(List<String> allowedOrigins) {
             this.allowedOrigins = allowedOrigins;
+        }
+    }
+
+    /** Minimal failed-login lockout (fixed windows). The general Bucket4j limiter is module 17. */
+    public static class LoginThrottle {
+        private boolean enabled = true;
+        private int windowMinutes = 15;
+        private int maxFailuresPerIdentifierIp = 10;
+        private int maxFailuresPerIdentifier = 50;
+        private int maxFailuresPerIp = 100;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public int getWindowMinutes() {
+            return windowMinutes;
+        }
+
+        public void setWindowMinutes(int windowMinutes) {
+            this.windowMinutes = windowMinutes;
+        }
+
+        public int getMaxFailuresPerIdentifierIp() {
+            return maxFailuresPerIdentifierIp;
+        }
+
+        public void setMaxFailuresPerIdentifierIp(int v) {
+            this.maxFailuresPerIdentifierIp = v;
+        }
+
+        public int getMaxFailuresPerIdentifier() {
+            return maxFailuresPerIdentifier;
+        }
+
+        public void setMaxFailuresPerIdentifier(int v) {
+            this.maxFailuresPerIdentifier = v;
+        }
+
+        public int getMaxFailuresPerIp() {
+            return maxFailuresPerIp;
+        }
+
+        public void setMaxFailuresPerIp(int v) {
+            this.maxFailuresPerIp = v;
         }
     }
 

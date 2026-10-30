@@ -3,6 +3,7 @@
 /// /transactions (ignored in release builds).
 enum MockScenario {
   data,
+  overBudget,
   loading,
   empty,
   error;

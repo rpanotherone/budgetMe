@@ -1,6 +1,10 @@
 package com.budgetme.users.service;
 
+import com.budgetme.common.exception.ConflictException;
+import com.budgetme.common.exception.DuplicateKeys;
 import com.budgetme.common.exception.ResourceNotFoundException;
+import com.budgetme.common.text.NameRules;
+import com.budgetme.common.text.PhoneRules;
 import com.budgetme.common.exception.UnauthorizedException;
 import com.budgetme.users.dto.UpdateUserProfileRequest;
 import com.budgetme.users.dto.UserProfileResponse;
@@ -34,10 +38,18 @@ public class UserProfileServiceImpl implements UserProfileService {
         User user = findCurrentUser(principal);
 
         if (request.phone() != null) {
-            user.setPhone(request.phone());
+            if (request.phone().isBlank()) {
+                user.setPhone(null); // an empty value clears the number
+            } else {
+                String phone = PhoneRules.normalize(request.phone());
+                if (!phone.equals(user.getPhone()) && userRepository.existsByPhone(phone)) {
+                    throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
+                }
+                user.setPhone(phone);
+            }
         }
         if (request.fullName() != null) {
-            user.setFullName(request.fullName().trim());
+            user.setFullName(NameRules.normalizeName(request.fullName()));
         }
         if (request.avatarUrl() != null) {
             user.setAvatarUrl(request.avatarUrl());
@@ -49,13 +61,22 @@ public class UserProfileServiceImpl implements UserProfileService {
             user.setLocale(request.locale());
         }
 
-        return userProfileMapper.toResponse(userRepository.save(user));
+        try {
+            return userProfileMapper.toResponse(userRepository.saveAndFlush(user));
+        } catch (org.springframework.dao.DataIntegrityViolationException race) {
+            throw DuplicateKeys.toConflict(race);
+        }
     }
 
     private User findCurrentUser(Principal principal) {
         String email = currentUserEmail(principal);
-        return userRepository.findByEmailIgnoreCase(email)
+        User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Current user profile was not found"));
+        if (user.getStatus() != com.budgetme.common.enums.UserStatus.ACTIVE) {
+            // BE-045: zero-cost check, the row is loaded anyway; a token of an account deactivated after issue is refused.
+            throw new UnauthorizedException("Authentication required");
+        }
+        return user;
     }
 
     private String currentUserEmail(Principal principal) {

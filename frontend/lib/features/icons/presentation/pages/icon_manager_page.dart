@@ -16,7 +16,7 @@ class IconManagerPage extends StatefulWidget {
 
 class _IconManagerPageState extends State<IconManagerPage> {
   int _icon = 0;
-  int _color = 0;
+  int _color = 1; // brand (index 0 is chartBlue)
 
   @override
   Widget build(BuildContext context) {

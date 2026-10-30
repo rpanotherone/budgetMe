@@ -53,7 +53,7 @@ class UserProfileServiceImplTest {
     void updateCurrentUserUpdatesOnlyProvidedFields() {
         User user = user();
         when(userRepository.findByEmailIgnoreCase("user@example.com")).thenReturn(Optional.of(user));
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UpdateUserProfileRequest request = new UpdateUserProfileRequest(
                 null,
@@ -69,7 +69,7 @@ class UserProfileServiceImplTest {
         assertThat(response.phone()).isEqualTo("+911234567890");
         assertThat(response.avatarUrl()).isEqualTo("https://cdn.example.com/avatar.png");
         assertThat(response.locale()).isEqualTo("en-IN");
-        verify(userRepository).save(user);
+        verify(userRepository).saveAndFlush(user);
     }
 
     @Test

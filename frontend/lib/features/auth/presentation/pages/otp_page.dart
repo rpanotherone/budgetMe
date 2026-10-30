@@ -168,32 +168,38 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            IconButton.filledTonal(
-              tooltip: 'Back',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              onPressed: () => context.canPop()
-                  ? context.pop()
-                  : context.go('/register?mode=login'),
-              icon: const Icon(Icons.arrow_back_rounded),
-            ),
-            const SizedBox(height: 18),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: c.brand.withValues(alpha: 0.2),
-                border: Border.all(color: c.brand.withValues(alpha: 0.35)),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(
-                  Icons.verified_user_rounded,
-                  color: c.accentText,
-                  size: 28,
+            // Back (top-left, 48 dp) and the badge share one row to keep the page compact.
+            Row(
+              children: <Widget>[
+                IconButton.filledTonal(
+                  tooltip: 'Back',
+                  constraints:
+                      const BoxConstraints(minWidth: 48, minHeight: 48),
+                  onPressed: () => context.canPop()
+                      ? context.pop()
+                      : context.go('/register?mode=login'),
+                  icon: const Icon(Icons.arrow_back_rounded),
                 ),
-              ),
+                const SizedBox(width: 14),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.brand.withValues(alpha: 0.2),
+                    border: Border.all(color: c.brand.withValues(alpha: 0.35)),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(
+                      Icons.verified_user_rounded,
+                      color: c.accentText,
+                      size: 28,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             Text('Verify your login', style: context.bmText.pageTitle),
             const SizedBox(height: 6),
             Text(
@@ -268,9 +274,14 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               ),
             ],
             const SizedBox(height: 20),
-            BmButton(
-              label: _loading ? 'Verifying...' : 'Verify OTP',
-              onPressed: _loading || !codeComplete ? null : _verifyOtp,
+            // aria-disabled look until 6 digits are typed (UX-THEME-5); the handler ignores an incomplete code. The
+            // button itself stays tappable so a fast type-then-tap (before the next frame) is never lost.
+            Opacity(
+              opacity: codeComplete || _loading ? 1 : 0.5,
+              child: BmButton(
+                label: _loading ? 'Verifying...' : 'Verify OTP',
+                onPressed: _loading ? null : _verifyOtp,
+              ),
             ),
             const SizedBox(height: 12),
             Center(child: _resendLine(context)),

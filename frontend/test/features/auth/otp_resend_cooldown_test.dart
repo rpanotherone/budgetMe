@@ -165,18 +165,35 @@ void main() {
       expect(find.bySemanticsLabel('Digit 1 of 6'), findsOneWidget);
       expect(find.bySemanticsLabel('Digit 6 of 6'), findsOneWidget);
       TextButton verify() => _button(tester, 'Verify OTP');
-      expect(verify().onPressed, isNull);
+      // looks disabled (dimmed) until 6 digits; tapping an incomplete code does nothing
+      expect(
+          find
+              .ancestor(
+                  of: find.text('Verify OTP'), matching: find.byType(Opacity))
+              .first,
+          findsOneWidget);
+      await tester.tap(find.text('Verify OTP'));
+      await tester.pump();
+      expect(repo.otpCalls, 0);
 
       final otpField = find.byType(TextField).last;
       await tester.enterText(otpField, '12');
       await tester.pump();
-      expect(verify().onPressed, isNull);
 
       // paste "123 456" / dashes: non-digits dropped
       await tester.enterText(otpField, '123 456');
       await tester.pump();
       expect(tester.widget<TextField>(otpField).controller!.text, '123456');
       expect(verify().onPressed, isNotNull);
+      expect(
+          tester
+              .widget<Opacity>(find
+                  .ancestor(
+                      of: find.text('Verify OTP'),
+                      matching: find.byType(Opacity))
+                  .first)
+              .opacity,
+          1);
 
       // extra digits are ignored
       await tester.enterText(otpField, '1234567890');

@@ -48,8 +48,8 @@ class _AllocationBars extends StatelessWidget {
       (label: 'Stocks', height: 82, color: context.bm.brand),
       (label: 'MF', height: 58, color: context.bm.success),
       (label: 'Gold', height: 36, color: context.bm.amber),
-      (label: 'FD', height: 26, color: context.bm.chartPalette[4]),
-      (label: 'RE', height: 18, color: context.bm.chartPalette[5]),
+      (label: 'FD', height: 26, color: context.bm.chartPalette[5]),
+      (label: 'RE', height: 18, color: context.bm.chartPalette[6]),
     ];
 
     return BmCard(

@@ -4,6 +4,7 @@ import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/mock/mock_scenario.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/time/clock.dart';
+import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
@@ -57,14 +58,6 @@ class HomePage extends ConsumerWidget {
     final view = AsyncValueView<DashboardData>(
       value: dashboard,
       onRetry: () => ref.invalidate(dashboardProvider(scenario)),
-      isEmpty: (d) => d.isEmpty,
-      empty: BmEmptyState(
-        icon: Icons.account_balance_wallet_rounded,
-        title: 'No activity yet',
-        message: 'Add your first income or expense to see your budget here.',
-        actionLabel: 'Add expense',
-        onAction: () => context.push('/add-expense'),
-      ),
       data: (d) => _HomeContent(data: d, scrollable: !scrollAll),
     );
     if (scrollAll) {
@@ -277,7 +270,47 @@ class _BudgetSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percent = (data.usedFraction * 100).round();
+    final percent = data.percentUsed;
+    final over = data.overBudget;
+    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
+    final amount = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text('${data.monthLabel} Budget', style: context.bmText.caption),
+        const SizedBox(height: 4),
+        Text.rich(
+          TextSpan(
+            text: formatInr(data.spent),
+            children: <InlineSpan>[
+              if (data.budget > 0)
+                TextSpan(
+                  text: ' / ${formatInr(data.budget)}',
+                  style: TextStyle(
+                    color: context.bm.textTertiary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+            ],
+          ),
+          style: TextStyle(
+            color: context.bm.textPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    );
+    final pill = BmPill(
+      label: '$percent% used',
+      color: over
+          ? context.bm.danger
+          : (data.budget <= 0 ? context.bm.accent : context.bm.amber),
+      icon: over
+          ? Icons.error_outline_rounded
+          : (data.budget <= 0 ? Icons.speed_rounded : Icons.speed_rounded),
+    );
+    final barColor = over ? context.bm.danger : context.bm.amber;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.bm.brandContainer,
@@ -288,53 +321,28 @@ class _BudgetSummaryCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text('${data.monthLabel} Budget',
-                          style: context.bmText.caption),
-                      const SizedBox(height: 4),
-                      Text.rich(
-                        TextSpan(
-                          text: formatInr(data.spent),
-                          children: <InlineSpan>[
-                            TextSpan(
-                              text: ' / ${formatInr(data.budget)}',
-                              style: TextStyle(
-                                color: context.bm.textTertiary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                        style: TextStyle(
-                          color: context.bm.textPrimary,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                BmPill(
-                  label: '$percent% used',
-                  color: context.bm.amber,
-                  icon: Icons.speed_rounded,
-                ),
-              ],
-            ),
+            // at 1.5x text and above the pill wraps below the amount (UX-THEME-7 v1.1)
+            if (stack)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[amount, const SizedBox(height: 8), pill],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[Expanded(child: amount), pill],
+              ),
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: LinearProgressIndicator(
                 value: data.usedFraction,
                 minHeight: 7,
-                color: context.bm.amber,
+                color: barColor,
+                semanticsLabel: over
+                    ? 'Budget used, $percent percent, over budget'
+                    : 'Budget used, $percent percent',
+                semanticsValue: data.usedFraction.toStringAsFixed(2),
                 backgroundColor: context.bm.textPrimary.withValues(alpha: 0.12),
               ),
             ),
@@ -346,8 +354,14 @@ class _BudgetSummaryCard extends StatelessWidget {
                 Text('Spent: ${formatInr(data.spent)}',
                     style: context.bmText.caption),
                 const SizedBox(width: 12),
-                Text('Left: ${formatInr(data.left)}',
-                    style: context.bmText.caption),
+                if (over)
+                  Text('Over by: ${formatInr(data.overBy)}',
+                      style: context.bmText.caption.copyWith(
+                          color: context.bm.dangerText,
+                          fontWeight: FontWeight.w700))
+                else
+                  Text('Left: ${formatInr(data.left)}',
+                      style: context.bmText.caption),
               ],
             ),
           ],
@@ -509,6 +523,13 @@ class _TopCategoriesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (categories.isEmpty) {
+      return _EmptyCard(
+        icon: Icons.pie_chart_outline_rounded,
+        title: 'No spending yet',
+        message: 'Your top spending categories will appear here.',
+      );
+    }
     return BmCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Column(
@@ -553,7 +574,7 @@ class _CategoryRow extends StatelessWidget {
                 width: 34,
                 height: 34,
                 child: Icon(category.icon,
-                    color: context.bm.tone(category.tone), size: 19),
+                    color: context.bm.glyph(category.tone), size: 19),
               ),
             ),
             const SizedBox(width: 12),
@@ -575,7 +596,10 @@ class _CategoryRow extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: progress.clamp(0, 1),
                       minHeight: 4,
-                      color: context.bm.tone(category.tone),
+                      semanticsLabel:
+                          '${category.name} budget used, $percent percent',
+                      semanticsValue: progress.clamp(0, 1).toStringAsFixed(2),
+                      color: context.bm.glyph(category.tone),
                       backgroundColor:
                           context.bm.textPrimary.withValues(alpha: 0.08),
                     ),
@@ -621,6 +645,15 @@ class _RecentTransactionsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
+    if (entries.isEmpty) {
+      return _EmptyCard(
+        icon: Icons.receipt_long_rounded,
+        title: 'No transactions yet',
+        message: 'Add your first expense to see it here.',
+        actionLabel: 'Add expense',
+        onAction: () => context.push('/add-expense'),
+      );
+    }
     return Column(
       children: <Widget>[
         for (var i = 0; i < entries.length; i++) ...<Widget>[
@@ -656,7 +689,8 @@ class _TransactionRow extends StatelessWidget {
             child: SizedBox(
               width: 34,
               height: 34,
-              child: Icon(entry.category.icon, color: color, size: 19),
+              child: Icon(entry.category.icon,
+                  color: context.bm.glyph(entry.category.tone), size: 19),
             ),
           ),
           const SizedBox(width: 12),
@@ -689,6 +723,53 @@ class _TransactionRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// An empty card (icon, title, message, optional action) for Home sections with no data yet (UX-THEME-7).
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return BmCard(
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          children: <Widget>[
+            Icon(icon, color: context.bm.accentText, size: 32),
+            const SizedBox(height: 8),
+            Text(title,
+                textAlign: TextAlign.center,
+                style: context.bmText.sectionTitle),
+            const SizedBox(height: 4),
+            Text(message,
+                textAlign: TextAlign.center, style: context.bmText.caption),
+            if (actionLabel != null && onAction != null) ...<Widget>[
+              const SizedBox(height: 12),
+              BmButton(
+                label: actionLabel!,
+                variant: BmButtonVariant.secondary,
+                fullWidth: false,
+                onPressed: onAction,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -71,11 +71,47 @@ void main() {
           tester, '/home', const HomePage(scenario: MockScenario.empty),
           overrides: [_clock()]);
       drainOverflow(tester);
-      expect(find.text('No activity yet'), findsOneWidget);
+      expect(find.text('₹0'), findsWidgets);
+      expect(find.text('0% used'), findsOneWidget);
+      expect(find.text('No spending yet'), findsOneWidget);
+      expect(find.text('No transactions yet'), findsOneWidget);
+      expect(
+          find.text('Add your first expense to see it here.'), findsOneWidget);
       await tester.tap(find.text('Add expense').last);
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:/add-expense'), findsOneWidget);
       expect(router.canPop(), isTrue);
+    });
+
+    testWidgets('over budget: danger pill, Over by, full bar (UX-THEME-7)',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpAppPage(
+          tester, '/home', const HomePage(scenario: MockScenario.overBudget),
+          size: const Size(430, 1600), overrides: [_clock()]);
+      drainOverflow(tester);
+      expect(find.text('111% used'), findsOneWidget);
+      expect(find.text('Over by: ₹6,800'), findsOneWidget);
+      expect(find.text('Left: ₹17,200'), findsNothing);
+      expect(find.bySemanticsLabel('Budget used, 111 percent, over budget'),
+          findsOneWidget);
+      expect(find.text('Reliance Fresh'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('large text: header scrolls with the page, stat cards stack',
+        (tester) async {
+      await pumpAppPage(tester, '/home', const HomePage(),
+          size: const Size(360, 740), textScale: 2.0, overrides: [_clock()]);
+      expect(tester.takeException(), isNull);
+      final income = tester.getRect(find.text('Income'));
+      final expense = tester.getRect(find.text('Expense').first);
+      expect(
+          expense.top, greaterThan(income.bottom - 1)); // stacked, one per row
+      final before = tester.getTopLeft(find.text('Ada Lovelace')).dy;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Ada Lovelace')).dy, lessThan(before));
     });
 
     testWidgets('error shows a friendly message and Retry reloads',

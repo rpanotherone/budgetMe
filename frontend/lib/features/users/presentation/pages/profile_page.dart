@@ -1,6 +1,7 @@
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:dio/dio.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -249,6 +250,7 @@ class _ProfileContent extends ConsumerWidget {
                           icon: Icons.sync_rounded,
                           iconColor: context.bm.accent,
                           title: 'Sync status',
+                          subtitle: 'All changes synced',
                           onTap: () => context.push('/sync-status'),
                           showDivider: false,
                         ),
@@ -343,10 +345,18 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
     } catch (error) {
       // Keep the dialog open with everything the user typed and show the (friendly) reason inline.
       if (mounted) {
+        final offline = error is DioException && error.response == null;
         setState(() {
           _saving = false;
-          _serverError = apiErrorMessage(error);
+          // A rejected value is shown inline; a connection failure is a snack bar and the dialog stays open.
+          _serverError = offline ? null : apiErrorMessage(error);
         });
+        if (offline) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                "Couldn't update your profile. Check your connection and try again."),
+          ));
+        }
       }
       return;
     }
@@ -358,6 +368,19 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
   @override
   Widget build(BuildContext context) {
     final textStyle = TextStyle(color: context.bm.textPrimary);
+    return PopScope(
+      canPop: !_saving, // not dismissible while saving
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        label: 'Edit profile',
+        explicitChildNodes: true,
+        child: _dialog(context, textStyle),
+      ),
+    );
+  }
+
+  Widget _dialog(BuildContext context, TextStyle textStyle) {
     return AlertDialog(
       backgroundColor: context.bm.surfaceHigh,
       title: Text(
@@ -424,7 +447,20 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
         ),
         TextButton(
           onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Saving...' : 'Save'),
+          child: _saving
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text('Saving...'),
+                  ],
+                )
+              : const Text('Save'),
         ),
       ],
     );
