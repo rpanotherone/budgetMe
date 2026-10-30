@@ -52,7 +52,7 @@ Status after the Senior Dev's backend queue (`feature/p0-close-backend`, re-veri
 | BE-043 | Medium | passwords are limited to 72 UTF-8 bytes: 400 at register/reset, generic 401 at login, no silent BCrypt truncation | VERIFIED FIXED (PW-API-01..05, LI-API-10b/10c) |
 | BE-044 | Low | NUL/control characters in username -> generic 401, in other fields -> 400, never 500 | VERIFIED FIXED (LI-API-11b, NM-API-06) |
 | BE-045 | Info | /users/me is 401 for a banned/inactive account's still-valid token | VERIFIED FIXED (LI-API-27) |
-| BE-046 | Low | the phone DTO `@Size(max=20)` runs on the raw text, so a valid number with many separators is 400 | OPEN (PH-API-13, disabled with the bug ID) |
+| BE-046 | Low | the phone DTO `@Size(max=20)` ran on the raw text, so a valid number with many separators was 400 | VERIFIED FIXED (PH-API-13/14, commit 1d081f4) |
 
 Behaviour changes caused by the fixes that the tests now encode (not bugs):
 * While the session store is down, every well-formed login answers 503 (the lockout counters are read before the password), not only the ones with the right password (LI-API-16).
@@ -310,7 +310,8 @@ Preconditions: memory stores (`OtpResendCooldownE2ETest`, 3 s cooldown so the "a
 | PH-API-10 | BE-070 timing parity (FYI numbers printed) | unknown e-mail, known user wrong password, inactive user, unknown phone: medians within 0.6-1.6x of each other |
 | PH-API-11 | Shared lockout | 10 attempts spread over 4 spellings, then 429 for any spelling |
 | PH-API-12 | Shared cooldown and code | OTP sent to one spelling blocks the others (429) and verifies through another |
-| PH-API-13 | Long spellings | > 20 raw characters are normalised (409), not size-rejected. DISABLED (BE-046) |
+| PH-API-13 | Long spellings (BE-046) | validity decided after normalisation: `  +91 (853) 997-5240 ` -> 201 (stored +91...), other spellings 409; raw cap 64 (64 ok, 65 -> 400); +20 digits 400, +15 digits ok; PUT /users/me with separators 200 |
+| PH-API-14 | Destination raw cap (BE-046) | OTP send/verify and forgot destinations: 254 characters pass, 255 -> 400; the login username is not capped |
 
 ## 11. Real Redis (BE-024, BE-023) - `AuthRealRedisE2ETest`, `*RedisE2ETest`
 

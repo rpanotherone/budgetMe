@@ -108,18 +108,52 @@ class PhoneE2ETest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("BE-046 (production, Low): the DTO @Size(max=20) on phone is applied to the RAW text before the phone rule strips"
-            + " separators, so a valid number typed with many separators (> 20 characters, e.g. '  +91 (853) 997-5240 ') is 400 'phone size must"
-            + " be between 0 and 20' instead of being normalised (201 / 409). Enable after the fix (limit the normalised value, or raise the raw limit).")
-    @DisplayName("PH-API-13 a valid number with extra separators (> 20 raw characters) is normalised, not rejected by the raw size limit")
-    void longSpellingsAreNormalisedNotSizeRejected() {
+    @DisplayName("PH-API-13 (BE-046) validity is decided after normalisation: separators beyond 20 raw characters are fine, raw cap is 64")
+    void longSpellingsAreNormalisedNotSizeRejected() throws Exception {
         String m = mobile();
-        assertThat(register(uniqueEmail("ph13"), m).statusCode()).isEqualTo(201);
-        for (String s : List.of("  +91 (" + m.substring(0, 3) + ") " + m.substring(3, 6) + "-" + m.substring(6) + " ",
-                "+91 - " + m.substring(0, 5) + " - " + m.substring(5) + "     ")) {
-            assertThat(s.length()).isGreaterThan(20);
+        String spaced = "  +91 (" + m.substring(0, 3) + ") " + m.substring(3, 6) + "-" + m.substring(6) + " ";
+        assertThat(spaced.length()).isGreaterThan(20);
+        String email = uniqueEmail("ph13");
+        assertThat(register(email, spaced).statusCode()).as("first spelling").isEqualTo(201);
+        assertThat(storedPhone(email)).isEqualTo("+91" + m);
+        for (String s : List.of("+91 - " + m.substring(0, 5) + " - " + m.substring(5) + "     ", m, "+91" + m)) {
             assertThat(register(uniqueEmail("ph13d"), s).statusCode()).as("'" + s + "'").isEqualTo(409);
         }
+        // boundary of the raw cap: 64 characters accepted (valid number padded with spaces), 65 -> 400
+        String core = "+91" + mobile();
+        String p64 = core + " ".repeat(64 - core.length());
+        String p65 = core + " ".repeat(65 - core.length());
+        assertThat(p64.length()).isEqualTo(64);
+        // trailing spaces: the DTO sees 64 characters
+        assertThat(register(uniqueEmail("ph13e"), p64).statusCode()).as("64 raw characters").isEqualTo(201);
+        assertThat(register(uniqueEmail("ph13f"), p65).statusCode()).as("65 raw characters").isEqualTo(400);
+        // '+' and 20 digits is too long for E.164 (400), '+' and 15 digits is the maximum
+        HttpResponse<String> tooLong = register(uniqueEmail("ph13g"), "+" + digits(20));
+        assertThat(tooLong.statusCode()).isEqualTo(400);
+        assertThat(register(uniqueEmail("ph13h"), "+" + digits(15)).statusCode()).isEqualTo(201);
+        // profile update accepts separators too
+        String access = api.loginOk(email, PASSWORD).path("accessToken").asText();
+        String fresh = digits(12);
+        HttpResponse<String> upd = put(access, "  +" + fresh.substring(0, 2) + " (" + fresh.substring(2, 5) + ") " + fresh.substring(5, 8) + "-" + fresh.substring(8) + " ");
+        assertThat(upd.statusCode()).as(upd.body()).isEqualTo(200);
+        assertThat(data(upd).path("phone").asText()).isEqualTo("+" + fresh);
+        assertThat(put(access, " ".repeat(30) + "+" + digits(11) + " ".repeat(40)).statusCode()).as("over 64 raw chars on PUT").isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("PH-API-14 (BE-046) OTP destination raw cap is 254: 254 characters pass validation, 255 are 400; login username is not capped")
+    void destinationRawCap() {
+        String local = "a".repeat(254 - "@example.com".length());
+        String d254 = local + "@example.com";
+        String d255 = "a" + d254;
+        assertThat(d254.length()).isEqualTo(254);
+        assertThat(api.post("/auth/otp/send", Map.of("destination", d254)).statusCode()).isEqualTo(200);
+        assertThat(api.post("/auth/otp/send", Map.of("destination", d255)).statusCode()).isEqualTo(400);
+        assertThat(api.post("/auth/password/forgot", Map.of("destination", d255)).statusCode()).isEqualTo(400);
+        assertThat(api.post("/auth/password/forgot", Map.of("destination", d254)).statusCode()).isEqualTo(200);
+        assertThat(api.post("/auth/otp/verify", Map.of("destination", d255, "otp", "123456")).statusCode()).isEqualTo(400);
+        // the login username is deliberately NOT capped: a long unknown name is a plain generic 401
+        assertThat(api.login("a".repeat(1000) + "@example.com", PASSWORD).statusCode()).isEqualTo(401);
     }
 
     @Test
