@@ -76,9 +76,7 @@ TextButton _saveButton(WidgetTester tester) =>
     ));
 
 Future<void> _pickCategory(WidgetTester tester, String name) async {
-  await tester.tap(find.bySemanticsLabel(RegExp('^Category:')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(name).last);
+  await tester.tap(find.bySemanticsLabel(name).first);
   await tester.pumpAndSettle();
 }
 
@@ -165,18 +163,15 @@ void main() {
       (tester) async {
     await _open(tester);
     await _pickCategory(tester, 'Dining');
-    expect(find.bySemanticsLabel('Category: Dining'), findsOneWidget);
+    // selected tile shows a check badge and is exposed as selected
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Income'));
     await tester.pumpAndSettle();
     expect(find.text('Add Income'), findsOneWidget);
     expect(find.text('Save Income'), findsOneWidget);
-    // the expense category was cleared because it does not apply to income
-    expect(
-        find.bySemanticsLabel('Category: Select a category'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel(RegExp('^Category:')));
-    await tester.pumpAndSettle();
+    // the expense category was cleared because it does not apply to income: no tile is selected
+    expect(find.byIcon(Icons.check_rounded), findsNothing);
     expect(find.text('Salary'), findsOneWidget);
     expect(find.text('Freelance'), findsOneWidget);
     expect(find.text('Dining'), findsNothing);

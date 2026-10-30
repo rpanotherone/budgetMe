@@ -197,7 +197,8 @@ class _FilterBar extends StatelessWidget {
                 _FilterChip(
                   label: 'Expense',
                   selected: filter == MoneyEntryType.expense,
-                  color: context.bm.danger,
+                  color: context.bm.textSecondary,
+                  neutral: true,
                   onTap: () => onFilter(MoneyEntryType.expense),
                 ),
                 const SizedBox(width: 6),
@@ -229,6 +230,7 @@ class _FilterChip extends StatelessWidget {
     required this.selected,
     required this.color,
     required this.onTap,
+    this.neutral = false,
   });
 
   final String label;
@@ -236,18 +238,47 @@ class _FilterChip extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
+  /// Neutral chip (Expense): field fill + secondary text instead of a tint.
+  final bool neutral;
+
   @override
   Widget build(BuildContext context) {
+    final c = context.bm;
+    final fill = neutral ? c.field : color.withValues(alpha: 0.18);
+    final text = neutral ? c.textSecondary : c.legible(color);
     return Semantics(
       selected: selected,
       child: BmTap(
         label: '$label filter',
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
-        child: Opacity(
-          opacity: selected ? 1 : 0.75,
-          child:
-              BmPill(label: label, color: selected ? context.bm.brand : color),
+        // 32 dp visual chip inside the 48 dp hit area
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(999),
+            border:
+                selected ? Border.all(color: c.accentText, width: 1.5) : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (selected) ...<Widget>[
+                Icon(Icons.check_rounded, size: 14, color: c.accentText),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: text,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

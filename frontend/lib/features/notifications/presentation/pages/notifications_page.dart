@@ -108,7 +108,7 @@ class _NotificationsHeader extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: context.bm.track,
+                color: context.bm.field,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(

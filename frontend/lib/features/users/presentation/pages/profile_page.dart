@@ -250,6 +250,7 @@ class _ProfileContent extends ConsumerWidget {
                           icon: Icons.sync_rounded,
                           iconColor: context.bm.accent,
                           title: 'Sync status',
+                          subtitle: 'All changes synced',
                           onTap: () => context.push('/sync-status'),
                           showDivider: false,
                         ),

@@ -94,7 +94,7 @@ class MasterToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.bm.track,
+        color: context.bm.field,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(

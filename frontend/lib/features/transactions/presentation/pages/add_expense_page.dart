@@ -136,26 +136,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     }
   }
 
-  Future<void> _pickCategory() async {
-    final picked = await showModalBottomSheet<MockCategory>(
-      context: context,
-      backgroundColor: context.bm.surfaceHigh,
-      showDragHandle: true,
-      builder: (ctx) => _PickerSheet<MockCategory>(
-        title: 'Select category',
-        items: mockCategoriesFor(_type),
-        labelOf: (c) => c.name,
-        iconOf: (c) => c.icon,
-        colorOf: (c) => context.bm.glyph(c.tone),
-        selected: _category,
-      ),
-    );
-    if (picked != null) {
-      setState(() => _category = picked);
-      _markTouched();
-    }
-  }
-
   Future<void> _pickPlan() async {
     final picked = await showModalBottomSheet<MockPlan>(
       context: context,
@@ -260,16 +240,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    _PickerField(
-                      label: 'Category',
-                      icon: _category?.icon ?? Icons.category_rounded,
-                      iconColor: _category == null
-                          ? null
-                          : context.bm.glyph(_category!.tone),
-                      value: _category?.name,
-                      placeholder: 'Select a category',
+                    _CategoryTiles(
+                      categories: mockCategoriesFor(_type),
+                      selected: _category,
                       errorText: categoryError,
-                      onTap: _pickCategory,
+                      onSelected: (c) {
+                        setState(() => _category = c);
+                        _markTouched();
+                      },
                     ),
                     const SizedBox(height: 12),
                     _PickerField(
@@ -352,7 +330,7 @@ class _TypeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.bm.track,
+        color: context.bm.field,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
@@ -492,30 +470,23 @@ class _PickerField extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.value,
-    this.placeholder,
-    this.iconColor,
-    this.errorText,
+    required this.value,
   });
 
   final String label;
   final IconData icon;
-  final Color? iconColor;
-  final String? value;
-  final String? placeholder;
-  final String? errorText;
+  final String value;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final shown = value ?? placeholder ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(label, style: context.bmText.label),
         const SizedBox(height: 6),
         BmTap(
-          label: '$label: $shown',
+          label: '$label: $value',
           onTap: onTap,
           child: SizedBox(
             width: double.infinity,
@@ -523,18 +494,9 @@ class _PickerField extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
               child: Row(
                 children: <Widget>[
-                  Icon(icon,
-                      color: iconColor ?? context.bm.textTertiary, size: 18),
+                  Icon(icon, color: context.bm.textTertiary, size: 18),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      shown,
-                      style: value == null
-                          ? context.bmText.body
-                              .copyWith(color: context.bm.textTertiary)
-                          : context.bmText.body,
-                    ),
-                  ),
+                  Expanded(child: Text(value, style: context.bmText.body)),
                   Icon(Icons.keyboard_arrow_down_rounded,
                       color: context.bm.textTertiary),
                 ],
@@ -542,12 +504,6 @@ class _PickerField extends StatelessWidget {
             ),
           ),
         ),
-        if (errorText != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(errorText!,
-                style: TextStyle(color: context.bm.danger, fontSize: 12)),
-          ),
       ],
     );
   }
@@ -569,7 +525,7 @@ class _NoteField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('Note (optional)', style: context.bmText.label),
+        Text('Description (optional)', style: context.bmText.label),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -579,7 +535,7 @@ class _NoteField extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           style: context.bmText.body.copyWith(color: context.bm.textPrimary),
           decoration: InputDecoration(
-            labelText: 'Note',
+            labelText: 'Description',
             floatingLabelBehavior: FloatingLabelBehavior.never,
             hintText: 'e.g. Dinner with friends',
             prefixIcon: Icon(Icons.edit_rounded,
@@ -761,6 +717,129 @@ class _PickerSheet<T> extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Category tiles as a radio group (UX-THEME-9): selected = ring + check badge + cardHigh.
+class _CategoryTiles extends StatelessWidget {
+  const _CategoryTiles({
+    required this.categories,
+    required this.selected,
+    required this.onSelected,
+    this.errorText,
+  });
+
+  final List<MockCategory> categories;
+  final MockCategory? selected;
+  final ValueChanged<MockCategory> onSelected;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text('Category', style: context.bmText.label),
+        const SizedBox(height: 6),
+        Semantics(
+          container: true,
+          label: 'Category',
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final cat in categories)
+                _tile(context, c, cat, cat == selected),
+            ],
+          ),
+        ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.error_outline_rounded,
+                    size: 14, color: c.dangerText),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    errorText!,
+                    style: TextStyle(color: c.dangerText, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _tile(BuildContext context, BmColors c, MockCategory cat, bool on) {
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      selected: on,
+      child: BmTap(
+        label: cat.name,
+        onTap: () => onSelected(cat),
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 72,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: on
+                          ? c.cardHigh
+                          : c.tone(cat.tone).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: on ? c.accentText : c.border,
+                        width: on ? 2 : 1,
+                      ),
+                    ),
+                    child: Icon(cat.icon, color: c.glyph(cat.tone), size: 22),
+                  ),
+                  if (on)
+                    Positioned(
+                      right: -4,
+                      top: -4,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: c.accentText,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.check_rounded,
+                            size: 12, color: c.background),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                cat.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: on ? c.textPrimary : c.textSecondary,
+                  fontSize: 11,
+                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

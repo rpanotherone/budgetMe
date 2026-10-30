@@ -8,8 +8,8 @@ enum BmTone { brand, accent, success, danger, amber, blue }
 /// `AppColors` (a guard test enforces it).
 ///
 /// [BmColors.dark] equals the pre-refactor dark values exactly (verified by the dark golden tests). Two roles are
-/// `chartBlue` (approved, UX-THEME-9) is the first member of the chart palette. `track` (segmented-toggle track) is
-/// the one EXTRA role not in the designer table (dark = today's black at 22%; light = field).
+/// `chartBlue` (approved, UX-THEME-9) is the first member of the chart palette. No role outside the approved
+/// design table is defined.
 @immutable
 class BmColors extends ThemeExtension<BmColors> {
   const BmColors({
@@ -45,7 +45,6 @@ class BmColors extends ThemeExtension<BmColors> {
     required this.brandContainer,
     required this.brandContainerBorder,
     required this.chartBlue,
-    required this.track,
     required this.chartPalette,
   });
 
@@ -145,9 +144,6 @@ class BmColors extends ThemeExtension<BmColors> {
   /// Blue accent used by data (Utilities category); not in the designer table (extra role, proposed).
   final Color chartBlue;
 
-  /// Inset track behind segmented toggles. Dark = today's black at 22%; light = field. EXTRA ROLE (proposed).
-  final Color track;
-
   /// Categorical colours for charts and pickers.
   final List<Color> chartPalette;
 
@@ -216,7 +212,6 @@ class BmColors extends ThemeExtension<BmColors> {
     brandContainerBorder: Color.from(
         alpha: 0.4, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
     chartBlue: Color(0xFF93C5FD),
-    track: Color.from(alpha: 0.22, red: 0, green: 0, blue: 0),
     chartPalette: _chartDark,
   );
 
@@ -254,7 +249,6 @@ class BmColors extends ThemeExtension<BmColors> {
     brandContainer: Color(0x146C2EFA),
     brandContainerBorder: Color(0x3D6C2EFA),
     chartBlue: Color(0xFF1D4ED8),
-    track: Color(0xFFECE7FA),
     chartPalette: _chartLight,
   );
 
@@ -343,7 +337,6 @@ class BmColors extends ThemeExtension<BmColors> {
     Color? brandContainer,
     Color? brandContainerBorder,
     Color? chartBlue,
-    Color? track,
     List<Color>? chartPalette,
   }) {
     return BmColors(
@@ -381,7 +374,6 @@ class BmColors extends ThemeExtension<BmColors> {
       brandContainer: brandContainer ?? this.brandContainer,
       brandContainerBorder: brandContainerBorder ?? this.brandContainerBorder,
       chartBlue: chartBlue ?? this.chartBlue,
-      track: track ?? this.track,
       chartPalette: chartPalette ?? this.chartPalette,
     );
   }
@@ -427,7 +419,6 @@ class BmColors extends ThemeExtension<BmColors> {
       brandContainer: l(brandContainer, other.brandContainer),
       brandContainerBorder: l(brandContainerBorder, other.brandContainerBorder),
       chartBlue: l(chartBlue, other.chartBlue),
-      track: l(track, other.track),
       chartPalette: t < 0.5 ? chartPalette : other.chartPalette,
     );
   }

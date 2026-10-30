@@ -293,7 +293,7 @@ class _AddCategoryButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(
-            color: context.bm.brand.withValues(alpha: 0.35),
+            color: context.bm.accentText.withValues(alpha: 0.6),
             style: BorderStyle.solid,
           ),
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -303,12 +303,12 @@ class _AddCategoryButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(Icons.add_rounded, color: context.bm.brand, size: 18),
+              Icon(Icons.add_rounded, color: context.bm.accentText, size: 18),
               SizedBox(width: 6),
               Text(
                 'Add category',
                 style: TextStyle(
-                  color: context.bm.accent,
+                  color: context.bm.accentText,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
