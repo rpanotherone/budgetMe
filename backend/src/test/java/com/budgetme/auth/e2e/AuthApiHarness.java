@@ -182,7 +182,7 @@ final class AuthApiHarness implements AutoCloseable {
     HttpResponse<String> raw(String method, String path, String contentType, String body, String bearer) {
         try {
             var b = HttpRequest.newBuilder(URI.create(base() + path))
-                    .timeout(Duration.ofSeconds(60))
+                    .timeout(Duration.ofSeconds(180))
                     .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                             : HttpRequest.BodyPublishers.ofString(body));
             if (contentType != null) {

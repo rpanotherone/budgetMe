@@ -75,12 +75,12 @@ class ThrottleAndCooldownConfigE2ETest {
     }
 
     @Test
-    @DisplayName("LK-API-12 login-throttle.enabled=false: 30 wrong passwords stay plain 401 and the right password works")
+    @DisplayName("LK-API-12 login-throttle.enabled=false: 12 wrong passwords (more than the default limit of 10) stay plain 401 and the right password works")
     void throttleCanBeDisabled() throws Exception {
         try (AuthApiHarness api = AuthApiHarness.memoryStrict(P + "login-throttle.enabled=false")) {
             String email = uniqueEmail("cfg-lk12");
             api.register(email);
-            for (int i = 0; i < 30; i++) {
+            for (int i = 0; i < 12; i++) {
                 assertThat(api.login(email, "Wrong-" + i).statusCode()).isEqualTo(401);
             }
             assertThat(api.login(email, PASSWORD).statusCode()).isEqualTo(200);
