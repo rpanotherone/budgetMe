@@ -128,12 +128,14 @@ enable it outside local development.
   session belongs to a request that started before the reset; it is not an old session surviving the revoke. Together with
   the access-JWT note above this is accepted behaviour.
 - **Wrong-type Redis index key** (`budgetme:refresh-user:*` holding something other than a set, e.g. manual tampering):
-  creating a session (login/register/refresh) and password reset answer a generic 500 JSON and write/delete nothing (the
-  Lua scripts check the key type first, so there is no orphan token key). Rotation and logout still work (index clean-up
-  is best effort). A password reset consumes its single-use reset token *before* it revokes the sessions; if the revoke
-  fails (corrupted index, Redis error) the transaction rolls back the password change but the token stays consumed, so the
-  user requests a new reset token. This ordering is deliberate: consuming first is what keeps concurrent use of the same
-  token to exactly one success; re-publishing a consumed token on failure would reopen that race.
+  creating a session (login/register/refresh) and password reset answer a generic **503** JSON and write/delete nothing
+  (the Lua scripts check the key type first, so there is no orphan token key); the error is logged once at ERROR with the
+  hashed key name. Rotation (refresh) ignores the broken index; logout answers 503 after deleting the token itself, so a
+  retried logout is a 200. Password reset consumes its single-use reset token FIRST (atomic, so concurrent use of one token
+  gives exactly one success). If the session store then fails (Redis connection/timeout/system error, or the corrupted
+  index) the transaction rolls the password change back, the reset token is RESTORED with its remaining lifetime
+  (best effort) and the request answers 503; after the store is repaired the same token works once. A concurrent second
+  request in that short window may see "invalid token" (accepted).
 - **Standalone Redis is assumed.** The revoke-all script builds the token keys it deletes from a key prefix at run time
   (they are not declared in `KEYS`), so it is not Redis-Cluster-safe; Cluster would need hash-tagged keys (e.g. `{userId}`
   in both the index and the token keys). The same note is in the script's source comment.
@@ -175,6 +177,11 @@ enable it outside local development.
 - **Login timing (BE-070):** a failing login does exactly one BCrypt compare for every outcome: unknown, inactive, hash-less,
   control-character and wrong-password cases compare against a dummy hash made with the real encoder, so the work per
   request does not reveal whether an account exists (covered by a call-count test, not wall-clock timing).
+
+- **Duplicate phone numbers** answer 409 "A user with this phone number already exists" on register and `PUT /users/me`,
+  at the same disclosure level as the existing duplicate-email 409 (accepted trade-off).
+- **Deployment checklist (module 17):** behind a reverse proxy `server.forward-headers-strategy` must be set; otherwise every
+  user shares the proxy's address and therefore one per-IP login lockout counter (100 failures per 15 minutes).
 
 ### OTP resend cooldown and login lockout
 | Setting (env) | Default | Meaning |
