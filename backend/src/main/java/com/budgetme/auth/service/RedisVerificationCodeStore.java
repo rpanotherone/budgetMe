@@ -71,6 +71,25 @@ public class RedisVerificationCodeStore implements VerificationCodeStore {
     }
 
     @Override
+    public long getCounter(String key) {
+        String v = redis.opsForValue().get(redisKey(key));
+        if (v == null) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(v);
+        } catch (NumberFormatException notACounter) {
+            return 0L;
+        }
+    }
+
+    @Override
+    public Optional<Duration> remainingTtl(String key) {
+        Long ms = redis.getExpire(redisKey(key), java.util.concurrent.TimeUnit.MILLISECONDS);
+        return ms == null || ms <= 0 ? Optional.empty() : Optional.of(Duration.ofMillis(ms));
+    }
+
+    @Override
     public void removeIfEquals(String key, String expectedValue) {
         redis.execute(DELETE_IF_EQUALS_SCRIPT, List.of(redisKey(key)), expectedValue);
     }

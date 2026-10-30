@@ -16,8 +16,14 @@ import com.budgetme.auth.security.JwtService;
 import com.budgetme.common.enums.UserStatus;
 import com.budgetme.common.exception.BadRequestException;
 import com.budgetme.common.exception.ConflictException;
+import com.budgetme.common.exception.DuplicateKeys;
 import com.budgetme.common.exception.ResourceNotFoundException;
+import com.budgetme.common.exception.SessionStoreUnavailableException;
+import com.budgetme.common.exception.TooManyRequestsException;
 import com.budgetme.common.exception.UnauthorizedException;
+import com.budgetme.common.text.NameRules;
+import com.budgetme.common.text.PhoneRules;
+import com.budgetme.common.validation.NoControlCharsValidator;
 import com.budgetme.config.properties.BudgetMeProperties;
 import com.budgetme.users.entity.User;
 import com.budgetme.users.repository.UserRepository;
@@ -31,6 +37,10 @@ import java.util.Locale;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.RedisSystemException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,12 +54,17 @@ public class AuthServiceImpl implements AuthService {
     private static final String OTP_ATTEMPTS_PREFIX = "otp-attempts:";
     private static final String RESET_PREFIX = "reset:";
     private static final String OTP_VERIFICATION_PREFIX = "otp-verified:";
+    private static final String OTP_COOLDOWN_PREFIX = "otp-cd:";
+    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenStore refreshTokenStore;
     private final VerificationCodeStore verificationCodeStore;
+    private final LoginThrottle loginThrottle;
+    /** Valid BCrypt hash made with the real encoder (so with the real cost factor); only ever compared against. */
+    private final String dummyPasswordHash;
     private final BudgetMeProperties properties;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -65,45 +80,87 @@ public class AuthServiceImpl implements AuthService {
         this.jwtService = jwtService;
         this.refreshTokenStore = refreshTokenStore;
         this.verificationCodeStore = verificationCodeStore;
+        this.loginThrottle = new LoginThrottle(verificationCodeStore, properties);
+        String dummy = passwordEncoder.encode("budgetme-dummy-password-" + UUID.randomUUID());
+        this.dummyPasswordHash = dummy == null ? "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5BbwAeG7yTLpHhW1cE0vXwzWjbQ7S" : dummy;
         this.properties = properties;
     }
 
     @Override
     @Transactional
     public AuthTokenResponse register(RegisterRequest request) {
+        String fullName = NameRules.normalizeName(request.fullName()); // 400 before any lookup
         String email = normalizeEmail(request.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ConflictException("A user with this email already exists");
+            throw new ConflictException(DuplicateKeys.EMAIL_MESSAGE);
+        }
+
+        String phone = request.phone() == null || request.phone().isBlank() ? null : PhoneRules.normalize(request.phone());
+        if (phone != null && userRepository.existsByPhone(phone)) {
+            throw new ConflictException(DuplicateKeys.PHONE_MESSAGE);
         }
 
         User user = new User();
         user.setEmail(email);
-        user.setPhone(normalizeNullable(request.phone()));
+        user.setPhone(phone);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setFullName(request.fullName().trim());
+        user.setFullName(fullName);
         user.setStatus(UserStatus.ACTIVE);
         user.setPreferredCurrency(normalizeCurrency(request.preferredCurrency()));
         user.setLocale(normalizeLocale(request.locale()));
 
-        return createTokenResponse(userRepository.save(user));
+        User saved;
+        try {
+            // flush now so a concurrent duplicate (check-then-insert race) surfaces here as a 409, not a 500
+            saved = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException race) {
+            throw DuplicateKeys.toConflict(race);
+        }
+        return createTokenResponse(saved);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public AuthTokenResponse login(LoginRequest request) {
-        User user = findByUsername(request.username());
-        // Same generic error for inactive accounts and wrong passwords (no status disclosure).
-        if (user.getStatus() != UserStatus.ACTIVE
-                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+    public AuthTokenResponse login(LoginRequest request, String clientIp) {
+        String identifier = normalizeDestination(request.username());
+        String ip = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp;
+        // Lock check + atomic reservation of an identifier+IP attempt BEFORE the password is looked at (BE-042).
+        loginThrottle.begin(identifier, ip);
+        User user;
+        try {
+            user = authenticate(request);
+        } catch (UnauthorizedException failed) {
+            // wrong password, unknown, inactive, control characters: all counted identically
+            loginThrottle.recordFailure(identifier, ip);
+            throw failed;
+        }
+        loginThrottle.recordSuccess(identifier, ip);
+        return createTokenResponse(user);
+    }
+
+    private User authenticate(LoginRequest request) {
+        // BE-044: control characters (PostgreSQL cannot look up NUL) are answered like any unknown account.
+        boolean badInput = NoControlCharsValidator.containsControl(request.username());
+        User user = badInput ? null : findOptionalByUsername(request.username()).orElse(null);
+        boolean usable = user != null && user.getStatus() == UserStatus.ACTIVE
+                && user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        // BE-070 timing parity: unknown, inactive and hash-less accounts get exactly one BCrypt compare against a
+        // dummy hash of the real cost factor, so the work per request matches a known user's. BCrypt cannot match a
+        // password over 72 bytes, so that case skips the compare for everyone alike.
+        String hash = usable ? user.getPasswordHash() : dummyPasswordHash;
+        boolean tooLong = request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+        boolean matches = !tooLong && passwordEncoder.matches(request.password(), hash);
+        // Same generic error for every failure (no status or existence disclosure).
+        if (!usable || !matches) {
             throw new UnauthorizedException("Invalid username or password");
         }
-
-        return createTokenResponse(user);
+        return user;
     }
 
     @Override
     public OtpSendResponse sendOtp(OtpSendRequest request) {
         String destination = normalizeDestination(request.destination());
+        enforceResendCooldown(destination);
         String otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
         // Only a keyed hash of (destination, code) is stored; the plaintext code never reaches the store.
         // The attempts counter is bound to the stored digest (see attemptsKey), so a resend automatically starts a fresh
@@ -111,6 +168,29 @@ public class AuthServiceImpl implements AuthService {
         verificationCodeStore.put(OTP_PREFIX + destination, otpDigest(destination, otp), OTP_TTL);
 
         return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), exposeDevCodes() ? otp : null);
+    }
+
+    /**
+     * Per-destination resend cooldown, checked BEFORE a code is generated. One atomic fixed-window counter (TTL =
+     * cooldown, set only on creation, so hammering never extends it): the first send of a window gets 1 and proceeds,
+     * any other gets 429. Never looks up accounts, so a 429 is identical for every destination (no enumeration).
+     * A blocked request leaves the pending OTP untouched. forgot-password is deliberately NOT covered (a 429 there
+     * would reveal which accounts exist).
+     */
+    private void enforceResendCooldown(String destination) {
+        int cooldown = properties.getSecurity().getOtpResendCooldownSeconds();
+        if (cooldown <= 0) {
+            return;
+        }
+        String key = OTP_COOLDOWN_PREFIX + destination;
+        long n = verificationCodeStore.increment(key, Duration.ofSeconds(cooldown));
+        if (n > 1) {
+            long retryAfter = verificationCodeStore.remainingTtl(key)
+                    .map(left -> Math.max(1L, (left.toMillis() + 999) / 1000))
+                    .orElse((long) cooldown);
+            throw new TooManyRequestsException(
+                    "Please wait " + retryAfter + " seconds before requesting another code", retryAfter);
+        }
     }
 
     @Override
@@ -151,6 +231,7 @@ public class AuthServiceImpl implements AuthService {
         // The destination is kept here on purpose: the token proves "this destination was verified" for a later step.
         verificationCodeStore.put(OTP_VERIFICATION_PREFIX + verificationToken, destination, Duration.ofMinutes(15));
         AuthTokenResponse tokens = findOptionalByUsername(destination)
+                .filter(user -> user.getStatus() == UserStatus.ACTIVE) // BE-041: no tokens for banned/inactive accounts
                 .map(this::createTokenResponse)
                 .orElse(null);
         return new OtpVerifyResponse(true, verificationToken, tokens);
@@ -219,7 +300,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public PasswordResetResponse resetPassword(ResetPasswordRequest request) {
-        String userId = verificationCodeStore.consume(RESET_PREFIX + request.resetToken().trim())
+        String resetKey = RESET_PREFIX + request.resetToken().trim();
+        // Remaining lifetime, read just before the consume, so a failed reset can put the token back with it.
+        Duration remaining = verificationCodeStore.remainingTtl(resetKey).orElse(RESET_TOKEN_TTL);
+        // Consume FIRST (atomic, single use): this is what keeps concurrent use of one token to exactly one success.
+        String userId = verificationCodeStore.consume(resetKey)
                 .orElseThrow(() -> new BadRequestException("Password reset token is invalid or expired"));
         UUID id;
         try {
@@ -228,13 +313,33 @@ public class AuthServiceImpl implements AuthService {
             // Old-format (raw email) or corrupt value: fail closed as an invalid token, never a 500.
             throw new BadRequestException("Password reset token is invalid or expired");
         }
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User was not found"));
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        userRepository.save(user);
-        // A password reset must end every existing session (an attacker who held a refresh token loses it).
-        refreshTokenStore.revokeAllForUser(user.getId());
+        try {
+            User user = userRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("User was not found"));
+            user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+            userRepository.save(user);
+            // A password reset must end every existing session (an attacker who held a refresh token loses it).
+            refreshTokenStore.revokeAllForUser(user.getId());
+        } catch (RedisConnectionFailureException | QueryTimeoutException | RedisSystemException
+                 | SessionStoreUnavailableException storeFailure) {
+            // The store failed: the surrounding transaction rolls the password change back, so no password was written.
+            // Give the user their token back (best effort, same remaining lifetime) and answer 503.
+            restoreResetToken(resetKey, userId, remaining);
+            if (storeFailure instanceof SessionStoreUnavailableException unavailable) {
+                throw unavailable;
+            }
+            throw new SessionStoreUnavailableException("Session store unavailable");
+        }
         return new PasswordResetResponse(true, null);
+    }
+
+    private void restoreResetToken(String resetKey, String userId, Duration remaining) {
+        try {
+            verificationCodeStore.put(resetKey, userId, remaining);
+        } catch (RuntimeException restoreFailed) {
+            org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error(
+                    "Could not restore the reset token after a store failure: {}", restoreFailed.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -245,6 +350,12 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(session.userId())
                 // A session whose user no longer exists is simply invalid (401), so clients end the session cleanly.
                 .orElseThrow(() -> new UnauthorizedException("Refresh token is invalid or expired"));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            // BE-040: a banned/inactive account must not keep getting tokens: same generic 401 as an invalid session,
+            // and every other session of that user ends too.
+            refreshTokenStore.revokeAllForUser(user.getId());
+            throw new UnauthorizedException("Refresh token is invalid or expired");
+        }
         return createTokenResponse(user);
     }
 
@@ -278,7 +389,14 @@ public class AuthServiceImpl implements AuthService {
         if (normalized.contains("@")) {
             return userRepository.findByEmailIgnoreCase(normalized);
         }
-        return userRepository.findByPhone(normalized);
+        // Canonical phone first; then the exact string as stored before the shared phone rule existed (those rows only
+        // had spaces removed), so numbers registered earlier can still log in.
+        java.util.Optional<User> byCanonical = userRepository.findByPhone(normalized);
+        if (byCanonical.isPresent()) {
+            return byCanonical;
+        }
+        String legacy = username.trim().replace(" ", "");
+        return legacy.equals(normalized) ? byCanonical : userRepository.findByPhone(legacy);
     }
 
     private String normalizeEmail(String email) {
@@ -287,7 +405,11 @@ public class AuthServiceImpl implements AuthService {
 
     private String normalizeDestination(String destination) {
         String normalized = destination.trim();
-        return normalized.contains("@") ? normalizeEmail(normalized) : normalized.replace(" ", "");
+        if (normalized.contains("@")) {
+            return normalizeEmail(normalized);
+        }
+        // a valid phone gets its canonical E.164 form (so spellings share OTP keys, cooldown and lockout counters)
+        return PhoneRules.tryNormalize(normalized).orElseGet(() -> normalized.replace(" ", ""));
     }
 
     private String normalizeCurrency(String currency) {

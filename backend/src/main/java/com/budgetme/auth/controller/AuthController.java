@@ -14,6 +14,7 @@ import com.budgetme.auth.dto.RegisterRequest;
 import com.budgetme.auth.dto.ResetPasswordRequest;
 import com.budgetme.auth.service.AuthService;
 import com.budgetme.common.web.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,8 +42,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthTokenResponse>> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(ApiResponse.success("Login successful", authService.login(request)));
+    public ResponseEntity<ApiResponse<AuthTokenResponse>> login(@Valid @RequestBody LoginRequest request,
+            HttpServletRequest http) {
+        // getRemoteAddr only: forwarded headers count only if server.forward-headers-strategy is configured
+        return ResponseEntity.ok(ApiResponse.success("Login successful", authService.login(request, http.getRemoteAddr())));
     }
 
     @PostMapping("/otp/send")

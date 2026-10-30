@@ -47,7 +47,13 @@ class AuthControllerDevCodesTest {
     @Mock
     private JwtService jwtService;
 
-    private final BudgetMeProperties properties = new BudgetMeProperties();
+    private final BudgetMeProperties properties = withoutCooldown();
+
+    private static BudgetMeProperties withoutCooldown() {
+        BudgetMeProperties p = new BudgetMeProperties();
+        p.getSecurity().setOtpResendCooldownSeconds(0);
+        return p;
+    }
     private MockMvc mvc;
 
     @BeforeEach
