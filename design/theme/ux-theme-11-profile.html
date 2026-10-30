@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BudgetMe Profile</title>
+<style>
+/* ===== BudgetMe theme mockups: shared base (generated into every page by build.js) =====
+   Component classes mirror the Flutter kit (BmScreen, BmCard, BmButton, BmPill, BmTextField, BmOtpBoxes,
+   BmBottomNav, BmSettingsTile, BmStepIndicator). Every colour is a role variable, named exactly as the role. */
+:root {
+  --r-xs: 8px; --r-sm: 10px; --r-md: 12px; --r-lg: 14px; --r-xl: 18px; /* AppRadius */
+  --s-xs: 4px; --s-sm: 8px; --s-md: 12px; --s-lg: 16px; --s-xl: 20px; --s-xxl: 24px; /* AppSpacing */
+  --ts: 1; /* text scale (1.3 on the large-text frame) */
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #E9E4F5; color: #1B1530; line-height: 1.45;
+}
+/* ---- documentation chrome (NOT part of the app; not roles) ---- */
+.doc { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+.doc h1 { font-size: 26px; margin: 0 0 4px; }
+.doc h2 { font-size: 19px; margin: 36px 0 6px; }
+.doc h3 { font-size: 15px; margin: 18px 0 6px; }
+.doc p, .doc li { font-size: 14px; max-width: 78ch; }
+.doc .lead { color: #4A4466; }
+.doc code { background: #D9D1EE; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.doc a { color: #4B1FC0; }
+.doc nav.top a { margin-right: 14px; font-size: 13px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #D9D1EE; color: #2B1F55; vertical-align: middle; }
+.badge.new { background: #FDE68A; color: #5B3A06; }
+.badge.derived { background: #CFE8DD; color: #0B4A33; }
+.badge.fail { background: #F9C9C9; color: #7A1010; }
+.badge.pass { background: #CFE8DD; color: #0B4A33; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 24px; align-items: start; justify-items: center; }
+.pair > * { min-width: 0; width: 100%; max-width: 390px; justify-self: center; }
+.pair.wide > *, .pair.one > * { max-width: none; }
+.pair.one { grid-template-columns: minmax(0, 1fr); }
+.pair.wide { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+@media (max-width: 560px) { .pair, .pair.wide, .demo-wrap { grid-template-columns: minmax(0, 1fr); } }
+.cap { font-size: 12px; color: #4A4466; margin: 8px 0 0; text-align: center; max-width: 390px; }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+table.t { border-collapse: collapse; width: 100%; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid #E4DEF3; text-align: left; vertical-align: top; }
+table.t th { background: #F3EFFB; font-size: 11.5px; position: sticky; top: 0; }
+table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sw { display: inline-block; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); vertical-align: middle; }
+.swp { display: inline-block; vertical-align: middle; position: relative; width: 44px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); overflow: hidden;
+  background-image: linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,#fff 25%,#fff 75%,#ccc 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px; }
+.swp i { position: absolute; inset: 0; }
+.scroll { overflow-x: auto; }
+.chip-ok { color: #0B6B45; font-weight: 700; } .chip-bad { color: #A31B1B; font-weight: 700; }
+
+/* ---- the app frame (phone) ---- */
+.frame {
+  position: relative; width: min(390px, 100%); overflow: hidden; border-radius: 26px;
+  background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8;
+  font-size: calc(var(--ts) * 14px); isolation: isolate;
+}
+.frame.h-fixed { height: 780px; display: flex; flex-direction: column; }
+.frame.anim, .frame.anim * { transition: background-color .25s ease-in-out, color .25s ease-in-out, border-color .25s ease-in-out, box-shadow .25s ease-in-out, fill .25s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .frame.anim, .frame.anim * { transition: none; } }
+.frame button { font-family: inherit; }
+.statusbar { display: flex; justify-content: space-between; padding: 8px 20px 0; font-size: 11px; color: var(--textTertiary); }
+.statusbar b { font-weight: 600; color: var(--textSecondary); }
+
+/* BmScreen / headers */
+.hero { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--backgroundGradientEnd) 62%); }
+.hdr { background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); padding: 16px var(--s-xl) 20px; }
+.caption { color: var(--textTertiary); font-size: calc(var(--ts) * 12px); line-height: 1.4; }
+.label { color: var(--textSecondary); font-size: calc(var(--ts) * 12px); font-weight: 500; }
+.body { color: var(--textSecondary); font-size: calc(var(--ts) * 14px); line-height: 1.5; }
+.t-title { color: var(--textPrimary); font-size: calc(var(--ts) * 24px); font-weight: 800; line-height: 1.18; }
+.t-page { color: var(--textPrimary); font-size: calc(var(--ts) * 22px); font-weight: 800; line-height: 1.2; }
+.t-sec { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); font-weight: 700; }
+.sec-label { color: var(--textTertiary); font-size: calc(var(--ts) * 11px); font-weight: 800; text-transform: uppercase; padding: 0 2px 8px; }
+
+/* BmCard */
+.bm-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; box-shadow: 0 2px 12px var(--shadow); }
+.bm-card.flush { padding: 0; }
+.bm-card.high { background: var(--cardHigh); }
+
+/* BmButton: min height 48 */
+.bm-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 14px 16px; border-radius: var(--r-lg);
+  font-size: calc(var(--ts) * 14px); font-weight: 700; border: 1px solid transparent; cursor: pointer; background: transparent; color: var(--textSecondary); }
+.bm-btn.primary { background: var(--brand); color: var(--onBrand); }
+.bm-btn.secondary { border-color: var(--borderStrong); }
+.bm-btn.danger { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 25%, transparent); color: var(--dangerText); }
+.bm-btn.ghost { }
+.bm-btn.inline { width: auto; }
+.bm-btn[disabled], .bm-btn.disabled { opacity: .45; cursor: not-allowed; }
+.bm-btn.loading::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bm-btn.loading::before { animation: none; } }
+.bm-btn.pressed.primary { background: color-mix(in srgb, var(--brandDeep) 70%, var(--brand)); }
+.bm-btn.pressed { filter: brightness(.94); }
+.bm-btn.hover.primary { background: color-mix(in srgb, var(--brandDeep) 35%, var(--brand)); }
+.focus, .focus-ring { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+
+/* BmPill */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; font-size: calc(var(--ts) * 11px); font-weight: 700; white-space: nowrap; }
+.pill svg { width: 13px; height: 13px; flex: none; }
+.pill.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accentText); }
+.pill.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amberText); }
+.pill.success { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--successText); }
+.pill.danger { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--dangerText); }
+
+/* BmTextField */
+.fld { display: block; }
+.fld .label { display: block; margin-bottom: 6px; }
+.fld .in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md);
+  color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.fld .in svg { width: 18px; height: 18px; flex: none; color: var(--textTertiary); }
+.fld .in .ph { color: var(--textTertiary); }
+.fld .in.focused { border-color: var(--brand); border-width: 1.2px; }
+.fld .in.error { border-color: var(--danger); }
+.fld .in.disabled { opacity: .5; }
+.fld .msg { display: flex; gap: 6px; margin-top: 6px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); }
+.fld .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+
+/* BmOtpBoxes: 42 x 48, 8 gap */
+.otp { display: flex; justify-content: center; gap: 8px; }
+.otp b { width: 42px; height: 48px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--field); border: 1px solid var(--borderStrong); color: var(--textPrimary); font-size: 20px; font-weight: 800; }
+.otp b.filled { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--brand); }
+.otp b.active { background: color-mix(in srgb, var(--brand) 20%, transparent); border-color: var(--amber); }
+.otp b.err { border-color: var(--danger); }
+
+/* BmSettingsTile (min height 54) */
+.tile { display: flex; align-items: center; gap: 12px; padding: 11px 12px; min-height: 56px; border-bottom: 1px solid var(--border); background: transparent; width: 100%; text-align: left; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; cursor: pointer; }
+.tile:last-child { border-bottom: 0; }
+.tile .ic { width: 32px; height: 32px; border-radius: var(--r-xs); display: grid; place-items: center; flex: none; }
+.tile .ic svg { width: 18px; height: 18px; }
+.tile .ic.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accentText); }
+.tile .ic.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--gAmber); }
+.tile .ic.success { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--gSuccess); }
+.tile .ic.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--dangerText); }
+.tile .tx { flex: 1; min-width: 0; }
+.tile .tt { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+.tile .st { font-size: calc(var(--ts) * 11px); color: var(--textTertiary); margin-top: 2px; }
+.tile .chev { width: 24px; height: 24px; color: var(--textTertiary); flex: none; }
+.tile.hover { background: var(--cardHigh); }
+.tile.pressed { background: color-mix(in srgb, var(--accent) 16%, var(--cardHigh)); }
+.tile.focus { outline-offset: -2px; }
+.tile.hl { box-shadow: inset 3px 0 0 var(--accentText); }
+
+/* progress */
+.prog { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.prog i { display: block; height: 100%; border-radius: 99px; background: var(--amber); }
+.prog i.danger { background: var(--danger); } .prog i.success { background: var(--success); } .prog i.accent { background: var(--accentText); }
+
+/* summary card + stat */
+.summary { background: var(--brandContainer); border: 1px solid var(--brandContainerBorder); border-radius: 16px; padding: 16px; }
+.stat { text-align: left; }
+.stat .v { font-size: calc(var(--ts) * 14px); font-weight: 800; margin-top: 2px; }
+.stat .v.success { color: var(--successText); } .stat .v.danger { color: var(--dangerText); } .stat .v.accent { color: var(--accentText); }
+
+/* avatar ring */
+.ring { width: 40px; height: 40px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--amber)); flex: none; }
+.ring span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--surface); color: var(--textPrimary); font-weight: 900; font-size: 12px; }
+.ring.big { width: 72px; height: 72px; padding: 3px; } .ring.big span { font-size: 22px; }
+.chipc { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.chipc .dot { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 1.5px solid var(--surface); }
+.chipc i { width: 36px; height: 36px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--textSecondary); border: 1px solid var(--border); }
+.chipc svg { width: 18px; height: 18px; }
+
+/* bottom nav */
+.nav { display: flex; justify-content: space-around; background: var(--surfaceHigh); border-top: 1px solid var(--border); padding: 6px 0 8px; margin-top: auto; }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 48px; color: var(--textTertiary); font-size: calc(var(--ts) * 10px); font-weight: 500; text-decoration: none; border-radius: 12px; }
+.nav a svg { width: 22px; height: 22px; }
+.nav a.active { color: var(--navActive, var(--brand)); font-weight: 700; }
+
+/* banner (offline) */
+.banner { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-md); background: var(--warningContainer); border: 1px solid var(--amberText); color: var(--onWarningContainer); font-size: calc(var(--ts) * 13px); line-height: 1.35; }
+.banner svg { width: 20px; height: 20px; color: var(--amberText); flex: none; }
+.banner .retry { color: var(--amberText); font-weight: 700; background: none; border: 0; min-height: 48px; min-width: 48px; font-size: inherit; }
+
+/* step indicator */
+.steps { display: flex; align-items: center; }
+.steps .c { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--field); color: var(--textTertiary); flex: none; }
+.steps .c.on { background: var(--brand); color: var(--onBrand); }
+.steps .l { flex: 1; height: 2px; background: var(--field); } .steps .l.on { background: var(--brand); }
+
+/* ---- dark: TODAY's rendering vs dark a11y v1.1 (CTO-approved D-1..D-5, D-7 proposal) ---- */
+[data-theme="dark"] .nav a.active { color: var(--brand); }                        /* D-2 today */
+[data-theme="dark"] .pill.danger { color: var(--danger); }                        /* D-4 today */
+[data-theme="dark"] .pill.success { color: var(--success); }
+[data-theme="darkA11y"] .nav a.active { color: var(--accentText); }               /* D-2 v1.1 */
+[data-theme="darkA11y"] .fld .in.focused { border-color: var(--focusRing); border-width: 2px; } /* D-3 v1.1 */
+[data-theme="darkA11y"] .pill.accent { color: var(--textPrimary); }               /* D-7 proposal: white label, lavender icon */
+[data-theme="darkA11y"] .pill.accent svg { color: var(--accentText); }
+.fld .in.focused { border-width: 1.2px; }
+.nav a.active svg { color: inherit; }
+/* glyph colours on tinted tiles: dark = graphic roles (today), light = *Text roles (UX-THEME-8 check group "Glyphs") */
+[data-theme="dark"], [data-theme="darkA11y"] { --gAmber: var(--amber); --gSuccess: var(--success); --gDanger: var(--danger); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+[data-theme="light"] { --gAmber: var(--amberText); --gSuccess: var(--successText); --gDanger: var(--dangerText); --gAccent: var(--accentText); --gBlue: var(--chartBlue); }
+.ci { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--g, var(--c)); flex: none; }
+.ci svg { width: 19px; height: 19px; }
+.cm { flex: 1; min-width: 0; } .cn { font-size: calc(var(--ts) * 13px); font-weight: 700; color: var(--textPrimary); }
+/* icon sprite helper */
+svg.i { width: 1em; height: 1em; fill: currentColor; }
+
+/* ---- Theme tokens (generated) ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0F0A1E;
+  --backgroundGradientStart: #2A0F6E;
+  --backgroundGradientEnd: #0F0A1E;
+  --surface: #1A1030;
+  --surfaceHigh: #251840;
+  --card: rgba(255,255,255,0.08);
+  --cardHigh: rgba(255,255,255,0.13);
+  --field: rgba(255,255,255,0.10);
+  --border: rgba(255,255,255,0.12);
+  --borderStrong: rgba(255,255,255,0.12);
+  --textPrimary: #FFFFFF;
+  --textSecondary: rgba(255,255,255,0.70);
+  --textTertiary: rgba(255,255,255,0.45);
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #A78BFA;
+  --amber: #F59E0B;
+  --amberText: #FCD34D;
+  --success: #10B981;
+  --successText: #6EE7B7;
+  --danger: #EF4444;
+  --dangerText: #FCA5A5;
+  --scrim: rgba(0,0,0,0.54);
+  --shadow: rgba(0,0,0,0);
+  --focusRing: #A78BFA;
+  --warningContainer: #3B2F0B;
+  --onWarningContainer: #FDE68A;
+  --chartBlue: #93C5FD;
+  --brandContainer: rgba(108,46,250,0.30);
+  --brandContainerBorder: rgba(108,46,250,0.40);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #F4F0FF;
+  --backgroundGradientStart: #E4DAFF;
+  --backgroundGradientEnd: #F4F0FF;
+  --surface: #F8F6FF;
+  --surfaceHigh: #FFFFFF;
+  --card: #FFFFFF;
+  --cardHigh: #EFE9FF;
+  --field: #ECE7FA;
+  --border: #E2DBF3;
+  --borderStrong: #837CA0;
+  --textPrimary: #0F0A1E;
+  --textSecondary: #4A4466;
+  --textTertiary: #59527A;
+  --onBrand: #FFFFFF;
+  --brand: #6C2EFA;
+  --brandDeep: #4F46E5;
+  --accent: #A78BFA;
+  --accentText: #5B21D9;
+  --amber: #C2620A;
+  --amberText: #92400E;
+  --success: #059669;
+  --successText: #065F46;
+  --danger: #EF4444;
+  --dangerText: #A31B1B;
+  --scrim: rgba(15,10,30,0.48);
+  --shadow: rgba(46,20,110,0.12);
+  --focusRing: #5B21D9;
+  --warningContainer: #FEF3C7;
+  --onWarningContainer: #78350F;
+  --chartBlue: #1D4ED8;
+  --brandContainer: rgba(108,46,250,0.08);
+  --brandContainerBorder: rgba(108,46,250,0.24);
+}
+
+
+
+.auth { padding: 20px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo .wm { font-size: calc(var(--ts) * 18px); font-weight: 800; color: var(--textPrimary); }
+.logo .me { color: var(--logoMe); }
+[data-theme="dark"], [data-theme="darkA11y"] { --logoMe: var(--accent); }
+[data-theme="light"] { --logoMe: #6C2EFA; } /* brand-logo sheet, light lockup: BmLogo is on the allow-list */
+.fields { display: grid; gap: 14px; }
+.fld .val { flex: 1; }
+.fld .in { position: relative; }
+.fld .in .ph, .fld .in .val { flex: 1; }
+.eye { margin-left: auto; width: 48px; height: 48px; margin-right: -14px; display: grid; place-items: center; color: var(--textSecondary); }
+.eye svg { width: 20px; height: 20px; }
+.fld .in:has(.eye) svg { color: inherit; }
+.fld .in > span:first-child svg { color: var(--textTertiary); }
+.str { margin-top: 12px; } .str .row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.str .sl { font-size: calc(var(--ts) * 12px); font-weight: 800; }
+.str .sl.neutral { color: var(--textTertiary); } .str .sl.danger { color: var(--dangerText); } .str .sl.amber { color: var(--amberText); } .str .sl.success { color: var(--successText); }
+.prog { background: var(--field); } .prog i.neutral { background: var(--textTertiary); }
+.eb { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); color: var(--dangerText); font-size: calc(var(--ts) * 13px); line-height: 1.35; font-weight: 700; }
+.eb svg { width: 20px; height: 20px; flex: none; }
+.banner.lock { align-items: flex-start; } .banner.lock b { font-weight: 800; }
+.lnk { color: var(--accentText); text-decoration: none; font-weight: 700; } .lnk.big { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; }
+.lnk2 { color: var(--textSecondary); display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; font-size: calc(var(--ts) * 14px); font-weight: 500; text-decoration: none; }
+.bm-btn.locked { background: var(--field); border-color: var(--borderStrong); color: var(--textSecondary); cursor: not-allowed; }
+.bm-btn.locked svg { width: 18px; height: 18px; } .bm-btn .cd { font-variant-numeric: tabular-nums; }
+.bm-btn.busy { background: var(--brand); color: var(--onBrand); cursor: progress; }
+.fld .in.focused { box-shadow: none; }
+.authf.wide { width: 100%; }
+.authbare { color: var(--textPrimary); font-size: calc(var(--ts) * 14px); }
+.wideframe .auth { width: 100%; max-width: 560px; margin: 0 auto; }
+.wideframe { min-height: 760px; height: auto; display: block; }
+.wideframe .wcol { margin: 0 auto; height: 100%; min-height: 758px; }
+
+.sw { position: relative; width: 36px; height: 20px; border-radius: 14px; flex: none; background: var(--success); }
+.sw::after { content: ""; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--onBrand); }
+.sw.off { background: var(--field); border: 1px solid var(--borderStrong); } .sw.off::after { right: auto; left: 2px; top: 2px; background: var(--textTertiary); }
+[data-theme="darkA11y"] .sw::after { background: var(--background); }
+.pf-hdr { padding: 16px 20px 24px; background: linear-gradient(135deg, var(--backgroundGradientStart), var(--surface)); text-align: center; }
+.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-bottom: 1px solid var(--border); }
+.pf-stats > div { padding: 12px 4px; text-align: center; border-right: 1px solid var(--border); } .pf-stats > div:last-child { border-right: 0; }
+.pf-body { padding: 16px; }
+.badge48 { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; }
+.badge48 svg { width: 28px; height: 28px; }
+.badge48.brand { background: color-mix(in srgb, var(--brand) 20%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); color: var(--accentText); }
+.badge48.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); color: var(--amberText); }
+.badge48.success { background: color-mix(in srgb, var(--success) 18%, transparent); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); color: var(--successText); }
+.backbtn { width: 48px; height: 48px; margin-left: -12px; display: grid; place-items: center; color: var(--textPrimary); background: none; border: 0; border-radius: 50%; }
+.backbtn svg { width: 24px; height: 24px; }
+.note-ok { display: flex; gap: 8px; color: var(--successText); font-size: calc(var(--ts) * 12px); line-height: 1.4; margin-top: 12px; } .note-ok svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.resend { display: flex; justify-content: center; margin-top: 4px; }
+.resend a, .resend span { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; font-size: calc(var(--ts) * 14px); font-weight: 700; text-decoration: none; }
+.resend a { color: var(--accentText); } .resend span { color: var(--textSecondary); font-weight: 500; } .resend svg { width: 16px; height: 16px; } .resend .cd { font-variant-numeric: tabular-nums; font-weight: 700; }
+.otp.big { margin: 8px 0 4px; }
+.otpmsg { display: flex; gap: 6px; justify-content: center; margin-top: 8px; color: var(--dangerText); font-size: calc(var(--ts) * 12px); } .otpmsg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.dlgstage { position: relative; height: 640px; overflow: hidden; border-radius: 26px; background: var(--surface); color: var(--textPrimary); border: 1px solid #9C93B8; font-size: calc(var(--ts) * 14px); }
+.dlgstage .bg { padding: 16px; opacity: 1; }
+.dlgstage .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+.dlg { position: absolute; z-index: 3; left: 40px; right: 40px; top: 50%; transform: translateY(-50%); background: var(--surfaceHigh); border-radius: var(--r-xl); padding: 24px; box-shadow: 0 12px 32px var(--shadow); max-height: 92%; overflow: auto; }
+.dlgstage.w { width: 100%; }
+.dlg.wide { left: 50%; right: auto; width: 360px; transform: translate(-50%, -50%); }
+.dlg h2 { margin: 0 0 16px; font-size: calc(var(--ts) * 24px); font-weight: 400; color: var(--textPrimary); line-height: 1.2; }
+.dlg .ff { display: block; margin-bottom: 10px; }
+.dlg .ff .box { display: block; min-height: 56px; padding: 8px 14px; background: var(--field); border: 1px solid var(--borderStrong); border-radius: var(--r-md); }
+.dlg .ff .box small { display: block; font-size: calc(var(--ts) * 12px); color: var(--textSecondary); }
+.dlg .ff .box span { display: block; color: var(--textPrimary); font-size: calc(var(--ts) * 14px); margin-top: 2px; }
+.dlg .ff.focus .box { border-color: var(--brand); border-width: 1.2px; } .dlg .ff.err .box { border-color: var(--danger); }
+.dlg .ff .msg { display: flex; gap: 6px; margin: 6px 4px 0; color: var(--dangerText); font-size: calc(var(--ts) * 12px); } .dlg .ff .msg svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tb { min-height: 48px; min-width: 64px; padding: 0 14px; border: 0; background: none; border-radius: var(--r-xl); font-size: calc(var(--ts) * 14px); font-weight: 700; color: var(--accentText); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.tb.cancel { color: var(--textSecondary); font-weight: 500; } .tb[disabled] { opacity: .5; cursor: not-allowed; }
+.tb.focus { outline: 2px solid var(--focusRing); outline-offset: 2px; }
+.tb .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+.snack { position: absolute; z-index: 4; left: 16px; right: 16px; bottom: 16px; padding: 14px 16px; border-radius: var(--r-xs); background: var(--textPrimary); color: var(--background); font-size: calc(var(--ts) * 14px); line-height: 1.4; box-shadow: 0 6px 18px var(--shadow); }
+.wideframe.p { position: relative; width: min(1024px, 100%); height: 700px; background: var(--background); display: flex; justify-content: center; overflow: hidden; border-radius: 12px; border: 1px solid #9C93B8; color: var(--textPrimary); }
+.wideframe.p .wcol { width: 560px; max-width: 100%; height: 100%; background: var(--surface); border-left: 1px solid var(--border); border-right: 1px solid var(--border); overflow: hidden; position: relative; }
+.wideframe.p .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+
+</style>
+</head>
+<body>
+<div class="doc"><nav class="top"><a href="index.html">Index</a> <a href="ux-theme-1-tokens.html">UX-THEME-1</a> <a href="ux-theme-2-toggle.html">UX-THEME-2</a> <a href="ux-theme-12-edit-profile.html">UX-THEME-12</a> <a href="notes-ux-theme-11.md">notes</a></nav>
+  <h1>UX-THEME-11: Profile <span class="badge">v1 - In review</span></h1>
+  <p class="lead">Gradient header (avatar ring, name, contact, pills), stats strip, Preferences (Currency, Notifications, Language, <b>Appearance</b> from UX-THEME-2), Security (Change Password, Biometric switch), Sign Out, bottom nav (Profile active). Roles only. Dark frames show today's dark values.</p>
+  <h2>1. Default (verified)</h2><div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Verified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">System default</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div><p class="cap">Dark, 390 px</p></div><div><div class="frame anim" data-theme="light" style="--ts:1;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Verified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">System default</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div><p class="cap">Light, 390 px</p></div></div>
+  <h2>2. Unverified, and signed out</h2><p>Unverified swaps the green pill for the amber pill with an info icon (text differs too). The signed-out state keeps today's behaviour: a single Log In button.</p>
+  <div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Unverified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">Dark</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div><p class="cap">Dark, unverified, Appearance = Dark</p></div><div><div class="frame anim" data-theme="light" style="--ts:1;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Unverified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">Dark</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div><p class="cap">Light, unverified, Appearance = Dark</p></div></div><div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1;min-height:420px;display:grid;place-items:center;padding:24px"><div style="width:100%"><p class="body" style="text-align:center;margin:0 0 16px">You are signed out.</p><button class="bm-btn primary">Log In</button></div></div><p class="cap">Dark, signed out</p></div><div><div class="frame anim" data-theme="light" style="--ts:1;min-height:420px;display:grid;place-items:center;padding:24px"><div style="width:100%"><p class="body" style="text-align:center;margin:0 0 16px">You are signed out.</p><button class="bm-btn primary">Log In</button></div></div><p class="cap">Light, signed out</p></div></div>
+  <h2>3. Large text (1.3)</h2><div class="pair"><div><div class="frame anim" data-theme="dark" style="--ts:1.3;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Verified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">System default</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div><p class="cap">Dark, text scale 1.3</p></div><div><div class="frame anim" data-theme="light" style="--ts:1.3;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Verified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">System default</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div><p class="cap">Light, text scale 1.3</p></div></div>
+  <h2>4. Wide (1024)</h2><p>The 560 px column on <code>background</code>; header, nav inside the column.</p>
+  <div class="pair one"><div><div class="wideframe p anim" data-theme="dark"><div class="wcol"><div class="pbare anim"  style="--ts:1;height:700px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Verified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">System default</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div></div></div><p class="cap" style="max-width:none">Dark 1024</p></div><div><div class="wideframe p anim" data-theme="light"><div class="wcol"><div class="pbare anim"  style="--ts:1;height:700px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--surface)">
+  <div class="pf-hdr">
+    <div style="display:flex;justify-content:flex-end"><button class="bm-btn secondary inline" style="padding:8px 14px">Edit <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="ring big" style="margin:8px auto 0"><span>PS</span></div>
+    <div style="font-size:calc(var(--ts)*20px);font-weight:800;margin-top:12px;color:var(--textPrimary)">Priya Sharma</div>
+    <div class="caption" style="margin-top:4px">priya.sharma@example.com &nbsp;|&nbsp; +91 98765 43210</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><span class="pill accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.68 13.69L12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72c1.24-1.41 2-3.25 2-5.28zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z"/></svg>Free</span><span class="pill success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Verified</span></div>
+  </div>
+  <div class="pf-stats"><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">3</div><div class="caption">Plans</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">2</div><div class="caption">Groups</div></div><div><div style="font-size:calc(var(--ts)*18px);font-weight:900">128</div><div class="caption">Transactions</div></div></div>
+  <div class="pf-body" style="flex:1">
+    <div class="sec-label">Preferences</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.66 7c.28.48.44 1.02.5 1.6H18V10h-3.85c-.32 1.5-1.5 2.7-3.1 2.95L16 19h-2.8l-5-6.1V12h2.55c1.2 0 2.2-.8 2.4-2H8V8h5.9c-.3-.6-.9-1-1.9-1H8V5h10v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Currency</span><span class="st" style="display:block">INR</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Notifications</span><span class="st" style="display:block">Email, SMS, WhatsApp, Push</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic amber"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg></span><span class="tx"><span class="tt" style="display:block">Language</span><span class="st" style="display:block">en-IN</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic accent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg></span><span class="tx"><span class="tt" style="display:block">Appearance</span><span class="st" style="display:block">System default</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span class="tx"><span class="tt" style="display:block">Sync status</span><span class="st" style="display:block">All changes synced</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button></div>
+    <div class="sec-label" style="margin-top:18px">Security</div>
+    <div class="bm-card flush"><button class="tile"><span class="ic danger"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span><span class="tx"><span class="tt" style="display:block">Change Password</span></span><span class="chev"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></button><button class="tile"><span class="ic success"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span><span class="tx"><span class="tt" style="display:block">Biometric Login</span><span class="st" style="display:block">Fingerprint / Face ID</span></span><span class="sw" role="switch" aria-checked="true" aria-label="Biometric Login"></span></button></div>
+    <div style="margin-top:18px"><button class="bm-btn danger">Sign Out <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></button></div>
+  </div>
+  <nav class="nav " aria-label="Main"><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Plans</span></a><a href="#" class="" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><span>Txns</span></a><a href="#" class="active" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></a></nav></div></div></div><p class="cap" style="max-width:none">Light 1024</p></div></div>
+  <h2>5. Redlines and roles</h2><div class="scroll"><table class="t"><thead><tr><th>Element</th><th>Spec</th></tr></thead><tbody>
+  <tr><td>Header</td><td>gradient <code>backgroundGradientStart</code> to <code>surface</code>; Edit = secondary <code>BmButton</code> (border <code>borderStrong</code>, label <code>textSecondary</code>), 48 high; avatar ring 72 px (3 px gradient <code>brand</code> to <code>amber</code>, inner <code>surface</code>, initials 22/900); name 20/800 <code>textPrimary</code>; contact 12 <code>textTertiary</code></td></tr>
+  <tr><td>Pills</td><td>Free = accent pill (dark v1.1: white label, lavender icon); Verified = success pill; Unverified = amber pill</td></tr>
+  <tr><td>Stats strip</td><td><code>card</code> fill, <code>border</code> bottom and dividers; value 18/900 <code>textPrimary</code>, label 12 <code>textTertiary</code></td></tr>
+  <tr><td>Settings tiles</td><td><code>BmSettingsTile</code> inside <code>BmCard</code> (flush): icon tile 32, tints from <code>accent</code>/<code>success</code>/<code>amber</code>/<code>danger</code>; icon colour: <code>accentText</code>, <code>success</code>, <code>amber</code>, <code>dangerText</code> (graphic roles; light derived); title 13/700, subtitle 11 <code>textTertiary</code>, min height 56; section labels 11/800 uppercase <code>textTertiary</code></td></tr>
+  <tr><td>Switch (Biometric)</td><td>36 x 20: on = <code>success</code> track + <code>onBrand</code> thumb; off = <code>field</code> track + 1 px <code>borderStrong</code> + <code>textTertiary</code> thumb (shape differs, not colour alone); the whole 56 px tile is the tap target; semantics switch, "Biometric Login, on"</td></tr>
+  <tr><td>Sign Out</td><td>danger <code>BmButton</code>: <code>danger</code> 12 % fill, 25 % border, label + icon <code>dangerText</code> (6.2:1 light / 8.5:1 dark)</td></tr>
+  <tr><td>Nav</td><td>as UX-THEME-1 (Profile active)</td></tr></tbody></table></div></div>
+
+</body>
+</html>
