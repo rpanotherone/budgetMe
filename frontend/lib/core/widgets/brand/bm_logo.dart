@@ -28,8 +28,8 @@ class BmLogo extends StatelessWidget {
         const BmLogoMark(size: 32),
         if (!compact) ...<Widget>[
           const SizedBox(width: 10),
-          RichText(
-            text: TextSpan(
+          Text.rich(
+            TextSpan(
               children: <InlineSpan>[
                 TextSpan(
                   text: 'Budget',
@@ -42,7 +42,10 @@ class BmLogo extends StatelessWidget {
                 TextSpan(
                   text: 'Me',
                   style: TextStyle(
-                    color: context.bm.accent,
+                    // lavender on dark, the brand purple on light (UX-THEME-3)
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? context.bm.accent
+                        : context.bm.brand,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),

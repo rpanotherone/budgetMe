@@ -74,10 +74,12 @@ class BmButton extends StatelessWidget {
                         : context.bm.borderStrong,
                   ),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          // inherit the theme's font family (a bare TextStyle would fall back to the engine default)
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ) ??
+              const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         child: content,
       ),

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
 import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
 import 'package:flutter/material.dart';
@@ -54,59 +55,70 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Large text or a short screen: the whole page scrolls (slides get a fixed height) instead of overflowing.
+    final scrollAll = bmScrollWholePage(context);
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            const Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: BmLogo(),
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => _finish('/register'),
+              style: TextButton.styleFrom(
+                foregroundColor: context.bm.textSecondary,
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: const Text('Skip'),
+            ),
+          ],
+        ),
+        (scrollAll
+            ? (Widget w) => SizedBox(height: 460, child: w)
+            : (Widget w) => Expanded(child: w))(
+          PageView.builder(
+            controller: _pageController,
+            onPageChanged: (int index) {
+              setState(() {
+                _activeIndex = index;
+              });
+            },
+            itemCount: _slides.length,
+            itemBuilder: (BuildContext context, int index) {
+              return _OnboardingSlideView(slide: _slides[index]);
+            },
+          ),
+        ),
+        _SlideIndicator(activeIndex: _activeIndex, count: _slides.length),
+        const SizedBox(height: 24),
+        BmButton(
+          label: _isLastSlide ? 'Get Started' : 'Next',
+          icon: _isLastSlide
+              ? Icons.arrow_forward_rounded
+              : Icons.chevron_right_rounded,
+          onPressed: _handlePrimaryAction,
+        ),
+        const SizedBox(height: 8),
+        BmButton(
+          label: 'I already have an account',
+          variant: BmButtonVariant.ghost,
+          onPressed: () => _finish('/otp'),
+        ),
+      ],
+    );
     return BmScreen(
       gradient: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              const BmLogo(),
-              const Spacer(),
-              TextButton(
-                onPressed: () => _finish('/register'),
-                style: TextButton.styleFrom(
-                  foregroundColor: context.bm.textSecondary,
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: const Text('Skip'),
-              ),
-            ],
-          ),
-          Expanded(
-            child: PageView.builder(
-              controller: _pageController,
-              onPageChanged: (int index) {
-                setState(() {
-                  _activeIndex = index;
-                });
-              },
-              itemCount: _slides.length,
-              itemBuilder: (BuildContext context, int index) {
-                return _OnboardingSlideView(slide: _slides[index]);
-              },
-            ),
-          ),
-          _SlideIndicator(activeIndex: _activeIndex, count: _slides.length),
-          const SizedBox(height: 24),
-          BmButton(
-            label: _isLastSlide ? 'Get Started' : 'Next',
-            icon: _isLastSlide
-                ? Icons.arrow_forward_rounded
-                : Icons.chevron_right_rounded,
-            onPressed: _handlePrimaryAction,
-          ),
-          const SizedBox(height: 8),
-          BmButton(
-            label: 'I already have an account',
-            variant: BmButtonVariant.ghost,
-            onPressed: () => _finish('/otp'),
-          ),
-        ],
-      ),
+      child: scrollAll ? SingleChildScrollView(child: column) : column,
     );
   }
 }

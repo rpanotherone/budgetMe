@@ -101,6 +101,7 @@ Future<GoRouter> pumpAppPage(
   List<Override> overrides = const [],
   bool settle = true,
   FakeSecureStorage? storage,
+  ThemeData? theme,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -117,7 +118,7 @@ Future<GoRouter> pumpAppPage(
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: buildDarkTheme(),
+        theme: theme ?? buildDarkTheme(),
         routerConfig: router,
       ),
     ),

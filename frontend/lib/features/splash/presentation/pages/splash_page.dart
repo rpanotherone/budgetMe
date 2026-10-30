@@ -66,7 +66,11 @@ class _SplashPageState extends State<SplashPage> {
                     children: <InlineSpan>[
                       TextSpan(
                         text: 'Me',
-                        style: TextStyle(color: c.accentText),
+                        style: TextStyle(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? c.accent
+                              : c.brand,
+                        ),
                       ),
                     ],
                   ),
