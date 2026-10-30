@@ -72,9 +72,14 @@ class StoresContextTest {
             "--spring.data.redis.host=127.0.0.1",
             "--spring.data.redis.timeout=500",
         };
-        String[] all = new String[base.length + extra.length];
-        System.arraycopy(base, 0, all, 0, base.length);
-        System.arraycopy(extra, 0, all, base.length, extra.length);
+        boolean cooldownGiven = java.util.Arrays.stream(extra)
+                .anyMatch(a -> a.startsWith("--budgetme.security.otp-resend-cooldown-seconds="));
+        java.util.List<String> args = new java.util.ArrayList<>(java.util.List.of(base));
+        if (!cooldownGiven) {
+            args.add("--budgetme.security.otp-resend-cooldown-seconds=0"); // most tests send repeatedly
+        }
+        args.addAll(java.util.List.of(extra));
+        String[] all = args.toArray(new String[0]);
         return new SpringApplicationBuilder(BudgetMeApplication.class).web(WebApplicationType.SERVLET).run(all);
     }
 
@@ -603,7 +608,7 @@ class StoresContextTest {
                     "fullName", "Vera Name"));
             String token = data(reg).path("accessToken").asText();
             String json = "application/json";
-            for (String blank : new String[] {"", "   "}) {
+            for (String blank : new String[] {"", "   ", "\u2003", "\u00A0", "\u200B", "\uFEFF", " \u200B\u2003 "}) {
                 var r = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"" + blank + "\"}", token);
                 assertJsonError(r, 400);
                 assertThat(JSON.readTree(r.body()).path("message").asText()).isEqualTo("fullName must not be blank");
@@ -615,10 +620,336 @@ class StoresContextTest {
             // a real name is accepted and trimmed
             var renamed = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"  Vera N  \"}", token);
             assertThat(JSON.readTree(renamed.body()).path("data").path("fullName").asText()).isEqualTo("Vera N");
+            // a name with Unicode whitespace around real text is trimmed (Unicode-aware)
+            var uni = send(ctx, "PUT", "/api/v1/users/me", json, "{\"fullName\":\"\u2003Vera Z\u00A0\u200B\"}", token);
+            assertThat(JSON.readTree(uni.body()).path("data").path("fullName").asText()).isEqualTo("Vera Z");
             // register has the same rule
             var badReg = post(ctx, "/auth/register", Map.of("email", "blank@example.com", "password", "Password123!",
                     "fullName", "   "));
             assertThat(badReg.statusCode()).isEqualTo(400);
+            var badReg2 = post(ctx, "/auth/register", Map.of("email", "blank2@example.com", "password", "Password123!",
+                    "fullName", " ​ "));
+            assertThat(badReg2.statusCode()).isEqualTo(400);
+        }
+    }
+
+    // ---- BE-029: OTP resend cooldown over HTTP ---------------------------------------------------------------------
+
+    @Test
+    void otpResendCooldownGives429WithRetryAfterAndApiResponseBody() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.otp-resend-cooldown-seconds=30")) {
+            Map<String, Object> body = Map.of("destination", "cool@example.com");
+            assertThat(post(ctx, "/auth/otp/send", body).statusCode()).isEqualTo(200);
+            var blocked = post(ctx, "/auth/otp/send", body);
+            assertThat(blocked.statusCode()).isEqualTo(429);
+            long retryAfter = Long.parseLong(blocked.headers().firstValue("Retry-After").orElseThrow());
+            assertThat(retryAfter).isBetween(1L, 30L);
+            var n = JSON.readTree(blocked.body());
+            assertThat(n.path("success").asBoolean(true)).isFalse();
+            assertThat(n.path("message").asText()).isEqualTo("Please wait " + retryAfter
+                    + " seconds before requesting another code");
+            assertThat(n.path("data").isNull()).isTrue();
+            // another destination and forgot-password (excluded) are not affected
+            assertThat(post(ctx, "/auth/otp/send", Map.of("destination", "other@example.com")).statusCode())
+                    .isEqualTo(200);
+            for (int i = 0; i < 3; i++) {
+                assertThat(post(ctx, "/auth/password/forgot", Map.of("destination", "cool@example.com")).statusCode())
+                        .isEqualTo(200);
+            }
+        }
+    }
+
+    @Test
+    void invalidCooldownConfigurationFailsStartupNamingTheProperty() {
+        for (String bad : new String[] {"-1", "601", "abc"}) {
+            assertThatThrownBy(() -> boot("--budgetme.stores.type=memory",
+                    "--budgetme.security.otp-resend-cooldown-seconds=" + bad))
+                    .hasStackTraceContaining("budgetme.security.otp-resend-cooldown-seconds");
+        }
+    }
+
+    // ---- BE-040/041/043/044/045 ---------------------------------------------------------------------------------
+
+    private static void setStatus(String email, String status) throws SQLException {
+        try (Connection c = db.connect(); var ps = c.prepareStatement("update users set status=?::user_status where email=?")) {
+            ps.setString(1, status);
+            ps.setString(2, email);
+            assertThat(ps.executeUpdate()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void inactiveOrBannedAccountsGetNoTokensFromRefreshOrOtpVerifyAndMeIsRefused() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            for (String status : new String[] {"BANNED", "INACTIVE"}) {
+                String email = status.toLowerCase() + "@example.com";
+                var reg = post(ctx, "/auth/register", Map.of("email", email, "password", "Password123!",
+                        "fullName", "Status User"));
+                String access = data(reg).path("accessToken").asText();
+                String refresh1 = data(reg).path("refreshToken").asText();
+                String refresh2 = data(post(ctx, "/auth/login", Map.of("username", email,
+                        "password", "Password123!"))).path("refreshToken").asText();
+                assertThat(getWith(ctx, "/api/v1/users/me", "Authorization", "Bearer " + access).statusCode())
+                        .isEqualTo(200);
+
+                setStatus(email, status);
+
+                // BE-040: refresh refuses with the generic 401 and ends the user's other sessions too
+                var r1 = post(ctx, "/auth/refresh-token", Map.of("refreshToken", refresh1));
+                assertThat(r1.statusCode()).isEqualTo(401);
+                assertThat(JSON.readTree(r1.body()).path("message").asText())
+                        .isEqualTo("Refresh token is invalid or expired");
+                assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", refresh2)).statusCode())
+                        .isEqualTo(401);
+                // BE-041: OTP verify gives no tokens, same shape as for an unknown account
+                String otp = JSON.readTree(post(ctx, "/auth/otp/send", Map.of("destination", email)).body())
+                        .path("data").path("devOtp").asText();
+                var v = post(ctx, "/auth/otp/verify", Map.of("destination", email, "otp", otp));
+                assertThat(v.statusCode()).isEqualTo(200);
+                assertThat(data(v).path("verified").asBoolean()).isTrue();
+                assertThat(data(v).path("tokens").isNull()).isTrue();
+                // BE-045 (1): the profile endpoint loads the row and refuses a non-active account
+                assertUnauthorizedJson(getWith(ctx, "/api/v1/users/me", "Authorization", "Bearer " + access));
+            }
+        }
+    }
+
+    @Test
+    void passwordLongerThan72BytesIs400WithAClearMessageEverywhere() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory", "--budgetme.security.expose-dev-codes=true")) {
+            for (String pw : new String[] {"a".repeat(73), "a".repeat(100), "é".repeat(40)}) { // 80 bytes
+                var r = post(ctx, "/auth/register", Map.of("email", "long@example.com", "password", pw,
+                        "fullName", "Long Pw"));
+                assertThat(r.statusCode()).as(pw.length() + " chars").isEqualTo(400);
+                assertThat(JSON.readTree(r.body()).path("message").asText())
+                        .startsWith("password must be at most 72 bytes");
+            }
+            assertThat(post(ctx, "/auth/register", Map.of("email", "ok72@example.com", "password", "a".repeat(72),
+                    "fullName", "Ok Pw")).statusCode()).isEqualTo(201);
+            assertThat(post(ctx, "/auth/register", Map.of("email", "short@example.com", "password", "short",
+                    "fullName", "Short")).statusCode()).isEqualTo(400);
+            String reset = JSON.readTree(post(ctx, "/auth/password/forgot", Map.of("destination", "ok72@example.com"))
+                    .body()).path("data").path("devResetToken").asText();
+            var tooLong = post(ctx, "/auth/password/reset", Map.of("resetToken", reset, "newPassword", "b".repeat(80)));
+            assertThat(tooLong.statusCode()).isEqualTo(400);
+            assertThat(JSON.readTree(tooLong.body()).path("message").asText())
+                    .startsWith("newPassword must be at most 72 bytes");
+            // the rejected request did not consume the token
+            assertThat(post(ctx, "/auth/password/reset", Map.of("resetToken", reset, "newPassword", "b".repeat(72)))
+                    .statusCode()).isEqualTo(200);
+            // login with a > 72 byte password is a generic 401, never a 500
+            assertThat(post(ctx, "/auth/login", Map.of("username", "ok72@example.com", "password", "c".repeat(100)))
+                    .statusCode()).isEqualTo(401);
+        }
+    }
+
+    @Test
+    void controlCharactersAreRejectedAtTheBoundaryNever500() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var login = post(ctx, "/auth/login", Map.of("username", "a\u0000b@example.com", "password", "Password123!"));
+            assertThat(login.statusCode()).isEqualTo(401);
+            assertThat(JSON.readTree(login.body()).path("message").asText()).isEqualTo("Invalid username or password");
+            var unknown = post(ctx, "/auth/login", Map.of("username", "nobody@example.com", "password", "Password123!"));
+            assertThat(JSON.readTree(unknown.body())).isEqualTo(JSON.readTree(login.body()));
+
+            record Case(String path, Map<String, Object> body) {
+            }
+            for (Case c : java.util.List.of(
+                    new Case("/auth/otp/send", Map.of("destination", "a\u0000b")),
+                    new Case("/auth/otp/verify", Map.of("destination", "a\u0000b", "otp", "123456")),
+                    new Case("/auth/password/forgot", Map.of("destination", "a\u0000b")),
+                    new Case("/auth/register", Map.of("email", "a\u0000b@example.com", "password", "Password123!",
+                            "fullName", "Name")),
+                    new Case("/auth/register", Map.of("email", "nul-name@example.com", "password", "Password123!",
+                            "fullName", "Na\u0000me")),
+                    new Case("/auth/register", Map.of("email", "nul-phone@example.com", "password", "Password123!",
+                            "fullName", "Name", "phone", "+91\u0000123")))) {
+                var r = post(ctx, c.path(), c.body());
+                assertThat(r.statusCode()).as(c.path() + " " + c.body()).isEqualTo(400);
+            }
+            var reg = post(ctx, "/auth/register", Map.of("email", "ctl@example.com", "password", "Password123!",
+                    "fullName", "Ctl"));
+            String token = data(reg).path("accessToken").asText();
+            for (String body : new String[] {"{\"phone\":\"1\\u00002\"}", "{\"fullName\":\"A\\u0000B\"}",
+                    "{\"locale\":\"e\\u0000n\"}", "{\"avatarUrl\":\"x\\u0000\"}"}) {
+                var r = send(ctx, "PUT", "/api/v1/users/me", "application/json", body, token);
+                assertThat(r.statusCode()).as(body).isEqualTo(400);
+            }
+        }
+    }
+
+    // ---- BE-042 over HTTP -------------------------------------------------------------------------------------------
+
+    @Test
+    void loginLockoutGives429WithRetryAfterAndInvalidConfigFailsStartup() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory",
+                "--budgetme.security.login-throttle.max-failures-per-identifier-ip=3")) {
+            post(ctx, "/auth/register", Map.of("email", "lock@example.com", "password", "Password123!",
+                    "fullName", "Lock User"));
+            for (int i = 0; i < 3; i++) {
+                assertThat(post(ctx, "/auth/login", Map.of("username", "lock@example.com", "password", "wrong-pw1"))
+                        .statusCode()).isEqualTo(401);
+            }
+            // even the correct password is refused while locked
+            var locked = post(ctx, "/auth/login", Map.of("username", "lock@example.com", "password", "Password123!"));
+            assertThat(locked.statusCode()).isEqualTo(429);
+            assertThat(Long.parseLong(locked.headers().firstValue("Retry-After").orElseThrow())).isBetween(1L, 900L);
+            var n = JSON.readTree(locked.body());
+            assertThat(n.path("success").asBoolean(true)).isFalse();
+            assertThat(n.path("message").asText()).startsWith("Too many failed login attempts. Try again in ");
+            // unknown user: same status and shape after the same number of failures
+            for (int i = 0; i < 3; i++) {
+                post(ctx, "/auth/login", Map.of("username", "ghost@example.com", "password", "wrong-pw1"));
+            }
+            var ghost = post(ctx, "/auth/login", Map.of("username", "ghost@example.com", "password", "wrong-pw1"));
+            assertThat(ghost.statusCode()).isEqualTo(429);
+            assertThat(ghost.body()).isEqualTo(locked.body());
+        }
+        for (String bad : new String[] {"0", "-5", "x"}) {
+            assertThatThrownBy(() -> boot("--budgetme.stores.type=memory",
+                    "--budgetme.security.login-throttle.max-failures-per-ip=" + bad))
+                    .hasStackTraceContaining("login-throttle.max-failures-per-ip");
+        }
+    }
+
+    // ---- INT-011: duplicate phone numbers are 409, never 500 --------------------------------------------------------
+
+    @Test
+    void duplicatePhoneIs409OnRegisterAndProfileUpdateAndConcurrentRegistersYieldOneCreated() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var first = post(ctx, "/auth/register", Map.of("email", "p1@example.com", "password", "Password123!",
+                    "fullName", "Phone One", "phone", "+911111111111"));
+            assertThat(first.statusCode()).isEqualTo(201);
+            var dup = post(ctx, "/auth/register", Map.of("email", "p2@example.com", "password", "Password123!",
+                    "fullName", "Phone Two", "phone", "+911111111111"));
+            assertThat(dup.statusCode()).isEqualTo(409);
+            assertThat(JSON.readTree(dup.body()).path("message").asText())
+                    .isEqualTo("A user with this phone number already exists");
+            assertThat(JSON.readTree(dup.body()).path("success").asBoolean(true)).isFalse();
+            // the failed registration did not leave a user behind
+            assertThat(userCount("p2@example.com")).isZero();
+
+            // profile update to a number that belongs to someone else
+            var second = post(ctx, "/auth/register", Map.of("email", "p3@example.com", "password", "Password123!",
+                    "fullName", "Phone Three", "phone", "+912222222222"));
+            String token = data(second).path("accessToken").asText();
+            var upd = send(ctx, "PUT", "/api/v1/users/me", "application/json", "{\"phone\":\"+911111111111\"}", token);
+            assertThat(upd.statusCode()).isEqualTo(409);
+            assertThat(JSON.readTree(upd.body()).path("message").asText())
+                    .isEqualTo("A user with this phone number already exists");
+            // own number unchanged is fine
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", "application/json", "{\"phone\":\"+912222222222\"}",
+                    token).statusCode()).isEqualTo(200);
+
+            // concurrent duplicate registers: exactly one 201, the rest 409 (check-then-insert race caught)
+            int n = 8;
+            var pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+            var go = new java.util.concurrent.CountDownLatch(1);
+            java.util.List<java.util.concurrent.Future<Integer>> fs = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                final int idx = i;
+                fs.add(pool.submit(() -> {
+                    go.await();
+                    return post(ctx, "/auth/register", Map.of("email", "race" + idx + "@example.com",
+                            "password", "Password123!", "fullName", "Racer", "phone", "+913333333333")).statusCode();
+                }));
+            }
+            go.countDown();
+            int created = 0;
+            int conflict = 0;
+            for (var f : fs) {
+                int code = f.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                created += code == 201 ? 1 : 0;
+                conflict += code == 409 ? 1 : 0;
+            }
+            pool.shutdownNow();
+            assertThat(created).isEqualTo(1);
+            assertThat(conflict).isEqualTo(n - 1);
+        }
+    }
+
+    // ---- INT-010: one phone rule for register, profile update and login-by-phone ------------------------------------
+
+    private static HttpResponse<String> register(ConfigurableApplicationContext ctx, String email, String phone)
+            throws Exception {
+        var m = new java.util.HashMap<String, Object>();
+        m.put("email", email);
+        m.put("phone", phone);
+        m.put("password", "Password123!");
+        m.put("fullName", "Phone Rule");
+        return post(ctx, "/auth/register", m);
+    }
+
+    @Test
+    void phoneRuleAppliesToRegisterProfileLoginAndDuplicatesAreDetectedAfterNormalisation() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var ok = register(ctx, "ph1@example.com", "98765 43210"); // 10-digit shorthand -> +91
+            assertThat(ok.statusCode()).isEqualTo(201);
+            String token = data(ok).path("accessToken").asText();
+            var me = getWith(ctx, "/api/v1/users/me", "Authorization", "Bearer " + token);
+            assertThat(JSON.readTree(me.body()).path("data").path("phone").asText()).isEqualTo("+919876543210");
+
+            // another spelling of the same number is a duplicate (409); invalid numbers are 400
+            assertThat(register(ctx, "ph2@example.com", "+91 (98765) 43210").statusCode()).isEqualTo(409);
+            for (String bad : new String[] {"12345", "abc", "+1234567", "+1234567890123456", "5876543210",
+                    "+٩١٩٨٧٦٥٤٣٢١٠"}) {
+                var r = register(ctx, "bad@example.com", bad);
+                assertThat(r.statusCode()).as(bad).isEqualTo(400);
+                assertThat(JSON.readTree(r.body()).path("message").asText()).contains("international format");
+            }
+
+            // login by phone with any spelling
+            for (String spelling : new String[] {"+919876543210", "98765-43210", "+91 98765 43210"}) {
+                assertThat(post(ctx, "/auth/login", Map.of("username", spelling, "password", "Password123!"))
+                        .statusCode()).as(spelling).isEqualTo(200);
+            }
+
+            // profile update: normalised; duplicates after normalisation are 409; blank clears
+            var second = register(ctx, "ph3@example.com", "+14155550123");
+            String token2 = data(second).path("accessToken").asText();
+            String json = "application/json";
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"9876543210\"}", token2).statusCode())
+                    .isEqualTo(409);
+            var upd2 = send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"+1 (415) 555-0124\"}", token2);
+            assertThat(JSON.readTree(upd2.body()).path("data").path("phone").asText()).isEqualTo("+14155550124");
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"nope\"}", token2).statusCode())
+                    .isEqualTo(400);
+            var cleared = send(ctx, "PUT", "/api/v1/users/me", json, "{\"phone\":\"  \"}", token2);
+            assertThat(cleared.statusCode()).isEqualTo(200);
+            assertThat(JSON.readTree(cleared.body()).path("data").path("phone").isNull()).isTrue();
+
+            // a phone stored before the rule existed (only spaces removed) still logs in by its exact string
+            try (Connection c = db.connect(); var ps = c.prepareStatement("update users set phone=? where email=?")) {
+                ps.setString(1, "555-0100-legacy");
+                ps.setString(2, "ph3@example.com");
+                ps.executeUpdate();
+            }
+            assertThat(post(ctx, "/auth/login", Map.of("username", "555-0100-legacy", "password", "Password123!"))
+                    .statusCode()).isEqualTo(200);
+        }
+    }
+
+    // ---- BE-046: phone length is checked after normalisation (raw cap 64) -------------------------------------------
+
+    @Test
+    void phoneWithManySeparatorsIsValidatedAfterNormalisation() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var ok = register(ctx, "sep1@example.com", "  +91 (853) 997-5240 ");
+            assertThat(ok.statusCode()).isEqualTo(201);
+            assertThat(register(ctx, "sep2@example.com", "+91 - (853) - 997 - 5240").statusCode()).isEqualTo(409);
+            String token = data(ok).path("accessToken").asText();
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", "application/json",
+                    "{\"phone\":\"+1 (415) - 555 - 0155\"}", token).statusCode()).isEqualTo(200);
+            // raw-input cap: 64 characters pass the size check (then normalisation decides), 65 do not
+            String sixtyFour = "+91 85399 75241" + " ".repeat(64 - "+91 85399 75241".length());
+            assertThat(sixtyFour).hasSize(64);
+            assertThat(register(ctx, "sep3@example.com", sixtyFour).statusCode()).isEqualTo(201);
+            var sixtyFive = register(ctx, "sep4@example.com", sixtyFour + " ");
+            assertThat(sixtyFive.statusCode()).isEqualTo(400);
+            assertThat(JSON.readTree(sixtyFive.body()).path("message").asText())
+                    .isEqualTo("phone size must be between 0 and 64");
+            // a long valid-looking number is still rejected by the E.164 rule after normalisation
+            assertThat(register(ctx, "sep5@example.com", "+" + "1".repeat(20)).statusCode()).isEqualTo(400);
         }
     }
 }

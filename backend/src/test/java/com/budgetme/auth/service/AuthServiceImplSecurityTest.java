@@ -58,6 +58,7 @@ class AuthServiceImplSecurityTest {
     @BeforeEach
     void setUp() {
         properties = new BudgetMeProperties();
+        properties.getSecurity().setOtpResendCooldownSeconds(0); // tests send repeatedly; the cooldown has its own tests
         service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, refreshStore, codeStore, properties);
         lenient().when(jwtService.createAccessToken(any())).thenReturn("access-jwt");
         lenient().when(jwtService.accessTokenExpiresAt()).thenReturn(Instant.now().plusSeconds(900));
@@ -364,7 +365,7 @@ class AuthServiceImplSecurityTest {
     void registerRefreshLogoutFlow() {
         when(userRepository.existsByEmailIgnoreCase(EMAIL)).thenReturn(false);
         when(passwordEncoder.encode("pw12345678")).thenReturn("hash");
-        when(userRepository.save(any(User.class))).thenAnswer(i -> {
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(i -> {
             User saved = i.getArgument(0);
             saved.setId(USER_ID);
             return saved;

@@ -15,3 +15,8 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Login/logout tests
+
+    flutter test test/features/auth                 # widget + controller suites (login_flow, logout_flow, login_logout_controller)
+    cd e2e && npm install && npx playwright test     # browser e2e against the web build + a local backend: see e2e/README.md

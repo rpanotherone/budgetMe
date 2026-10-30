@@ -68,7 +68,15 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.failure(message));
     }
 
-    @ExceptionHandler({RedisConnectionFailureException.class, QueryTimeoutException.class})
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+                .body(ApiResponse.failure(ex.getMessage()));
+    }
+
+    @ExceptionHandler({RedisConnectionFailureException.class, QueryTimeoutException.class,
+            SessionStoreUnavailableException.class})
     public ResponseEntity<ApiResponse<Void>> handleStoreUnavailable(RuntimeException ex) {
         // Do not leak details (host, stack trace); log only the exception type.
         LoggerFactory.getLogger(ApiExceptionHandler.class)

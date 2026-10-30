@@ -43,6 +43,14 @@ public class SecretsValidator implements EnvironmentPostProcessor, Ordered {
         if (storeError != null) {
             throw new IllegalStateException(storeError);
         }
+        String throttleError = validateLoginThrottle(environment);
+        if (throttleError != null) {
+            throw new IllegalStateException(throttleError);
+        }
+        String cooldownError = validateOtpCooldown(environment);
+        if (cooldownError != null) {
+            throw new IllegalStateException(cooldownError);
+        }
         if (environment.acceptsProfiles(Profiles.of("local"))) {
             return;
         }
@@ -60,6 +68,53 @@ public class SecretsValidator implements EnvironmentPostProcessor, Ordered {
             return null;
         }
         return "Invalid value '" + v + "' for budgetme.stores.type (env BUDGETME_STORES_TYPE). Allowed values: redis, memory.";
+    }
+
+    static final String COOLDOWN_KEY = "budgetme.security.otp-resend-cooldown-seconds";
+    static final int OTP_TTL_SECONDS = 600;
+
+    /** Error message when the OTP resend cooldown is not an integer in 0..OTP TTL, else null (every profile). */
+    static String validateOtpCooldown(ConfigurableEnvironment env) {
+        String v = env.getProperty(COOLDOWN_KEY);
+        if (v == null || v.isBlank()) {
+            return null;
+        }
+        try {
+            int seconds = Integer.parseInt(v.trim());
+            if (seconds >= 0 && seconds <= OTP_TTL_SECONDS) {
+                return null;
+            }
+        } catch (NumberFormatException ignored) {
+            // fall through
+        }
+        return "Invalid value '" + v + "' for " + COOLDOWN_KEY + " (env OTP_RESEND_COOLDOWN_SECONDS). "
+                + "Allowed: a whole number of seconds from 0 (disabled) to " + OTP_TTL_SECONDS + ".";
+    }
+
+    static final String[] THROTTLE_KEYS = {
+        "budgetme.security.login-throttle.window-minutes",
+        "budgetme.security.login-throttle.max-failures-per-identifier-ip",
+        "budgetme.security.login-throttle.max-failures-per-identifier",
+        "budgetme.security.login-throttle.max-failures-per-ip",
+    };
+
+    /** Error message when a login-throttle number is not a whole number > 0, else null (every profile). */
+    static String validateLoginThrottle(ConfigurableEnvironment env) {
+        for (String key : THROTTLE_KEYS) {
+            String v = env.getProperty(key);
+            if (v == null || v.isBlank()) {
+                continue;
+            }
+            try {
+                if (Integer.parseInt(v.trim()) > 0) {
+                    continue;
+                }
+            } catch (NumberFormatException ignored) {
+                // fall through
+            }
+            return "Invalid value '" + v + "' for " + key + " (LOGIN_* environment variable). Allowed: a whole number > 0.";
+        }
+        return null;
     }
 
     /** Returns human readable problems; empty when the configuration is valid. */
