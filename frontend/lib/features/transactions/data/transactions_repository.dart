@@ -53,6 +53,7 @@ class MockTransactionsRepository implements TransactionsRepository {
           count: 0,
         );
       case MockScenario.data:
+      case MockScenario.overBudget:
         final now = _now();
         final today = DateTime(now.year, now.month, now.day);
         return TransactionsData(

@@ -29,6 +29,11 @@ class DashboardData {
   double get left => budget - spent;
   double get savings => income - spent;
   double get usedFraction => budget <= 0 ? 0 : (spent / budget).clamp(0, 1);
+
+  /// Unclamped percent used (111 when over budget).
+  int get percentUsed => budget <= 0 ? 0 : (spent / budget * 100).round();
+  bool get overBudget => budget > 0 && spent > budget;
+  double get overBy => spent - budget;
   bool get isEmpty => recent.isEmpty && spent == 0 && income == 0;
 }
 
@@ -65,13 +70,15 @@ class MockDashboardRepository implements DashboardRepository {
           insight: null,
         );
       case MockScenario.data:
+      case MockScenario.overBudget:
+        final over = _scenario == MockScenario.overBudget;
         final today = DateTime(now.year, now.month, now.day);
         MockCategory cat(String id) =>
             mockCategories.firstWhere((c) => c.id == id);
         return DashboardData(
           monthLabel: monthYear(now),
           budget: 60000,
-          spent: 42800,
+          spent: over ? 66800 : 42800,
           income: 85000,
           topCategories: <MockCategory>[
             cat('dining'),
@@ -86,6 +93,16 @@ class MockDashboardRepository implements DashboardRepository {
               type: MoneyEntryType.expense,
               amount: 680,
               date: today.add(const Duration(hours: 19, minutes: 30)),
+            ),
+            MoneyEntry(
+              id: 'm3',
+              title: 'Reliance Fresh',
+              category: cat('groceries'),
+              type: MoneyEntryType.expense,
+              amount: 1250,
+              date: today
+                  .subtract(const Duration(days: 1))
+                  .add(const Duration(hours: 18, minutes: 5)),
             ),
             MoneyEntry(
               id: 'm4',

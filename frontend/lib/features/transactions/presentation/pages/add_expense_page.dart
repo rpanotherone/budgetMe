@@ -146,7 +146,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         items: mockCategoriesFor(_type),
         labelOf: (c) => c.name,
         iconOf: (c) => c.icon,
-        colorOf: (c) => context.bm.tone(c.tone),
+        colorOf: (c) => context.bm.glyph(c.tone),
         selected: _category,
       ),
     );
@@ -265,7 +265,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       icon: _category?.icon ?? Icons.category_rounded,
                       iconColor: _category == null
                           ? null
-                          : context.bm.tone(_category!.tone),
+                          : context.bm.glyph(_category!.tone),
                       value: _category?.name,
                       placeholder: 'Select a category',
                       errorText: categoryError,

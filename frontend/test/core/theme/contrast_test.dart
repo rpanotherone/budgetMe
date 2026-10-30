@@ -60,7 +60,7 @@ void main() {
         c.amber,
         c.accent,
         c.brand,
-        c.info
+        c.chartBlue
       ]) {
         expect(BmColors.contrastRatio(c.legible(accent), bg),
             greaterThanOrEqualTo(4.5));

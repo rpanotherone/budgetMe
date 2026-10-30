@@ -185,7 +185,7 @@ class _AllocationList extends StatelessWidget {
           ),
           _AllocationRow(
             icon: Icons.lightbulb_rounded,
-            color: context.bm.info,
+            color: context.bm.chartBlue,
             name: 'Utilities',
             alert: 'Alert at 90%',
             amount: '10,000',

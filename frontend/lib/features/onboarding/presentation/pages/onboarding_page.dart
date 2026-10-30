@@ -146,7 +146,7 @@ class _OnboardingSlideView extends StatelessWidget {
             height: 64,
             child: Icon(
               slide.icon,
-              color: context.bm.tone(slide.tone),
+              color: context.bm.glyph(slide.tone),
               size: 34,
             ),
           ),
@@ -186,6 +186,14 @@ class _SlideIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Page ${activeIndex + 1} of $count',
+      excludeSemantics: true,
+      child: _dots(context),
+    );
+  }
+
+  Widget _dots(BuildContext context) {
     return Row(
       children: List<Widget>.generate(count, (int index) {
         final bool isActive = index == activeIndex;
@@ -198,7 +206,7 @@ class _SlideIndicator extends StatelessWidget {
             height: 5,
             decoration: BoxDecoration(
               color: isActive
-                  ? context.bm.brand
+                  ? context.bm.accentText
                   : context.bm.textPrimary.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(99),
             ),

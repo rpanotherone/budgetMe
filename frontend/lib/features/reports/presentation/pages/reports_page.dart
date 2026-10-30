@@ -100,7 +100,7 @@ class _ReportBars extends StatelessWidget {
               amount: '₹1,800 / ₹10,000',
               status: '18% - Under',
               value: 0.18,
-              color: context.bm.info),
+              color: context.bm.chartBlue),
         ],
       ),
     );

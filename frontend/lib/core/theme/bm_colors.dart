@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 /// Semantic accent tones used by data (categories, chart bars) instead of raw colours.
-enum BmTone { brand, accent, success, danger, amber, info }
+enum BmTone { brand, accent, success, danger, amber, blue }
 
 /// Colour ROLES for the whole app (CTO decision, THEME_DESIGN_DECISIONS.md; values from the approved UX-THEME-1 v1
 /// token table, `design/theme/roles.js`). Widgets read these through `context.bm`; they never use raw colours or
 /// `AppColors` (a guard test enforces it).
 ///
 /// [BmColors.dark] equals the pre-refactor dark values exactly (verified by the dark golden tests). Two roles are
-/// EXTRAS not in the designer table: `info` and `track` (proposed to the CTO).
+/// `chartBlue` (approved, UX-THEME-9) is the first member of the chart palette. `track` (segmented-toggle track) is
+/// the one EXTRA role not in the designer table (dark = today's black at 22%; light = field).
 @immutable
 class BmColors extends ThemeExtension<BmColors> {
   const BmColors({
@@ -43,7 +44,7 @@ class BmColors extends ThemeExtension<BmColors> {
     required this.onWarningContainer,
     required this.brandContainer,
     required this.brandContainerBorder,
-    required this.info,
+    required this.chartBlue,
     required this.track,
     required this.chartPalette,
   });
@@ -142,7 +143,7 @@ class BmColors extends ThemeExtension<BmColors> {
   final Color brandContainerBorder;
 
   /// Blue accent used by data (Utilities category); not in the designer table (extra role, proposed).
-  final Color info;
+  final Color chartBlue;
 
   /// Inset track behind segmented toggles. Dark = today's black at 22%; light = field. EXTRA ROLE (proposed).
   final Color track;
@@ -150,7 +151,21 @@ class BmColors extends ThemeExtension<BmColors> {
   /// Categorical colours for charts and pickers.
   final List<Color> chartPalette;
 
-  static const List<Color> _chart = <Color>[
+  static const List<Color> _chartDark = <Color>[
+    Color(0xFF93C5FD), // chartBlue
+    Color(0xFF6C2EFA),
+    Color(0xFF10B981),
+    Color(0xFFF59E0B),
+    Color(0xFFEF4444),
+    Color(0xFF3B82F6),
+    Color(0xFFEC4899),
+    Color(0xFF8B5CF6),
+    Color(0xFF06B6D4),
+    Color(0xFF64748B),
+  ];
+
+  static const List<Color> _chartLight = <Color>[
+    Color(0xFF1D4ED8), // chartBlue (derived: blue-300 is 1.8:1 on white)
     Color(0xFF6C2EFA),
     Color(0xFF10B981),
     Color(0xFFF59E0B),
@@ -200,9 +215,9 @@ class BmColors extends ThemeExtension<BmColors> {
         alpha: 0.3, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
     brandContainerBorder: Color.from(
         alpha: 0.4, red: 108 / 255, green: 46 / 255, blue: 250 / 255),
-    info: Color(0xFF93C5FD),
+    chartBlue: Color(0xFF93C5FD),
     track: Color.from(alpha: 0.22, red: 0, green: 0, blue: 0),
-    chartPalette: _chart,
+    chartPalette: _chartDark,
   );
 
   /// Light palette: the approved UX-THEME-1 v1 values (derived shades are not brand-hex changes).
@@ -238,9 +253,9 @@ class BmColors extends ThemeExtension<BmColors> {
     onWarningContainer: Color(0xFF78350F),
     brandContainer: Color(0x146C2EFA),
     brandContainerBorder: Color(0x3D6C2EFA),
-    info: Color(0xFF1D4ED8),
+    chartBlue: Color(0xFF1D4ED8),
     track: Color(0xFFECE7FA),
-    chartPalette: _chart,
+    chartPalette: _chartLight,
   );
 
   /// The colour for a [BmTone] on this theme.
@@ -250,8 +265,24 @@ class BmColors extends ThemeExtension<BmColors> {
         BmTone.success => success,
         BmTone.danger => danger,
         BmTone.amber => amber,
-        BmTone.info => info,
+        BmTone.blue => chartBlue,
       };
+
+  /// Colour for a GLYPH (icon) drawn on a tile tinted with [t] at 18%: the graphic role on dark (unchanged), the
+  /// *Text role on light, because the graphic roles are only 2.1-2.9:1 on their own tint there (glyph tone rule).
+  Color glyph(BmTone t) {
+    if (surface.computeLuminance() < 0.5) {
+      return tone(t);
+    }
+    return switch (t) {
+      BmTone.brand => brand,
+      BmTone.accent => accentText,
+      BmTone.success => successText,
+      BmTone.danger => dangerText,
+      BmTone.amber => amberText,
+      BmTone.blue => chartBlue,
+    };
+  }
 
   /// WCAG contrast ratio of [fg] (composited over [bg] when translucent) against opaque [bg].
   static double contrastRatio(Color fg, Color bg) {
@@ -311,7 +342,7 @@ class BmColors extends ThemeExtension<BmColors> {
     Color? onWarningContainer,
     Color? brandContainer,
     Color? brandContainerBorder,
-    Color? info,
+    Color? chartBlue,
     Color? track,
     List<Color>? chartPalette,
   }) {
@@ -349,7 +380,7 @@ class BmColors extends ThemeExtension<BmColors> {
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
       brandContainer: brandContainer ?? this.brandContainer,
       brandContainerBorder: brandContainerBorder ?? this.brandContainerBorder,
-      info: info ?? this.info,
+      chartBlue: chartBlue ?? this.chartBlue,
       track: track ?? this.track,
       chartPalette: chartPalette ?? this.chartPalette,
     );
@@ -395,7 +426,7 @@ class BmColors extends ThemeExtension<BmColors> {
       onWarningContainer: l(onWarningContainer, other.onWarningContainer),
       brandContainer: l(brandContainer, other.brandContainer),
       brandContainerBorder: l(brandContainerBorder, other.brandContainerBorder),
-      info: l(info, other.info),
+      chartBlue: l(chartBlue, other.chartBlue),
       track: l(track, other.track),
       chartPalette: t < 0.5 ? chartPalette : other.chartPalette,
     );

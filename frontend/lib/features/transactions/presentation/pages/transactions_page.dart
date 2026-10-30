@@ -442,7 +442,8 @@ class _TransactionListRow extends StatelessWidget {
               child: SizedBox(
                   width: 38,
                   height: 38,
-                  child: Icon(entry.category.icon, color: color, size: 20)),
+                  child: Icon(entry.category.icon,
+                      color: context.bm.glyph(entry.category.tone), size: 20)),
             ),
             const SizedBox(width: 12),
             Expanded(

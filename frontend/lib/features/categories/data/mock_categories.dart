@@ -66,7 +66,7 @@ const List<MockCategory> mockCategories = <MockCategory>[
     id: 'utilities',
     name: 'Utilities',
     icon: Icons.lightbulb_rounded,
-    tone: BmTone.info,
+    tone: BmTone.blue,
     type: MoneyEntryType.expense,
     spent: 1800,
     budget: 10000,

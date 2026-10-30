@@ -48,6 +48,37 @@ ThemeData buildTheme(BmColors c, ColorScheme scheme, Brightness brightness) {
       elevation: 0,
       centerTitle: false,
     ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.surfaceHigh,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: c.shadow,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      titleTextStyle: TextStyle(
+        color: c.textPrimary,
+        fontSize: 24,
+        fontWeight: FontWeight.w400,
+      ),
+      contentTextStyle: TextStyle(color: c.textSecondary, fontSize: 14),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      // inverse colours: textPrimary fill, background text
+      backgroundColor: c.textPrimary,
+      contentTextStyle: TextStyle(color: c.background, fontSize: 14),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: c.accentText,
+        minimumSize: const Size(48, 48),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       // D-8: the thumb is the page background role (7.0:1 on the success track in dark, 3.4:1 in light).
       thumbColor: WidgetStateProperty.resolveWith(
