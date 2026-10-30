@@ -66,10 +66,8 @@ String _friendlyMessage(String message) {
 const Map<String, String> _fieldLabels = <String, String>{
   'fullname': 'Full name',
   'phone': 'Phone number',
-  'email': 'Email',
   'locale': 'Locale',
   'preferredcurrency': 'Currency',
-  'password': 'Password',
 };
 
 /// Maps Bean Validation style messages ("fullName must not be blank", "phone size must be between 0 and 20")

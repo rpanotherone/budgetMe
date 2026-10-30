@@ -121,9 +121,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         });
         return;
       }
-    } else if (_emailController.text.trim().isEmpty) {
-      setState(() => _emailError = 'Enter your email or phone.');
-      return;
     }
 
     setState(() {
