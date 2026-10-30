@@ -928,4 +928,28 @@ class StoresContextTest {
                     .statusCode()).isEqualTo(200);
         }
     }
+
+    // ---- BE-046: phone length is checked after normalisation (raw cap 64) -------------------------------------------
+
+    @Test
+    void phoneWithManySeparatorsIsValidatedAfterNormalisation() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory")) {
+            var ok = register(ctx, "sep1@example.com", "  +91 (853) 997-5240 ");
+            assertThat(ok.statusCode()).isEqualTo(201);
+            assertThat(register(ctx, "sep2@example.com", "+91 - (853) - 997 - 5240").statusCode()).isEqualTo(409);
+            String token = data(ok).path("accessToken").asText();
+            assertThat(send(ctx, "PUT", "/api/v1/users/me", "application/json",
+                    "{\"phone\":\"+1 (415) - 555 - 0155\"}", token).statusCode()).isEqualTo(200);
+            // raw-input cap: 64 characters pass the size check (then normalisation decides), 65 do not
+            String sixtyFour = "+91 85399 75241" + " ".repeat(64 - "+91 85399 75241".length());
+            assertThat(sixtyFour).hasSize(64);
+            assertThat(register(ctx, "sep3@example.com", sixtyFour).statusCode()).isEqualTo(201);
+            var sixtyFive = register(ctx, "sep4@example.com", sixtyFour + " ");
+            assertThat(sixtyFive.statusCode()).isEqualTo(400);
+            assertThat(JSON.readTree(sixtyFive.body()).path("message").asText())
+                    .isEqualTo("phone size must be between 0 and 64");
+            // a long valid-looking number is still rejected by the E.164 rule after normalisation
+            assertThat(register(ctx, "sep5@example.com", "+" + "1".repeat(20)).statusCode()).isEqualTo(400);
+        }
+    }
 }
