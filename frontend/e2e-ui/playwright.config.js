@@ -2,7 +2,8 @@
 // and a backend on UI_API_URL (default :8089); see README.md.
 const { defineConfig, devices } = require('@playwright/test');
 
-const desktop = { viewport: { width: 1280, height: 800 } };
+// the app follows the OS theme (System default); the dark baseline is the reference for pixel/contrast checks
+const desktop = { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' };
 
 module.exports = defineConfig({
   testDir: './specs',

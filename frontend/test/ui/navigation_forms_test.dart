@@ -15,7 +15,6 @@ void main() {
     'Home': '/home',
     'Plans': '/budget-plan',
     'Txns': '/transactions',
-    'Groups': '/groups',
     'Profile': '/profile',
   };
 

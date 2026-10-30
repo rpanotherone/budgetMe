@@ -48,7 +48,7 @@ void main() {
       'successText on surface': [c.successText, c.surface, 4.5],
       'dangerText on surface (errors)': [c.dangerText, c.surface, 4.5],
       'onWarningContainer on warningContainer': [c.onWarningContainer, c.warningContainer, 4.5],
-      'brand on surfaceHigh (active nav icon, 3:1)': [c.brand, c.surfaceHigh, 3.0],
+      'accentText on surfaceHigh (active nav icon + label)': [c.accentText, c.surfaceHigh, 4.5],
       'focusRing on surface (3:1)': [c.focusRing, c.surface, 3.0],
       'borderStrong on surface (input boundary, 3:1)': [c.borderStrong, c.surface, 3.0],
       'borderStrong on field (3:1)': [c.borderStrong, field, 3.0],

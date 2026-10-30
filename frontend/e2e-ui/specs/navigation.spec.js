@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 const H = require('../helpers');
 
 const VP = { width: 390, height: 844 };
-const NAV = [['Home', '#/home'], ['Plans', '#/budget-plan'], ['Txns', '#/transactions'], ['Groups', '#/groups'], ['Profile', '#/profile']];
+const NAV = [['Home', '#/home'], ['Budget plans', '#/budget-plan'], ['Transactions', '#/transactions'], ['Profile', '#/profile']];
 
 test.describe('UI-N navigation', () => {
   let auth;
@@ -59,21 +59,24 @@ test.describe('UI-N navigation', () => {
     await ctx.close();
   });
 
-  test('UI-N5 bottom nav exists on every top-level destination (Home, Plans, Txns, Groups, Profile)', async ({ browser }) => {
-    H.known(test, 'UI-N5');
+  test('UI-N5 bottom nav appears on exactly the 4 tab pages (Home, Budget plans, Transactions, Profile) and nowhere else', async ({ browser }) => {
     const { ctx, page } = await authed(browser);
+    const labels = NAV.map(([l]) => l);
+    const count = async () => { let n = 0; for (const l of labels) n += await page.getByRole('button', { name: l, exact: true }).count(); return n; };
     for (const [label, to] of NAV) {
       await H.goHash(page, to.slice(1));
-      const present = [];
-      for (const [l] of NAV) present.push(await page.getByRole('button', { name: l, exact: true }).count());
-      expect(present, `bottom nav on ${label} (${to})`).toEqual([1, 1, 1, 1, 1]);
+      expect(await count(), `bottom nav on tab page ${label}`).toBe(4);
+    }
+    for (const route of ['/add-expense', '/notifications', '/sync-status', '/groups', '/investments', '/loans', '/categories', '/reports', '/export', '/icon-manager']) {
+      await H.goHash(page, route);
+      expect(await count(), `no bottom nav on ${route}`).toBe(0);
     }
     await ctx.close();
   });
 
   test('UI-N6 browser back/forward walk the in-app history', async ({ browser }) => {
     const { ctx, page } = await authed(browser);
-    await page.getByRole('button', { name: 'Txns', exact: true }).click();
+    await page.getByRole('button', { name: 'Transactions', exact: true }).click();
     await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Profile', exact: true }).click();
     await page.waitForTimeout(500);
@@ -111,10 +114,10 @@ test.describe('UI-N navigation', () => {
     H.known(test, 'UI-N9');
     const { ctx, page } = await authed(browser);
     const dead = [];
-    for (const route of H.AUTH_ROUTES) {
+    for (const route of ['/add-expense', '/notifications', '/sync-status']) {
       await H.goHash(page, route);
       const b = await H.semanticBoxes(page);
-      const hasNav = ['Home', 'Profile'].every((l) => b.some((x) => x.role === 'button' && x.label === l));
+      const hasNav = false; // these three are pushed pages (no tab bar): they must carry their own back/close control
       const hasBack = b.some((x) => x.role === 'button' && /back|close|home/i.test(x.label));
       const hasAnyButton = b.some((x) => x.role === 'button');
       if (!hasNav && !hasBack) dead.push(`${route} (buttons on screen: ${hasAnyButton})`);
@@ -123,27 +126,33 @@ test.describe('UI-N navigation', () => {
     await ctx.close();
   });
 
-  test('UI-N10 every feature screen is reachable from the UI (some control links to it)', async ({ browser }) => {
-    H.known(test, 'UI-N10');
-    // Visit Home/Profile/Plans/Txns/Groups, tap every button, record the routes reached.
+  test('UI-N10 entry points: Home bell opens Notifications, Profile "Sync status" row opens Sync status; deferred pages are deep-link only', async ({ browser }) => {
     const { ctx, page } = await authed(browser);
+    await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+    await page.waitForTimeout(600);
+    expect(await H.currentHash(page), 'Home bell').toBe('#/notifications');
+    await H.goHash(page, '/profile');
+    await page.getByRole('button', { name: 'Sync status' }).click();
+    await page.waitForTimeout(600);
+    expect(await H.currentHash(page), 'Profile Sync status row').toBe('#/sync-status');
+    // deferred pages: no control on the four tab pages links to them
     const reached = new Set();
-    for (const start of ['/home', '/profile', '/budget-plan', '/transactions', '/groups']) {
+    for (const start of ['/home', '/budget-plan', '/transactions', '/profile']) {
       await H.goHash(page, start);
-      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label).map((b) => b.label);
+      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out'].includes(b.label)).map((b) => b.label);
       for (const label of [...new Set(labels)]) {
         await H.goHash(page, start);
         const loc = page.getByRole('button', { name: label, exact: true }).first();
         if (!(await loc.count())) continue;
-        await loc.click({ timeout: 3000, trial: false }).catch(() => {});
-        await page.waitForTimeout(350);
+        await loc.click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(250);
         reached.add((await H.currentHash(page)).replace('#', ''));
-        if (label === 'Sign Out') { /* leaves session; skip rest of profile */ break; }
+        await page.keyboard.press('Escape');
       }
     }
-    const feature = ['/sync-status', '/notifications', '/investments', '/loans', '/categories', '/reports', '/export', '/icon-manager'];
-    const unreachable = feature.filter((f) => !reached.has(f));
-    expect(unreachable, 'feature screens with no inbound link/button').toEqual([]);
+    for (const d of ['/investments', '/loans', '/groups', '/categories', '/reports', '/export', '/icon-manager']) {
+      expect(reached.has(d), `${d} is deep-link only`).toBe(false);
+    }
     await ctx.close();
   });
 
@@ -151,9 +160,9 @@ test.describe('UI-N navigation', () => {
     H.known(test, 'UI-N11');
     const { ctx, page } = await authed(browser);
     const noops = [];
-    for (const route of ['/home', '/budget-plan', '/add-expense', '/transactions', '/groups', '/profile', '/export']) {
+    for (const route of ['/home', '/budget-plan', '/add-expense', '/transactions', '/profile', '/notifications', '/sync-status']) {
       await H.goHash(page, route);
-      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out', 'Home', 'Plans', 'Txns', 'Groups', 'Profile'].includes(b.label)).map((b) => b.label);
+      const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out', 'Home', 'Budget plans', 'Transactions', 'Profile'].includes(b.label)).map((b) => b.label);
       for (const label of [...new Set(labels)]) {
         await H.goHash(page, route);
         const before = await page.evaluate(() => `${location.hash}|${document.querySelectorAll('flt-semantics').length}|${document.body.innerText.length}`);

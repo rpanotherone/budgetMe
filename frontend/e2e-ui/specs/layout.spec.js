@@ -108,7 +108,7 @@ test.describe('UI-L3 keyboard + scrolling', () => {
         for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 1500);
         await page.waitForTimeout(500);
         const boxes = await H.semanticBoxes(page);
-        const nav = boxes.filter((b) => b.role === 'button' && ['Home', 'Plans', 'Txns', 'Groups', 'Profile'].includes(b.label));
+        const nav = boxes.filter((b) => b.role === 'button' && ['Home', 'Budget plans', 'Transactions', 'Profile'].includes(b.label));
         const navTop = Math.min(...nav.map((b) => b.y));
         const content = boxes.filter((b) => b.role !== 'button' && b.label && b.bottom > 0 && b.y < navTop + 1 && b.y > 60);
         const lowest = Math.max(...content.map((b) => b.bottom));

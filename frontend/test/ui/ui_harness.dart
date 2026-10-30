@@ -227,7 +227,9 @@ Rect absoluteRect(SemanticsNode node) {
 
 bool isTappable(SemanticsNode n) {
   final d = n.getSemanticsData();
-  return d.hasAction(SemanticsAction.tap) && !n.isInvisible;
+  return d.hasAction(SemanticsAction.tap) &&
+      !n.isInvisible &&
+      !n.isMergedIntoParent;
 }
 
 /// Restores the framework error handler FIRST (the test binding verifies it) and then asserts the screen produced

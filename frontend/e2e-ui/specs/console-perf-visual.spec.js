@@ -51,7 +51,7 @@ test.describe('UI-C console hygiene', () => {
     await page.getByRole('button', { name: 'Edit' }).click();
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
-    for (const l of ['Home', 'Plans', 'Txns', 'Groups', 'Profile']) {
+    for (const l of ['Home', 'Budget plans', 'Transactions', 'Profile']) {
       await page.getByRole('button', { name: l, exact: true }).click().catch(() => {});
       await page.waitForTimeout(300);
     }

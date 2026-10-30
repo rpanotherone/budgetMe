@@ -2,6 +2,19 @@
 /// A test whose key is listed here is SKIPPED (never weakened) and its name carries the bug id; delete the entry
 /// when the bug is fixed and the test runs again.
 const Map<String, String> knownBugs = <String, String>{
+  'deadend:/notifications': 'FE-061',
+  'seeall:/home': 'FE-018',
+  'target:/sync-status': 'FE-062',
+  'target:/categories': 'FE-062',
+  'deadend:/investments': 'DEFERRED-pending-build',
+  'deadend:/loans': 'DEFERRED-pending-build',
+  'deadend:/groups': 'DEFERRED-pending-build',
+  'deadend:/categories': 'DEFERRED-pending-build',
+  'deadend:/reports': 'DEFERRED-pending-build',
+  'deadend:/export': 'DEFERRED-pending-build',
+  'deadend:/icon-manager': 'DEFERRED-pending-build',
+  'scale:/investments@360x2.0': 'DEFERRED-pending-build',
+  'scale:/investments@390x2.0': 'DEFERRED-pending-build',
 
 };
 

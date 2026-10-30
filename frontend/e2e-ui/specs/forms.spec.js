@@ -68,7 +68,7 @@ test.describe('UI-F forms', () => {
     await H.fillField(page, 'Password', 'Passw0rd!UiTest');
     await page.getByRole('button', { name: 'Create Account' }).click();
     await page.waitForTimeout(1200);
-    await expect(page.getByText(/phone/i).filter({ hasNotText: /^Phone number$/ }).first()).toBeAttached();
+    await expect(page.getByText('Enter a valid phone number, for example +919876543210.').first()).toBeAttached();
     expect(await H.currentHash(page)).toBe('#/register');
     await ctx.close();
   });
