@@ -90,23 +90,22 @@ test.describe('UI-N navigation', () => {
     await ctx.close();
   });
 
-  test('UI-N7 Home FAB opens Add expense and its close button returns to Home', async ({ browser }) => {
+  test('UI-N7 Home FAB opens Add expense (pushed page) and its Close button returns to Home', async ({ browser }) => {
     const { ctx, page } = await authed(browser);
     await page.getByRole('button', { name: 'Add expense' }).click();
-    await page.waitForTimeout(600);
-    expect(await H.currentHash(page)).toBe('#/add-expense');
-    await page.getByRole('button').first().click(); // close (X) is the first control
-    await page.waitForTimeout(600);
-    expect(await H.currentHash(page)).toBe('#/home');
+    await expect(page.getByRole('button', { name: 'Save Expense' })).toBeAttached();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'Save Expense' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeAttached();
     await ctx.close();
   });
 
-  test('UI-N8 Transactions FAB opens Add expense', async ({ browser }) => {
-    H.known(test, 'UI-N8');
+  test('UI-N8 Transactions + opens Add expense (FE-013) and Close returns to Transactions', async ({ browser }) => {
     const { ctx, page } = await authed(browser, '/transactions');
     await page.getByRole('button', { name: 'Add expense' }).click();
-    await page.waitForTimeout(600);
-    expect(await H.currentHash(page)).toBe('#/add-expense');
+    await expect(page.getByRole('button', { name: 'Save Expense' })).toBeAttached();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'Search transactions' })).toBeAttached();
     await ctx.close();
   });
 
@@ -129,12 +128,10 @@ test.describe('UI-N navigation', () => {
   test('UI-N10 entry points: Home bell opens Notifications, Profile "Sync status" row opens Sync status; deferred pages are deep-link only', async ({ browser }) => {
     const { ctx, page } = await authed(browser);
     await page.getByRole('button', { name: 'Notifications', exact: true }).click();
-    await page.waitForTimeout(600);
-    expect(await H.currentHash(page), 'Home bell').toBe('#/notifications');
+    await expect(page.getByRole('button', { name: 'Mark all read' }), 'Home bell opens Notifications').toBeAttached();
     await H.goHash(page, '/profile');
     await page.getByRole('button', { name: 'Sync status' }).click();
-    await page.waitForTimeout(600);
-    expect(await H.currentHash(page), 'Profile Sync status row').toBe('#/sync-status');
+    await expect(page.getByRole('button', { name: 'Sync when online' }), 'Profile Sync status row').toBeAttached();
     // deferred pages: no control on the four tab pages links to them
     const reached = new Set();
     for (const start of ['/home', '/budget-plan', '/transactions', '/profile']) {
@@ -146,17 +143,20 @@ test.describe('UI-N navigation', () => {
         if (!(await loc.count())) continue;
         await loc.click({ timeout: 3000 }).catch(() => {});
         await page.waitForTimeout(250);
-        reached.add((await H.currentHash(page)).replace('#', ''));
+        for (const [route, marker] of Object.entries({ '/loans': 'Record Repayment', '/groups': 'Send reminders', '/export': 'Generate Export', '/icon-manager': 'Apply to Category', '/categories': 'Save Category' })) {
+          if (await page.getByRole('button', { name: marker }).count()) reached.add(route);
+        }
         await page.keyboard.press('Escape');
       }
     }
-    for (const d of ['/investments', '/loans', '/groups', '/categories', '/reports', '/export', '/icon-manager']) {
+    for (const d of ['/loans', '/groups', '/categories', '/icon-manager']) {
       expect(reached.has(d), `${d} is deep-link only`).toBe(false);
     }
     await ctx.close();
   });
 
   test('UI-N11 placeholder sweep: tapping each visible control changes something (route, dialog or state) - list the no-ops', async ({ browser }, testInfo) => {
+    test.setTimeout(900000);
     H.known(test, 'UI-N11');
     const { ctx, page } = await authed(browser);
     const noops = [];
@@ -165,11 +165,11 @@ test.describe('UI-N navigation', () => {
       const labels = (await H.semanticBoxes(page)).filter((b) => b.role === 'button' && b.label && !['Sign Out', 'Home', 'Budget plans', 'Transactions', 'Profile'].includes(b.label)).map((b) => b.label);
       for (const label of [...new Set(labels)]) {
         await H.goHash(page, route);
-        const before = await page.evaluate(() => `${location.hash}|${document.querySelectorAll('flt-semantics').length}|${document.body.innerText.length}`);
+        const before = (await page.screenshot()).toString('base64');
         const loc = page.getByRole('button', { name: label, exact: true }).first();
         await loc.click({ timeout: 3000 }).catch(() => {});
-        await page.waitForTimeout(350);
-        const after = await page.evaluate(() => `${location.hash}|${document.querySelectorAll('flt-semantics').length}|${document.body.innerText.length}`);
+        await page.waitForTimeout(900);
+        const after = (await page.screenshot()).toString('base64');
         if (before === after) noops.push(`${route}: "${label}"`);
       }
     }

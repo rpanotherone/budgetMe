@@ -19,7 +19,7 @@ async function checkLayout(page, route, vp) {
       issues.push(`semantics box outside viewport: [${b.role}] "${b.label}" x=${b.x | 0} right=${b.right | 0}`);
     }
   }
-  const ctl = boxes.filter((b) => ['button', 'link', 'checkbox', 'switch'].includes(b.role) && b.h > 0 && b.y >= 0 && b.bottom <= vp.h && b.label !== 'Add expense'); // the FAB floats over scrolling content by design
+  const ctl = boxes.filter((b) => ['button', 'link', 'checkbox', 'switch'].includes(b.role) && b.h > 0 && b.y >= 0 && b.bottom <= vp.h && !['Add expense', 'Home', 'Budget plans', 'Transactions', 'Profile'].includes(b.label)); // FAB floats over content; fixed nav is checked by UI-L4 // the FAB floats over scrolling content by design
   for (let i = 0; i < ctl.length; i++) {
     for (let j = i + 1; j < ctl.length; j++) {
       const a = ctl[i], c = ctl[j];

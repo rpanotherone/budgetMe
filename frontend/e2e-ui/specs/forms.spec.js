@@ -68,7 +68,7 @@ test.describe('UI-F forms', () => {
     await H.fillField(page, 'Password', 'Passw0rd!UiTest');
     await page.getByRole('button', { name: 'Create Account' }).click();
     await page.waitForTimeout(1200);
-    await expect(page.getByText('Enter a valid phone number, for example +919876543210.').first()).toBeAttached();
+    await expect(page.locator('flt-semantics').filter({ hasText: 'Enter a valid phone number, for example +919876543210.' }).first()).toBeAttached();
     expect(await H.currentHash(page)).toBe('#/register');
     await ctx.close();
   });
@@ -177,11 +177,11 @@ test.describe('UI-F forms', () => {
     const card = page.locator('flt-semantics').filter({ hasText: /\b\d{6}\b/ }).first();
     await expect(card).toBeAttached({ timeout: 8000 });
     const code = (await card.textContent()).match(/\b(\d{6})\b/)[1];
-    await H.fillField(page, 'OTP', code === '000000' ? '111111' : '000000');
+    await H.fillOtp(page, code === '000000' ? '111111' : '000000');
     await page.getByRole('button', { name: 'Verify OTP' }).click();
     await page.waitForTimeout(1200);
     expect(await H.currentHash(page)).toBe('#/otp');
-    await H.fillField(page, 'OTP', code);
+    await H.fillOtp(page, code);
     await page.getByRole('button', { name: 'Verify OTP' }).click();
     await page.waitForFunction(() => location.hash.startsWith('#/home'), null, { timeout: 10000 });
     await ctx.close();

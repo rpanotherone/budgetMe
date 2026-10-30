@@ -95,7 +95,17 @@ Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-1
 | FE-057 | Low | No client-side phone validation (letters accepted); see INT-010. Repro: e2e-ui UI-F5 | UI Tester | Sr FE Dev | Open |
 | FE-058 | Info | Web build fetches Roboto from fonts.gstatic.com at runtime (third-party request, fails offline); bundle the font. Repro: e2e-ui UI-P1 transfer list | UI Tester | Sr FE Dev | Open |
 | FE-059 | Info | Desktop-density web: text buttons are 32 px high in desktop browsers (Material density); touch builds are fine (48 px in widget tests). Repro: e2e-ui UI-A3 list | UI Tester | Sr FE Dev | Open |
-| FE-060 | Low | Edge only: Tab on Register visits the name field twice and skips the email field. Repro: npx playwright test --project=msedge -g UI-A7 (spec fixme on msedge) | UI Tester | Sr FE Dev | Open |
+| FE-060 | Low | Tab on Register visits the name/phone fields twice and skips the email and password inputs (first seen on Edge, reproduces intermittently on Chrome). Repro: npx playwright test --project=msedge -g UI-A7 (spec fixme on msedge) | UI Tester | Sr FE Dev | Open |
+| FE-061 | Medium | Pushed pages Notifications and Sync status have no visible back control (only browser/system back). Repro: Home bell -> Notifications, or Profile -> Sync status; e2e-ui UI-N9 | UI Tester | Sr FE Dev | Open |
+| FE-062 | Low | Touch-size build: Sync status "Keep mine"/"Use server" are 23-27 px high and "Save Category" 41 px (< 44). Repro: semantics_test UI-A3 /sync-status, /categories | UI Tester | Sr FE Dev | Open |
+| FE-063 | Medium | OTP page: the real code input has no accessible name and no autocomplete=one-time-code (axe "label" critical); the six digit boxes are display-only. Repro: e2e-ui UI-A1 on /otp; semantics_test UI-A2 /otp | UI Tester | Sr FE Dev | Open |
+| FE-064 | Low | Login lockout countdown starts at 15:00 for Retry-After 891 s (UX-THEME-4: mm:ss from Retry-After, e.g. 14:32). Repro: 10 wrong logins then the 11th, compare header and button | UI Tester | Sr FE Dev | Open |
+| FE-065 | High | Appearance choice is not saved on the web release build: the "Couldn't save your choice" alert appears on every selection, localStorage key flutter.budgetme.themeMode is never written and a reload reverts to System default. Repro: Profile > Appearance > Light, reload | UI Tester | Sr FE Dev | Open |
+| FE-066 | Medium | Appearance sheet keeps its dark container when switching to Light: title and caption (dark text) are illegible on the dark sheet while the page behind turns light. Repro: system dark, Profile > Appearance > Light, screenshot ex10-light.png | UI Tester | Sr FE Dev | Open |
+| FE-067 | Low | Lockout banner deviates from UX-THEME-4: single bold amber line instead of title ("Too many failed login attempts.") + body ("Try again in N minutes.") | UI Tester | Sr FE Dev | Open |
+| FE-068 | Low | Appearance sheet deviates from UX-THEME-2: no drag handle; radio ring on the left and preview on the right (design: preview left, check circle right on the selected row) | UI Tester | Sr FE Dev | Open |
+| FE-069 | Low | Inline phone error "Enter a valid phone number, for example +919876543210." is truncated with an ellipsis at 390 px instead of wrapping | UI Tester | Sr FE Dev | Open |
+| FE-070 | Low | Home scrollable region is not keyboard focusable (axe scrollable-region-focusable, serious) | UI Tester | Sr FE Dev | Open |
 
 ## C. Integration / Process
 
