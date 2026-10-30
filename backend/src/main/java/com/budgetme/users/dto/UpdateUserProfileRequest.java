@@ -4,7 +4,7 @@ import com.budgetme.common.validation.NoControlChars;
 import jakarta.validation.constraints.Size;
 
 public record UpdateUserProfileRequest(
-        @Size(max = 20) @NoControlChars String phone,
+        @Size(max = 64) @NoControlChars String phone,
         String fullName, // null = unchanged; otherwise validated by NameRules (service layer)
         @NoControlChars String avatarUrl,
         @Size(min = 3, max = 3) @NoControlChars String preferredCurrency,
