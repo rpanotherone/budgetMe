@@ -181,7 +181,7 @@ Future<UiApp> pumpUi(
     ],
     child: MaterialApp.router(
       routerConfig: router,
-      theme: buildBudgetMeTheme(),
+      theme: buildDarkTheme(),
       debugShowCheckedModeBanner: false,
     ),
   ));
