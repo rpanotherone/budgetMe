@@ -401,7 +401,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             ],
             if (_lockMessage != null) ...<Widget>[
               const SizedBox(height: 16),
-              BmWarningBanner(message: _lockMessage!),
+              BmWarningBanner(
+                message: 'Too many failed login attempts.',
+                body: 'Try again in ${spokenWait(_lock.remaining)}.',
+              ),
             ],
             const SizedBox(height: 20),
             if (_loginMode && _lock.active)

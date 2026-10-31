@@ -55,6 +55,10 @@ String _friendlyMessage(String message) {
     return 'Password must be between 8 and 100 characters.';
   }
 
+  if (lower == 'invalid username or password') {
+    return 'Invalid email, phone or password.';
+  }
+
   final mapped = _fieldMessage(normalized);
   if (mapped != null) {
     return mapped;
@@ -102,9 +106,15 @@ int? retryAfterSeconds(Object? error) {
     return null;
   }
   final raw = error.response?.headers.value('retry-after')?.trim();
-  final seconds = raw == null ? null : int.tryParse(raw);
-  if (seconds == null) {
+  if (raw == null) {
     return null;
+  }
+  // Delta-seconds ("891"); tolerate "891.4" (round up) so a decimal never falls back to the default.
+  var seconds = int.tryParse(raw);
+  if (seconds == null) {
+    final d = double.tryParse(raw);
+    if (d == null || d.isNaN || d.isInfinite) return null;
+    seconds = d.ceil();
   }
   return seconds < 1 ? 1 : seconds;
 }
