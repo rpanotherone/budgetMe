@@ -185,7 +185,7 @@ class MasterIconRow extends StatelessWidget {
               child: SizedBox(
                 width: 38,
                 height: 38,
-                child: Icon(icon, color: color, size: 21),
+                child: Icon(icon, color: context.bm.glyphOn(color), size: 21),
               ),
             ),
             const SizedBox(width: 12),

@@ -48,7 +48,7 @@ class BmSettingsTile extends StatelessWidget {
               child: SizedBox(
                 width: 32,
                 height: 32,
-                child: Icon(icon, color: iconColor, size: 18),
+                child: Icon(icon, color: context.bm.glyphOn(iconColor), size: 18),
               ),
             ),
             const SizedBox(width: 12),
