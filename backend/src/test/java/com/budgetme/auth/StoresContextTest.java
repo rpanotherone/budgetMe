@@ -952,4 +952,46 @@ class StoresContextTest {
             assertThat(register(ctx, "sep5@example.com", "+" + "1".repeat(20)).statusCode()).isEqualTo(400);
         }
     }
+
+    // ---- CORS: Retry-After must be readable by the web app on 429 -------------------------------------------------------
+
+    private static HttpResponse<String> crossOriginPost(ConfigurableApplicationContext ctx, String path, String json)
+            throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + "/api/v1" + path))
+                .header("Content-Type", "application/json").header("Origin", "http://localhost:5555")
+                .POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void retryAfterIsExposedToCrossOriginClientsOnLoginLockoutAndOtpCooldown429() throws Exception {
+        try (var ctx = boot("--budgetme.stores.type=memory",
+                "--budgetme.security.login-throttle.max-failures-per-identifier-ip=2",
+                "--budgetme.security.otp-resend-cooldown-seconds=30")) {
+            // login lockout
+            for (int i = 0; i < 2; i++) {
+                crossOriginPost(ctx, "/auth/login", "{\"username\":\"cors@example.com\",\"password\":\"wrong-pw1\"}");
+            }
+            var locked = crossOriginPost(ctx, "/auth/login", "{\"username\":\"cors@example.com\",\"password\":\"wrong-pw1\"}");
+            assertThat(locked.statusCode()).isEqualTo(429);
+            assertThat(locked.headers().firstValue("Retry-After")).isPresent();
+            assertThat(locked.headers().firstValue("Access-Control-Allow-Origin")).contains("http://localhost:5555");
+            assertThat(locked.headers().firstValue("Access-Control-Expose-Headers").orElse("")).contains("Retry-After");
+
+            // OTP resend cooldown
+            assertThat(crossOriginPost(ctx, "/auth/otp/send", "{\"destination\":\"cors-otp@example.com\"}")
+                    .statusCode()).isEqualTo(200);
+            var blocked = crossOriginPost(ctx, "/auth/otp/send", "{\"destination\":\"cors-otp@example.com\"}");
+            assertThat(blocked.statusCode()).isEqualTo(429);
+            assertThat(blocked.headers().firstValue("Access-Control-Expose-Headers").orElse("")).contains("Retry-After");
+
+            // Authorization is still exposed; preflight sanity check
+            assertThat(blocked.headers().firstValue("Access-Control-Expose-Headers").orElse("")).contains("Authorization");
+            var pre = HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port(ctx) + "/api/v1/auth/login"))
+                    .header("Origin", "http://localhost:5555").header("Access-Control-Request-Method", "POST")
+                    .header("Access-Control-Request-Headers", "content-type")
+                    .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(pre.statusCode()).isEqualTo(200);
+            assertThat(pre.headers().firstValue("Access-Control-Allow-Origin")).contains("http://localhost:5555");
+        }
+    }
 }
