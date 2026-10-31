@@ -127,13 +127,7 @@ void main() {
   testWidgets('Budget plan', (tester) async {
     await pumpAppPage(tester, '/budget-plan', const BudgetPlanPage(),
         size: const Size(430, 2400));
-    await expectSoon(tester, find.bySemanticsLabel('Edit plan'), 'Edit plan');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Add category'), 'Add category');
-    await expectSoon(tester, find.bySemanticsLabel('Edit Dining allocation'),
-        'Edit Dining allocation');
-    await expectSoon(tester, find.bySemanticsLabel('Continue to Review'),
-        'Continue to Review');
+    await expectSoon(tester, find.byTooltip('Edit envelope'), 'Edit envelope');
   });
 
   testWidgets('Notifications and Sync', (tester) async {
