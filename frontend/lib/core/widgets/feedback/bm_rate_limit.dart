@@ -82,9 +82,13 @@ class CooldownTimer {
 /// Amber banner for a throttle (a 429 is not an error): server message, timer icon, announced once as a live
 /// region (UX-THEME-4/5).
 class BmWarningBanner extends StatelessWidget {
-  const BmWarningBanner({required this.message, super.key});
+  const BmWarningBanner({required this.message, this.body, super.key});
 
+  /// Bold title line (the whole message when [body] is null).
   final String message;
+
+  /// Optional regular-weight second line, e.g. "Try again in 14 minutes." (UX-THEME-4).
+  final String? body;
 
   @override
   Widget build(BuildContext context) {
@@ -106,13 +110,26 @@ class BmWarningBanner extends StatelessWidget {
             Icon(Icons.timer_outlined, color: c.amberText, size: 20),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  color: c.onWarningContainer,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    message,
+                    style: TextStyle(
+                      color: c.onWarningContainer,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (body != null)
+                    Text(
+                      body!,
+                      style: TextStyle(
+                        color: c.onWarningContainer,
+                        fontSize: 13,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
