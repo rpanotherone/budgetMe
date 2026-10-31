@@ -33,7 +33,7 @@ test.describe('login', () => {
     await h.toAuthPage(page);
     await h.toLoginForm(page);
     await h.submitLogin(page, user.email, 'Wrong-Pass-123');
-    await expect.poll(() => h.screenText(page)).toContain('Invalid username or password');
+    await expect.poll(() => h.screenText(page)).toContain('Invalid email, phone or password.');
     await expect(page).not.toHaveURL(/#\/home/);
     expect(await h.sessionKeys(page)).toEqual([]);
 
@@ -48,11 +48,11 @@ test.describe('login', () => {
     await h.toAuthPage(page);
     await h.toLoginForm(page);
     await h.submitLogin(page, user.email, 'Wrong-Pass-123');
-    await expect.poll(() => h.screenText(page)).toContain('Invalid username or password');
+    await expect.poll(() => h.screenText(page)).toContain('Invalid email, phone or password.');
 
     await h.fillField(page, 'Email or phone', `nobody-${user.email}`);
     await h.logInButton(page).click();
-    await expect.poll(() => h.screenText(page)).toContain('Invalid username or password');
+    await expect.poll(() => h.screenText(page)).toContain('Invalid email, phone or password.');
     expect(await h.screenText(page)).not.toMatch(/not found|no account|does not exist|inactive|banned/i);
   });
 
@@ -149,7 +149,7 @@ test.describe('login', () => {
     await expect(h.logInButton(page)).toBeVisible();
 
     await h.submitLogin(page, user.email, user.password); // old password
-    await expect.poll(() => h.screenText(page)).toContain('Invalid username or password');
+    await expect.poll(() => h.screenText(page)).toContain('Invalid email, phone or password.');
     await h.fillField(page, 'Password', newPw);
     await h.logInButton(page).click();
     await expect(page).toHaveURL(/#\/home/);
