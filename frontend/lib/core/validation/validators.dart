@@ -38,6 +38,13 @@ String? normalizePhone(String? value) {
   return null;
 }
 
+/// Display-only grouping: `+919876543210` -> `+91 98765 43210` (India); other numbers are returned unchanged.
+String formatPhoneDisplay(String? value) {
+  final v = (value ?? '').trim();
+  final m = RegExp(r'^\+91(\d{5})(\d{5})$').firstMatch(v);
+  return m == null ? v : '+91 ${m.group(1)} ${m.group(2)}';
+}
+
 /// Optional phone: empty is fine, anything else must normalise.
 String? validatePhoneOptional(String? value) {
   final v = (value ?? '').trim();

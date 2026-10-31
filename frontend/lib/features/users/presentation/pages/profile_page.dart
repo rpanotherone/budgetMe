@@ -1,3 +1,4 @@
+import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
@@ -192,10 +193,10 @@ class _ProfileContent extends ConsumerWidget {
                         BmSettingsTile(
                           icon: Icons.notifications_rounded,
                           iconColor: context.bm.success,
-                          title: 'Notification preferences',
+                          title: 'Notifications',
                           subtitle: 'Email, SMS, WhatsApp, Push',
                           onTap:
-                              comingSoon(context, 'Notification preferences'),
+                              comingSoon(context, 'Notifications'),
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,
@@ -230,8 +231,8 @@ class _ProfileContent extends ConsumerWidget {
                           onTap: comingSoon(context, 'Change password'),
                         ),
                         BmSettingsTile(
-                          icon: Icons.fingerprint_rounded,
-                          iconColor: context.bm.successText,
+                          icon: Icons.verified_user_outlined,
+                          iconColor: context.bm.glyph(BmTone.success),
                           title: 'Biometric Login',
                           subtitle: 'Fingerprint / Face ID',
                           showDivider: false,
@@ -308,7 +309,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
   late final TextEditingController _name =
       TextEditingController(text: widget.user.fullName ?? '');
   late final TextEditingController _phone =
-      TextEditingController(text: widget.user.phone ?? '');
+      TextEditingController(text: formatPhoneDisplay(widget.user.phone));
   late final TextEditingController _currency =
       TextEditingController(text: widget.user.preferredCurrency ?? 'INR');
   late final TextEditingController _locale =
@@ -381,7 +382,26 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
   }
 
   Widget _dialog(BuildContext context, TextStyle textStyle) {
+    final c = context.bm;
+    OutlineInputBorder border(Color color, double w) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide:
+              w == 0 ? BorderSide.none : BorderSide(color: color, width: w),
+        );
+    // UX-THEME-12: filled fields, inset label, 2 px focus ring (no notched outline).
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: c.field,
+          border: border(c.field, 0),
+          enabledBorder: border(c.field, 0),
+          focusedBorder: border(c.focusRing, 2),
+          errorBorder: border(c.danger, 1),
+          focusedErrorBorder: border(c.danger, 2),
+        );
     return AlertDialog(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl)),
       backgroundColor: context.bm.surfaceHigh,
       title: Text(
         'Edit profile',
@@ -397,7 +417,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
               TextFormField(
                 controller: _name,
                 style: textStyle,
-                decoration: const InputDecoration(labelText: 'Full name'),
+                decoration: deco('Full name'),
                 validator: validateFullName,
               ),
               const SizedBox(height: 10),
@@ -405,14 +425,14 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 controller: _phone,
                 style: textStyle,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                decoration: deco('Phone'),
                 validator: validatePhoneOptional,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _currency,
                 style: textStyle,
-                decoration: const InputDecoration(labelText: 'Currency'),
+                decoration: deco('Currency'),
                 validator: (v) => (v ?? '').trim().length == 3
                     ? null
                     : 'Use a 3-letter currency code (e.g. INR)',
@@ -421,7 +441,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
               TextFormField(
                 controller: _locale,
                 style: textStyle,
-                decoration: const InputDecoration(labelText: 'Locale'),
+                decoration: deco('Locale'),
                 validator: (v) => (v ?? '').trim().length > 10
                     ? 'Locale must be at most 10 characters'
                     : null,
