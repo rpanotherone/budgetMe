@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/formatting/money.dart';
@@ -61,7 +62,7 @@ class HomePage extends ConsumerWidget {
       data: (d) => _HomeContent(data: d, scrollable: !scrollAll),
     );
     if (scrollAll) {
-      return SingleChildScrollView(
+      return _FocusableScroll(
         child: Column(children: <Widget>[const _HomeHeader(), view]),
       );
     }
@@ -145,7 +146,7 @@ class _HomeContent extends StatelessWidget {
         ],
       ),
     );
-    return scrollable ? SingleChildScrollView(child: content) : content;
+    return scrollable ? _FocusableScroll(child: content) : content;
   }
 }
 
@@ -769,6 +770,60 @@ class _EmptyCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// FE-070: a scrollable region must be keyboard reachable (axe scrollable-region-focusable): Tab focuses it and
+/// the arrow / page keys scroll it.
+class _FocusableScroll extends StatefulWidget {
+  const _FocusableScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FocusableScroll> createState() => _FocusableScrollState();
+}
+
+class _FocusableScrollState extends State<_FocusableScroll> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || !_controller.hasClients) {
+      return KeyEventResult.ignored;
+    }
+    final pos = _controller.position;
+    final double? delta = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => 48,
+      LogicalKeyboardKey.arrowUp => -48,
+      LogicalKeyboardKey.pageDown => pos.viewportDimension * 0.9,
+      LogicalKeyboardKey.pageUp => -pos.viewportDimension * 0.9,
+      _ => null,
+    };
+    if (delta == null) return KeyEventResult.ignored;
+    _controller.jumpTo((pos.pixels + delta).clamp(0.0, pos.maxScrollExtent));
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      onKeyEvent: _onKey,
+      child: Semantics(
+        container: true,
+        focusable: true,
+        label: 'Home content',
+        child: SingleChildScrollView(
+          controller: _controller,
+          child: widget.child,
         ),
       ),
     );
