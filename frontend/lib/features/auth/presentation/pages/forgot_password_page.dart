@@ -1,3 +1,4 @@
+import 'package:budgetme/core/widgets/buttons/bm_back_button.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
@@ -66,7 +67,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
       return;
     }
     await _guard(() async {
-      await ref.read(authRepositoryProvider).resetPassword(
+      await ref
+          .read(authRepositoryProvider)
+          .resetPassword(
             resetToken: _resetTokenController.text.trim(),
             newPassword: _passwordController.text,
           );
@@ -85,9 +88,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(error))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(apiErrorMessage(error))));
       }
     } finally {
       if (mounted) {
@@ -115,8 +118,11 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               child: SizedBox(
                 width: 52,
                 height: 52,
-                child:
-                    Icon(Icons.check_rounded, color: c.successText, size: 30),
+                child: Icon(
+                  Icons.check_rounded,
+                  color: c.successText,
+                  size: 30,
+                ),
               ),
             ),
             const SizedBox(height: 18),
@@ -127,7 +133,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               child: Text(
                 'Password reset successfully.',
                 style: TextStyle(
-                    color: c.successText, fontWeight: FontWeight.w700),
+                  color: c.successText,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(height: 6),
@@ -156,18 +164,14 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            IconButton.filledTonal(
-              tooltip: 'Back',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              onPressed: () => context.go(loginPath),
-              icon: const Icon(Icons.arrow_back_rounded),
-            ),
+            BmBackButton(onPressed: () => context.go(loginPath)),
             const SizedBox(height: 22),
             DecoratedBox(
               decoration: BoxDecoration(
                 color: context.bm.amber.withValues(alpha: 0.18),
-                border:
-                    Border.all(color: context.bm.amber.withValues(alpha: 0.35)),
+                border: Border.all(
+                  color: context.bm.amber.withValues(alpha: 0.35),
+                ),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: SizedBox(

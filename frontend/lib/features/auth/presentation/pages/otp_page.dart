@@ -1,3 +1,5 @@
+import 'package:budgetme/core/widgets/buttons/bm_back_button.dart';
+import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
@@ -171,15 +173,13 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             // Back (top-left, 48 dp) and the badge share one row to keep the page compact.
             Row(
               children: <Widget>[
-                IconButton.filledTonal(
-                  tooltip: 'Back',
-                  constraints:
-                      const BoxConstraints(minWidth: 48, minHeight: 48),
+                BmBackButton(
                   onPressed: () => context.canPop()
                       ? context.pop()
                       : context.go('/register?mode=login'),
-                  icon: const Icon(Icons.arrow_back_rounded),
                 ),
+                const SizedBox(width: 6),
+                const BmLogo(compact: true),
                 const SizedBox(width: 14),
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -233,7 +233,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 onPressed: _loading || _resendWait ? null : _sendOtp,
               ),
             const SizedBox(height: 18),
-            Text('One-time code', style: context.bmText.label),
+            Text('Enter the 6-digit code', style: context.bmText.label),
             const SizedBox(height: 6),
             BmOtpInput(
               controller: _otpController,

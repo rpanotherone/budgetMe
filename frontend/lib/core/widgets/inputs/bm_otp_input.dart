@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 /// A 6-digit one-time-code input drawn with [BmOtpBoxes]. One real (invisible) text field sits under the boxes, so
 /// typing, the numeric keyboard, autofill and pasting a whole code (spaces and dashes are dropped, extra digits
-/// ignored) all work. Screen readers get the field as "OTP" and each box as "Digit n of 6".
+/// ignored) all work. Screen readers get the field as "Verification code" and each box as "Digit n of 6".
 class BmOtpInput extends StatefulWidget {
   const BmOtpInput({
     required this.controller,
@@ -56,28 +56,27 @@ class _BmOtpInputState extends State<BmOtpInput> {
     final active = _focus.hasFocus
         ? (text.length < widget.length ? text.length : widget.length - 1)
         : null;
-    return Semantics(
-      label: 'OTP',
-      textField: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.enabled ? _focus.requestFocus : null,
-        child: Stack(
-          alignment: Alignment.center,
-          children: <Widget>[
-            BmOtpBoxes(
-              values: values,
-              activeIndex: active,
-              hasError: widget.hasError,
-              semanticLabels: List<String>.generate(
-                widget.length,
-                (i) => 'Digit ${i + 1} of ${widget.length}',
-              ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled ? _focus.requestFocus : null,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          BmOtpBoxes(
+            values: values,
+            activeIndex: active,
+            hasError: widget.hasError,
+            semanticLabels: List<String>.generate(
+              widget.length,
+              (i) => 'Digit ${i + 1} of ${widget.length}',
             ),
-            // The real input: invisible, but focusable/pasteable/accessible.
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0.01,
+          ),
+          // The real input: invisible, but focusable/pasteable/accessible.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.01,
+              child: Semantics(
+                label: 'Verification code',
                 child: TextField(
                   controller: widget.controller,
                   focusNode: _focus,
@@ -103,8 +102,8 @@ class _BmOtpInputState extends State<BmOtpInput> {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
