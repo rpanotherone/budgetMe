@@ -63,6 +63,8 @@ class BmButton extends StatelessWidget {
         style: TextButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
+          minimumSize: const Size(44, 44),
+          tapTargetSize: MaterialTapTargetSize.padded,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.lg),

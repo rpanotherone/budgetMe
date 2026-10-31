@@ -87,6 +87,7 @@ class _NotificationsHeader extends StatelessWidget {
         children: <Widget>[
           BmPageHeader(
             title: 'Notifications',
+            showBack: true,
             bordered: false,
             actions: <Widget>[
               BmIconAction(
