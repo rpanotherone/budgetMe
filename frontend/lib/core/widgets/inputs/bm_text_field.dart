@@ -71,6 +71,7 @@ class BmTextField extends StatelessWidget {
             decoration: InputDecoration(
               hintText: hint,
               errorText: errorText,
+              errorMaxLines: 4,
               errorStyle: TextStyle(
                 color: context.bm.dangerText,
                 fontSize: 12,
