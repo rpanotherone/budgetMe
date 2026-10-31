@@ -117,3 +117,12 @@ Developer Mode; harmless). Helpers in `test/support/`: `page_harness.dart` (`pum
 `loadRoboto` real fonts from `FLUTTER_ROOT`, text scale, viewport), `auth_fakes.dart`. Suites: `test/app` (router),
 `test/core` (formatting, time, theme, widgets), `test/features/*`, `test/a11y` (text scale, targets, overflow matrix),
 `test/guards` (source rules), dark goldens in `test/core/theme/goldens`. UI Tester suites live in `test/ui` and `e2e-ui`.
+
+## Known accepted limitations
+
+These were raised by the UI testers and are accepted and documented rather than fixed in this phase.
+
+- **FE-060, Edge Tab order on Flutter web.** In Microsoft Edge, Tab visits the name field twice and skips the email field. This is a Flutter web focus-traversal quirk in the browser engine; accepted and documented.
+- **FE-053, "two inputs per field".** The second input a tester sees per field is Flutter web's accessibility placeholder (the semantics tree), not a duplicate control. Autofill hints are set on the fields.
+- **FE-059, 32 px text buttons on desktop-density web.** Text buttons render at 32 px under Flutter's desktop visual density on web; accepted. Primary and icon actions keep the 48 dp target.
+- **FE-058, Roboto fetched at runtime.** The web build fetches Roboto from fonts.gstatic.com at runtime (CanvasKit default). Bundling the font is deferred to module 17.
