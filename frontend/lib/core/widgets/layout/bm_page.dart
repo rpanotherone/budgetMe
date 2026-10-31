@@ -133,7 +133,15 @@ class BmPageHeader extends StatelessWidget {
             IconButton(
               tooltip: backTooltip,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              onPressed: onBack ?? () => context.pop(),
+              onPressed: onBack ??
+                  () {
+                    // Deep-linked / reloaded pages have nothing to pop: fall back to Home.
+                    if (GoRouter.of(context).canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
               icon: Icon(backIcon, color: context.bm.textSecondary),
             ),
           Expanded(
