@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
     expect(find.text('Password must be between 8 and 100 characters.'),
-        findsOneWidget);
+        findsNWidgets(2));
     expect(repo.registerCalls, 0);
   });
 
@@ -140,7 +140,7 @@ void main() {
     await fillLogin(tester, 'ada@example.com', 'nope-nope');
     await tester.tap(logInButton());
     await tester.pumpAndSettle();
-    expect(find.text('Invalid username or password'), findsOneWidget);
+    expect(find.text('Invalid email, phone or password.'), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('ada@example.com'), findsOneWidget);
     expect(storage.values.keys.where((k) => k != 'onboarding_seen'), isEmpty);
@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     drainLayoutExceptions(tester);
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.text('Invalid username or password'), findsNothing);
+    expect(find.text('Invalid email, phone or password.'), findsNothing);
   });
 
   testWidgets(
@@ -163,7 +163,7 @@ void main() {
     await fillLogin(tester, 'ghost@example.com', 'Password123!');
     await tester.tap(logInButton());
     await tester.pumpAndSettle();
-    expect(find.text('Invalid username or password'), findsOneWidget);
+    expect(find.text('Invalid email, phone or password.'), findsOneWidget);
   });
 
   testWidgets(
@@ -264,7 +264,7 @@ void main() {
     c.read(routerProvider).go('/otp');
     await tester.pumpAndSettle();
     expect(find.byType(OtpPage), findsOneWidget);
-    expect(find.text('Invalid username or password'), findsNothing);
+    expect(find.text('Invalid email, phone or password.'), findsNothing);
   });
 
   testWidgets(
@@ -352,10 +352,10 @@ void main() {
     await fillLogin(tester, 'ada@example.com', 'bad');
     await tester.tap(logInButton());
     await tester.pumpAndSettle();
-    expect(find.text('Invalid username or password'), findsOneWidget);
+    expect(find.text('Invalid email, phone or password.'), findsOneWidget);
     await tester.tap(find.text('Need an account? Register'));
     await tester.pumpAndSettle();
-    expect(find.text('Invalid username or password'), findsNothing);
+    expect(find.text('Invalid email, phone or password.'), findsNothing);
     expect(find.text('Create account'), findsOneWidget);
   });
 

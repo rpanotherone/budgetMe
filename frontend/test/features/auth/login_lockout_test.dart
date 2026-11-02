@@ -35,8 +35,9 @@ void main() {
 
     expect(repo.loginCalls, 1);
     expect(
-        find.text('Too many failed login attempts. Try again in 15 minutes.'),
+        find.text('Too many failed login attempts.'),
         findsOneWidget);
+    expect(find.text('Try again in 15 minutes.'), findsOneWidget);
     expect(find.text('Try again in 14:32'), findsOneWidget);
     expect(find.text('Log In'), findsNothing);
     // never an "offline" state, never a raw error banner
@@ -70,6 +71,19 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(repo.loginCalls, 2);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('FE-064: Retry-After 891 starts at 14:51, banner says 15 minutes',
+      (tester) async {
+    repo.loginError = tooMany(retryAfter: '891', message: 'Locked');
+    await openLogin(tester);
+    await tester.tap(find.text('Log In'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Try again in 14:51'), findsOneWidget);
+    expect(find.text('Too many failed login attempts.'), findsOneWidget);
+    expect(find.text('Try again in 15 minutes.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

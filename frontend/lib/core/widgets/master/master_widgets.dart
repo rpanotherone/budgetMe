@@ -4,6 +4,7 @@ import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:flutter/material.dart';
@@ -90,55 +91,70 @@ class MasterToggle extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onChanged;
 
+  /// At 2.0x text and above the segments wrap onto two rows (FE-045).
+  static const double wrapScale = 2.0;
+
   @override
   Widget build(BuildContext context) {
+    final bool wrap =
+        MediaQuery.textScalerOf(context).scale(10) / 10 >= wrapScale &&
+            items.length > 2;
+    final int perRow = wrap ? (items.length + 1) ~/ 2 : items.length;
+    final List<Widget> rows = <Widget>[];
+    for (int start = 0; start < items.length; start += perRow) {
+      rows.add(Row(children: <Widget>[
+        for (int i = start; i < start + perRow; i++)
+          Expanded(
+            child: i < items.length
+                ? _segment(context, i)
+                : const SizedBox.shrink(),
+          ),
+      ]));
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.bm.field,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Row(
-        children: items.asMap().entries.map((entry) {
-          final bool selected = entry.key == selectedIndex;
-          return Expanded(
-            child: Semantics(
-              selected: selected,
-              inMutuallyExclusiveGroup: true,
-              child: BmTap(
-                label: entry.value,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                onTap: () {
-                  if (selected) return;
-                  if (onChanged != null) {
-                    onChanged!(entry.key);
-                  } else {
-                    showComingSoon(context, '${entry.value} view');
-                  }
-                },
-                child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.all(4),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: selected ? context.bm.brand : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    entry.value,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: selected
-                          ? context.bm.onBrand
-                          : context.bm.textTertiary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
+      child: Column(children: rows),
+    );
+  }
+
+  Widget _segment(BuildContext context, int index) {
+    final bool selected = index == selectedIndex;
+    final String label = items[index];
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: BmTap(
+        label: label,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        onTap: () {
+          if (selected) return;
+          if (onChanged != null) {
+            onChanged!(index);
+          } else {
+            showComingSoon(context, '$label view');
+          }
+        },
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.all(4),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? context.bm.brand : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? context.bm.onBrand : context.bm.textTertiary,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
             ),
-          );
-        }).toList(),
+          ),
+        ),
       ),
     );
   }
@@ -166,8 +182,13 @@ class MasterIconRow extends StatelessWidget {
   /// When set, the row is tappable and shows this labelled "coming soon" message.
   final String? comingSoon;
 
+  /// From 1.5x text an amount pill drops under the title (FE-045).
+  static const double dropScale = 1.5;
+
   @override
   Widget build(BuildContext context) {
+    final bool drop = trailing is BmPill &&
+        MediaQuery.textScalerOf(context).scale(10) / 10 >= dropScale;
     final row = DecoratedBox(
       decoration: BoxDecoration(
         border:
@@ -185,7 +206,7 @@ class MasterIconRow extends StatelessWidget {
               child: SizedBox(
                 width: 38,
                 height: 38,
-                child: Icon(icon, color: color, size: 21),
+                child: Icon(icon, color: context.bm.glyphOn(color), size: 21),
               ),
             ),
             const SizedBox(width: 12),
@@ -203,10 +224,14 @@ class MasterIconRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(subtitle, style: context.bmText.caption),
+                  if (drop) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Align(alignment: Alignment.centerLeft, child: trailing),
+                  ],
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            if (trailing != null && !drop) trailing!,
           ],
         ),
       ),

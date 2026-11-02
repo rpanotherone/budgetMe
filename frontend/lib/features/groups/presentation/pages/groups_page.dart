@@ -99,7 +99,12 @@ class _GroupCard extends StatelessWidget {
           CircleAvatar(
             radius: 22,
             backgroundColor: color.withValues(alpha: selected ? 1 : 0.18),
-            child: Icon(icon, color: context.bm.onBrand),
+            child: Icon(
+              icon,
+              color: selected || context.bm.surface.computeLuminance() < 0.5
+                  ? context.bm.onBrand
+                  : context.bm.glyphOn(color),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

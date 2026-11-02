@@ -87,6 +87,7 @@ class _NotificationsHeader extends StatelessWidget {
         children: <Widget>[
           BmPageHeader(
             title: 'Notifications',
+            showBack: true,
             bordered: false,
             actions: <Widget>[
               BmIconAction(
@@ -203,7 +204,9 @@ class _NotificationCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: SizedBox(
-                      width: 38, height: 38, child: Icon(icon, color: color)),
+                      width: 38,
+                      height: 38,
+                      child: Icon(icon, color: context.bm.glyphOn(color))),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

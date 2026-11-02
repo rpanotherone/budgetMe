@@ -25,13 +25,11 @@ Future<void> showAppearanceSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: context.bm.surfaceHigh,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
     barrierColor: context.bm.scrim,
     barrierLabel: 'Close appearance options',
     constraints: const BoxConstraints(maxWidth: 480),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-    ),
     builder: (_) => const AppearanceSheet(),
   );
 }
@@ -78,13 +76,32 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> {
       namesRoute: true,
       label: 'Appearance',
       explicitChildNodes: true,
-      child: SafeArea(
+      child: Material(
+        color: c.surfaceHigh,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              Center(
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: c.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -147,6 +164,7 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -176,17 +194,13 @@ class _ModeRow extends StatelessWidget {
           value: mode,
           activeColor: c.accentText,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          secondary: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              _Thumbnail(mode: mode),
-              if (selected) ...<Widget>[
-                const SizedBox(width: 8),
-                Icon(Icons.check_rounded, color: c.accentText),
-              ],
-            ],
-          ),
-          controlAffinity: ListTileControlAffinity.leading,
+          // UX-THEME-2: preview thumbnail on the left, radio ring / check circle on the right.
+          secondary: _Thumbnail(mode: mode),
+          controlAffinity: ListTileControlAffinity.trailing,
+          fillColor: selected
+              ? WidgetStatePropertyAll<Color>(c.accentText)
+              : null,
+          radioScaleFactor: 1.15,
           title: Text(
             themeModeLabel(mode),
             style: TextStyle(

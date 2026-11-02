@@ -278,6 +278,15 @@ class BmColors extends ThemeExtension<BmColors> {
     };
   }
 
+  /// [glyph] for a tile tint given as a raw graphic role colour (settings/master/notification tiles pass colours,
+  /// not tones). Colours that are not one of the tinted roles are returned unchanged.
+  Color glyphOn(Color tint) {
+    for (final t in BmTone.values) {
+      if (tone(t) == tint) return glyph(t);
+    }
+    return tint;
+  }
+
   /// WCAG contrast ratio of [fg] (composited over [bg] when translucent) against opaque [bg].
   static double contrastRatio(Color fg, Color bg) {
     final double l1 = Color.alphaBlend(fg, bg).computeLuminance();

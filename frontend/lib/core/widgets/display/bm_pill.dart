@@ -44,7 +44,9 @@ class BmPill extends StatelessWidget {
               Icon(
                 icon,
                 size: 13,
-                color: color == context.bm.brand ? context.bm.accent : color,
+                color: color == context.bm.brand
+                    ? context.bm.glyph(BmTone.accent)
+                    : context.bm.glyphOn(color),
               ),
               const SizedBox(width: 4),
             ],

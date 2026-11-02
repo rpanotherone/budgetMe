@@ -103,7 +103,7 @@ test.describe('session restore, offline startup, console hygiene', () => {
     await h.uiLogout(page);
     await h.toLoginForm(page);
     await h.submitLogin(page, account.email, `${secret}-wrong`);
-    await expect.poll(() => h.screenText(page)).toContain('Invalid username or password');
+    await expect.poll(() => h.screenText(page)).toContain('Invalid email, phone or password.');
     await h.fillField(page, 'Password', secret);
     await h.logInButton(page).click();
     await expect(page).toHaveURL(/#\/home/);

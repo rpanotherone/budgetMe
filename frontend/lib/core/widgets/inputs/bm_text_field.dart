@@ -17,6 +17,7 @@ class BmTextField extends StatelessWidget {
     this.enabled = true,
     this.maxLines = 1,
     this.errorText,
+    this.invalid = false,
     this.textInputAction,
     this.onSubmitted,
     this.autofillHints,
@@ -38,6 +39,9 @@ class BmTextField extends StatelessWidget {
 
   /// Inline validation message (danger border + message, announced to screen readers).
   final String? errorText;
+
+  /// Danger border without a message (UX-THEME-4: wrong credentials mark both fields; the banner carries the text).
+  final bool invalid;
   final TextInputAction? textInputAction;
 
   /// Called on the keyboard's Done/Enter key (Enter submits the form).
@@ -70,7 +74,24 @@ class BmTextField extends StatelessWidget {
             style: TextStyle(color: context.bm.textPrimary, fontSize: 14),
             decoration: InputDecoration(
               hintText: hint,
-              errorText: errorText,
+              error: errorText != null
+                  ? Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(Icons.error_rounded,
+                                size: 14, color: context.bm.dangerText),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(child: Text(errorText!)),
+                        ],
+                      ),
+                    )
+                  : (invalid ? const SizedBox.shrink() : null),
+              errorMaxLines: 4,
               errorStyle: TextStyle(
                 color: context.bm.dangerText,
                 fontSize: 12,

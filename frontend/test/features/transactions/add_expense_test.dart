@@ -32,6 +32,7 @@ final _now = DateTime(2026, 3, 15, 10, 30);
 Future<(GoRouter, ProviderContainer)> _open(
   WidgetTester tester, {
   _CapturingSink? sink,
+  ReceiptPlaceholder? receipt,
 }) async {
   tester.view.physicalSize = const Size(430, 1700);
   tester.view.devicePixelRatio = 1;
@@ -45,7 +46,7 @@ Future<(GoRouter, ProviderContainer)> _open(
       ),
       GoRoute(
         path: '/add-expense',
-        builder: (_, __) => const AddExpensePage(),
+        builder: (_, __) => AddExpensePage(initialReceipt: receipt),
       ),
     ],
   );
@@ -107,11 +108,12 @@ void main() {
     });
   });
 
-  testWidgets('starts empty: Save disabled, no errors yet, date is today',
+  testWidgets('starts empty: Save enabled, no errors yet, date is today',
       (tester) async {
     await _open(tester);
-    expect(_saveButton(tester).onPressed, isNull);
-    expect(find.text('Enter an amount'), findsNothing);
+    expect(_saveButton(tester).onPressed, isNotNull);
+    expect(find.text('Enter an amount greater than ₹0.'), findsNothing);
+    expect(find.text('Choose a category.'), findsNothing);
     expect(find.text('Today, 15 Mar 2026'), findsOneWidget);
     expect(find.text('March 2026'),
         findsOneWidget); // header subtitle follows the clock
@@ -128,19 +130,20 @@ void main() {
 
     await tester.enterText(_amountField, '0');
     await tester.pump();
-    expect(find.text('Amount must be greater than 0'), findsOneWidget);
+    expect(find.text('Enter an amount greater than ₹0.'), findsOneWidget);
 
     await tester.enterText(_amountField, '1.234');
     await tester.pump();
     expect(find.text('Use at most 2 decimal places'), findsOneWidget);
-    expect(_saveButton(tester).onPressed, isNull);
 
     await tester.enterText(_amountField, '680.50');
     await tester.pump();
     expect(find.text('Use at most 2 decimal places'), findsNothing);
     // amount ok but no category yet
-    expect(find.text('Select a category'), findsWidgets);
-    expect(_saveButton(tester).onPressed, isNull);
+    expect(find.text('Choose a category.'), findsNothing); // shown on Save
+    await tester.tap(find.text('Save Expense'));
+    await tester.pump();
+    expect(find.text('Choose a category.'), findsOneWidget);
 
     final field = tester.widget<TextField>(_amountField);
     expect(field.keyboardType,
@@ -156,7 +159,9 @@ void main() {
     await tester.enterText(_noteField, 'x' * 201);
     await tester.pump();
     expect(find.text('Note must be at most 200 characters'), findsOneWidget);
-    expect(_saveButton(tester).onPressed, isNull);
+    await tester.tap(find.text('Save Expense'));
+    await tester.pump();
+    expect(find.text('Expense saved'), findsNothing);
   });
 
   testWidgets('income/expense toggle swaps categories, labels and title',
@@ -184,7 +189,7 @@ void main() {
     await tester.enterText(_amountField, '1,250.50');
     await _pickCategory(tester, 'Groceries');
     await tester.enterText(_noteField, '  Weekly shop  ');
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Recurring'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Weekly'));
     await tester.pumpAndSettle();
@@ -256,9 +261,97 @@ void main() {
 
   testWidgets('receipt attach is an explicit coming-soon', (tester) async {
     await _open(tester);
-    await tester.tap(find.bySemanticsLabel('Attach receipt'));
+    await tester.tap(find.bySemanticsLabel('Add receipt (photo or PDF)'));
     await tester.pump();
     expect(find.text('Receipt upload is coming soon'), findsOneWidget);
+  });
+
+  group('UX-THEME-9 states', () {
+    testWidgets('Save on an empty form shows both messages, with icons',
+        (tester) async {
+      final sink = _CapturingSink();
+      await _open(tester, sink: sink);
+      await tester.tap(find.text('Save Expense'));
+      await tester.pump();
+      expect(find.text('Enter an amount greater than ₹0.'), findsOneWidget);
+      expect(find.text('Choose a category.'), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline_rounded), findsNWidgets(2));
+      expect(find.text('Tap to edit'), findsNothing);
+      expect(sink.drafts, isEmpty);
+      // Description is optional and never errors.
+      expect(find.text('Description (optional)'), findsOneWidget);
+    });
+
+    testWidgets('amount, then category, clear their messages', (tester) async {
+      await _open(tester);
+      await tester.tap(find.text('Save Expense'));
+      await tester.pump();
+      await tester.enterText(_amountField, '5');
+      await tester.pump();
+      expect(find.text('Enter an amount greater than ₹0.'), findsNothing);
+      await _pickCategory(tester, 'Dining');
+      expect(find.text('Choose a category.'), findsNothing);
+    });
+
+    testWidgets('category tiles: 4 + More, radio group with check badge',
+        (tester) async {
+      await _open(tester);
+      expect(find.text('More'), findsOneWidget);
+      expect(find.text('Shopping'), findsNothing);
+      await _pickCategory(tester, 'Dining');
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shopping'), findsOneWidget);
+      await tester.tap(find.text('Shopping'));
+      await tester.pumpAndSettle();
+      // the picked category is surfaced in the grid
+      expect(find.text('Shopping'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    });
+
+    testWidgets('recurring shows frequency chips and Ends', (tester) async {
+      await _open(tester);
+      expect(find.text('Daily'), findsNothing);
+      await tester.tap(find.text('Recurring'));
+      await tester.pumpAndSettle();
+      for (final l in <String>['Daily', 'Weekly', 'Monthly', 'Yearly']) {
+        expect(find.text(l), findsOneWidget);
+      }
+      expect(find.text('Ends'), findsOneWidget);
+      expect(find.text('Never'), findsOneWidget);
+    });
+
+    testWidgets('receipt drop area text and attached row', (tester) async {
+      await _open(tester,
+          receipt: const ReceiptPlaceholder('receipt_pizza_palace.jpg', 1258291));
+      expect(find.text('receipt_pizza_palace.jpg'), findsOneWidget);
+      expect(find.text('1.2 MB'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove receipt'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add receipt (photo or PDF)'), findsOneWidget);
+      expect(
+          find.text(
+              'Placeholder: capture and upload arrive with the receipts module'),
+          findsOneWidget);
+    });
+
+    testWidgets('receipt over 10 MB shows the error', (tester) async {
+      await _open(tester,
+          receipt: const ReceiptPlaceholder('big.pdf', 11 * 1024 * 1024));
+      expect(
+          find.text('That file is larger than 10 MB. Choose a smaller photo or PDF.'),
+          findsOneWidget);
+      expect(find.text('Add receipt (photo or PDF)'), findsOneWidget);
+    });
+
+    testWidgets('header: Close top-left, month pill, no bottom nav',
+        (tester) async {
+      await _open(tester);
+      expect(find.byTooltip('Close'), findsOneWidget);
+      expect(find.text('March 2026'), findsOneWidget);
+      expect(find.text('Add Expense'), findsOneWidget);
+    });
   });
 
   group('unsaved-changes confirmation', () {

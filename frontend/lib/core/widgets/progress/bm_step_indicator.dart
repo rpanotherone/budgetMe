@@ -5,8 +5,14 @@ class BmStepIndicator extends StatelessWidget {
   const BmStepIndicator({
     required this.currentStep,
     required this.labels,
+    this.onStepTap,
+    this.tappableSteps = const <int>{},
     super.key,
   });
+
+  /// Called with the step index when a completed step in [tappableSteps] is tapped.
+  final ValueChanged<int>? onStepTap;
+  final Set<int> tappableSteps;
 
   final int currentStep;
   final List<String> labels;
@@ -30,7 +36,7 @@ class BmStepIndicator extends StatelessWidget {
             }
             final int stepIndex = index ~/ 2;
             final bool isActive = stepIndex <= currentStep;
-            return CircleAvatar(
+            final circle = CircleAvatar(
               radius: 13,
               backgroundColor: isActive
                   ? context.bm.brand
@@ -43,6 +49,22 @@ class BmStepIndicator extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
+              ),
+            );
+            if (onStepTap == null ||
+                !tappableSteps.contains(stepIndex) ||
+                stepIndex >= currentStep) {
+              return circle;
+            }
+            return Semantics(
+              button: true,
+              label: 'Step ${stepIndex + 1}, ${labels[stepIndex]}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onStepTap!(stepIndex),
+                child: Padding(
+                    padding: const EdgeInsets.all(11), child: circle),
               ),
             );
           }),

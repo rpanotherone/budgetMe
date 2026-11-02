@@ -79,6 +79,37 @@ void main() {
           tester, const AddExpensePage(), '/add-expense', 'Close');
     });
 
+    testWidgets('FE-061: Back is visible and works when deep-linked (no stack)',
+        (tester) async {
+      for (final e in <String, Widget>{
+        '/notifications': const NotificationsPage(),
+        '/sync-status': const SyncStatusPage(),
+      }.entries) {
+        final router = GoRouter(
+          initialLocation: e.key,
+          routes: <RouteBase>[
+            GoRoute(
+                path: '/home',
+                builder: (_, __) => const Scaffold(body: Text('HOME'))),
+            GoRoute(path: e.key, builder: (_, __) => e.value),
+          ],
+        );
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+            ProviderScope(child: MaterialApp.router(routerConfig: router)));
+        await tester.pumpAndSettle();
+        drainOverflow(tester);
+        final back = find.byTooltip('Back');
+        expect(back, findsOneWidget, reason: e.key);
+        expect(tester.getRect(back).shortestSide, greaterThanOrEqualTo(48));
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.text('HOME'), findsOneWidget, reason: e.key);
+      }
+    });
+
     testWidgets('Notifications and Sync status show Back when pushed',
         (tester) async {
       for (final e in <String, Widget>{

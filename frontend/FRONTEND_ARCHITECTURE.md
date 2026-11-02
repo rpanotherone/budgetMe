@@ -66,7 +66,7 @@ shown as offline; typed input is kept.
   approved token table (`design/theme/tokens.md`). Widgets read `context.bm.<role>` and `context.bmText.<style>`; a guard
   test bans `AppColors.` and `Color(0x` outside `core/theme`. `AppColors` keeps only the owner's brand constants.
 - `buildDarkTheme()` / `buildLightTheme()` share `buildTheme()`. `themeModeProvider` (System default / Light / Dark)
-  is persisted with shared_preferences (`budgetme.themeMode`), read before the first frame; `web/index.html` pre-paints
+  is persisted with shared_preferences (`budgetme.themeMode`), read before the first frame (persistence on web release builds is unverified, see FE-065); `web/index.html` pre-paints
   the page colour. Appearance row + bottom sheet in Profile > Preferences. Sign-out does not reset it.
 - Contrast: `test/core/theme/contrast_test.dart` checks every text/boundary role pair for both themes (AA).
   `dark_goldens_test.dart` pins the dark renderings; regenerate only for an intended dark change.
@@ -117,3 +117,13 @@ Developer Mode; harmless). Helpers in `test/support/`: `page_harness.dart` (`pum
 `loadRoboto` real fonts from `FLUTTER_ROOT`, text scale, viewport), `auth_fakes.dart`. Suites: `test/app` (router),
 `test/core` (formatting, time, theme, widgets), `test/features/*`, `test/a11y` (text scale, targets, overflow matrix),
 `test/guards` (source rules), dark goldens in `test/core/theme/goldens`. UI Tester suites live in `test/ui` and `e2e-ui`.
+
+## Known accepted limitations
+
+These were raised by the UI testers and are accepted and documented rather than fixed in this phase.
+
+- **FE-060, Edge Tab order on Flutter web.** In Microsoft Edge, Tab visits the name field twice and skips the email field. This is a Flutter web focus-traversal quirk in the browser engine; accepted and documented.
+- **FE-053, "two inputs per field".** The second input a tester sees per field is Flutter web's accessibility placeholder (the semantics tree), not a duplicate control. Autofill hints are set on the fields.
+- **FE-059, 32 px text buttons on desktop-density web.** Text buttons render at 32 px under Flutter's desktop visual density on web; accepted. Primary and icon actions keep the 48 dp target.
+- **FE-058, Roboto fetched at runtime.** The web build fetches Roboto from fonts.gstatic.com at runtime (CanvasKit default). Bundling the font is deferred to module 17.
+- **FE-065 (open, High): the Appearance choice persistence is unverified on the web release build (the UI Tester saw "Couldn't save your choice" and no localStorage key on a release build; mobile/debug persist). Theming works within a session; the root cause is not yet found.** This is an open bug, not an accepted limitation.

@@ -7,7 +7,8 @@ import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/display/bm_dashed_box.dart';
+import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/features/categories/data/mock_categories.dart';
 import 'package:budgetme/features/transactions/data/expense_draft_sink.dart';
@@ -21,10 +22,27 @@ import 'package:go_router/go_router.dart';
 /// Add income / expense form. Local only: Save hands an [ExpenseDraft] to the [expenseDraftSinkProvider] (in-memory
 /// today; the real API repository later).
 class AddExpensePage extends ConsumerStatefulWidget {
-  const AddExpensePage({super.key});
+  const AddExpensePage({this.initialReceipt, super.key});
+
+  /// Receipt capture/upload arrives with the receipts module; until then only previews and tests inject one.
+  final ReceiptPlaceholder? initialReceipt;
 
   @override
   ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
+}
+
+/// Largest receipt accepted (UX-THEME-9).
+const int maxReceiptBytes = 10 * 1024 * 1024;
+
+/// Placeholder for a picked receipt file (name + size) until the receipts module lands.
+class ReceiptPlaceholder {
+  const ReceiptPlaceholder(this.name, this.bytes);
+  final String name;
+  final int bytes;
+  bool get tooLarge => bytes > maxReceiptBytes;
+  String get sizeLabel => bytes >= 1024 * 1024
+      ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+      : '${(bytes / 1024).round()} KB';
 }
 
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
@@ -40,6 +58,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   bool _recurring = false;
   RecurrenceFrequency _frequency = RecurrenceFrequency.monthly;
   bool _touched = false;
+  bool _submitted = false;
+  ReceiptPlaceholder? _receipt;
+  final FocusNode _amountFocus = FocusNode();
+  final GlobalKey _categoryKey = GlobalKey();
   bool _saving = false;
   bool _leaving = false;
 
@@ -51,12 +73,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     _date = _today;
     _plans = mockPlansFor(now, monthYear(now));
     _plan = _plans.first;
+    _receipt = widget.initialReceipt;
   }
 
   @override
   void dispose() {
     _amount.dispose();
     _note.dispose();
+    _amountFocus.dispose();
     super.dispose();
   }
 
@@ -67,9 +91,17 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       _type != MoneyEntryType.expense ||
       _date != _today ||
       _plan != _plans.first ||
-      _recurring;
+      _recurring ||
+      _receipt != null;
 
-  String? get _amountError => validateAmount(_amount.text);
+  String? get _amountError {
+    final e = validateAmount(_amount.text);
+    if (e == 'Enter an amount' || e == 'Amount must be greater than 0') {
+      return 'Enter an amount greater than ${rupeeSymbol}0.';
+    }
+    return e;
+  }
+
   String? get _noteError => validateNote(_note.text);
   bool get _valid =>
       _amountError == null && _noteError == null && _category != null;
@@ -156,6 +188,26 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     }
   }
 
+  Future<void> _pickCategory() async {
+    final picked = await showModalBottomSheet<MockCategory>(
+      context: context,
+      backgroundColor: context.bm.surfaceHigh,
+      showDragHandle: true,
+      builder: (ctx) => _PickerSheet<MockCategory>(
+        title: 'Category',
+        items: mockCategoriesFor(_type),
+        labelOf: (c) => c.name,
+        iconOf: (c) => c.icon,
+        colorOf: (c) => ctx.bm.glyph(c.tone),
+        selected: _category,
+      ),
+    );
+    if (picked != null) {
+      setState(() => _category = picked);
+      _markTouched();
+    }
+  }
+
   void _setType(MoneyEntryType type) {
     if (type == _type) return;
     setState(() {
@@ -166,7 +218,20 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   }
 
   Future<void> _save() async {
-    if (!_valid || _saving) return;
+    if (_saving) return;
+    if (!_valid) {
+      setState(() {
+        _submitted = true;
+        _touched = true;
+      });
+      // Focus moves to the first invalid control (UX-THEME-9).
+      if (_amountError != null) {
+        _amountFocus.requestFocus();
+      } else if (_category == null && _categoryKey.currentContext != null) {
+        Scrollable.ensureVisible(_categoryKey.currentContext!);
+      }
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     final note = _note.text.trim();
@@ -200,10 +265,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   Widget build(BuildContext context) {
     final now = ref.watch(clockProvider)();
     final isExpense = _type == MoneyEntryType.expense;
-    final showErrors = _touched;
-    final amountError = showErrors ? _amountError : null;
+    final amountError = _submitted || (_touched && _amount.text.isNotEmpty)
+        ? _amountError
+        : null;
     final categoryError =
-        showErrors && _category == null ? 'Select a category' : null;
+        _submitted && _category == null ? 'Choose a category.' : null;
     return PopScope(
       canPop: !_dirty || _leaving,
       onPopInvokedWithResult: (didPop, _) async {
@@ -215,7 +281,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
           children: <Widget>[
             BmPageHeader(
               title: isExpense ? 'Add Expense' : 'Add Income',
-              subtitle: monthYear(now),
+              actions: <Widget>[
+                BmPill(label: monthYear(now), color: context.bm.accent),
+                const SizedBox(width: 8),
+              ],
               showBack: true,
               backIcon: Icons.close_rounded,
               backTooltip: 'Close',
@@ -234,6 +303,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     _AmountCard(
                       controller: _amount,
                       errorText: amountError,
+                      focusNode: _amountFocus,
                       onChanged: (_) {
                         _markTouched();
                         setState(() {});
@@ -241,12 +311,23 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     ),
                     const SizedBox(height: 16),
                     _CategoryTiles(
+                      key: _categoryKey,
                       categories: mockCategoriesFor(_type),
                       selected: _category,
                       errorText: categoryError,
                       onSelected: (c) {
                         setState(() => _category = c);
                         _markTouched();
+                      },
+                      onMore: _pickCategory,
+                    ),
+                    const SizedBox(height: 12),
+                    _NoteField(
+                      controller: _note,
+                      errorText: _noteError,
+                      onChanged: (_) {
+                        _markTouched();
+                        setState(() {});
                       },
                     ),
                     const SizedBox(height: 12),
@@ -263,19 +344,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       value: _plan.name,
                       onTap: _pickPlan,
                     ),
-                    const SizedBox(height: 12),
-                    _NoteField(
-                      controller: _note,
-                      errorText: _noteError,
-                      onChanged: (_) {
-                        _markTouched();
-                        setState(() {});
-                      },
-                    ),
                     const SizedBox(height: 16),
                     _RecurringCard(
                       recurring: _recurring,
                       frequency: _frequency,
+                      enabled: !_saving,
                       onRecurring: (v) {
                         setState(() => _recurring = v);
                         _markTouched();
@@ -283,16 +356,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       onFrequency: (f) => setState(() => _frequency = f),
                     ),
                     const SizedBox(height: 10),
-                    BmTap(
-                      label: 'Attach receipt',
-                      onTap: () => showComingSoon(context, 'Receipt upload'),
-                      child: const SizedBox(
-                        width: double.infinity,
-                        child: _ActionBox(
-                          icon: Icons.camera_alt_rounded,
-                          label: 'Attach receipt',
-                        ),
-                      ),
+                    _ReceiptSection(
+                      receipt: _receipt,
+                      onAdd: () => showComingSoon(context, 'Receipt upload'),
+                      onRemove: () => setState(() => _receipt = null),
                     ),
                     if (isExpense && _category != null) ...<Widget>[
                       const SizedBox(height: 16),
@@ -306,7 +373,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       label: _saving
                           ? 'Saving...'
                           : (isExpense ? 'Save Expense' : 'Save Income'),
-                      onPressed: _valid && !_saving ? _save : null,
+                      onPressed: _saving ? null : _save,
                     ),
                     const SizedBox(height: 20),
                   ],
@@ -402,18 +469,24 @@ class _AmountCard extends StatelessWidget {
     required this.controller,
     required this.errorText,
     required this.onChanged,
+    required this.focusNode,
   });
 
   final TextEditingController controller;
   final String? errorText;
   final ValueChanged<String> onChanged;
+  final FocusNode focusNode;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.bm;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.bm.brand.withValues(alpha: 0.16),
-        border: Border.all(color: context.bm.brand.withValues(alpha: 0.3)),
+        color: c.brand.withValues(alpha: 0.16),
+        border: Border.all(
+          color: errorText != null ? c.danger : c.brand.withValues(alpha: 0.3),
+          width: errorText != null ? 1.5 : 1,
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
@@ -421,11 +494,18 @@ class _AmountCard extends StatelessWidget {
         child: Column(
           children: <Widget>[
             Text('Amount',
-                style: TextStyle(
-                    color: context.bm.accent, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: c.accentText, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            TextField(
+            Semantics(
+              label: 'Amount in rupees',
+              child: Center(
+                heightFactor: 1,
+                child: IntrinsicWidth(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 90),
+                    child: TextField(
               controller: controller,
+              focusNode: focusNode,
               onChanged: onChanged,
               textAlign: TextAlign.center,
               keyboardType:
@@ -435,21 +515,19 @@ class _AmountCard extends StatelessWidget {
                 LengthLimitingTextInputFormatter(16),
               ],
               style: TextStyle(
-                color: context.bm.textPrimary,
+                color: c.textPrimary,
                 fontSize: 36,
                 fontWeight: FontWeight.w900,
               ),
               decoration: InputDecoration(
-                labelText: 'Amount in rupees',
-                floatingLabelBehavior: FloatingLabelBehavior.never,
+                floatingLabelBehavior: FloatingLabelBehavior.always,
                 hintText: '0',
                 prefixText: '$rupeeSymbol ',
                 prefixStyle: TextStyle(
-                  color: context.bm.textPrimary,
+                  color: c.textPrimary,
                   fontSize: 36,
                   fontWeight: FontWeight.w900,
                 ),
-                errorText: errorText,
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -458,8 +536,48 @@ class _AmountCard extends StatelessWidget {
                 focusedErrorBorder: InputBorder.none,
               ),
             ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            if (errorText != null)
+              _FieldMessage(errorText!)
+            else
+              Text('Tap to edit', style: context.bmText.caption),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Inline error: icon + text in dangerText, announced as a live region (UX-THEME-9: role alert, not colour alone).
+class _FieldMessage extends StatelessWidget {
+  const _FieldMessage(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.error_outline_rounded,
+                size: 14, color: c.dangerText),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(message,
+                style: TextStyle(color: c.dangerText, fontSize: 12)),
+          ),
+        ],
       ),
     );
   }
@@ -490,13 +608,22 @@ class _PickerField extends StatelessWidget {
           onTap: onTap,
           child: SizedBox(
             width: double.infinity,
-            child: BmCard(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: context.bm.field,
+                border: Border.all(color: context.bm.borderStrong),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
               child: Row(
                 children: <Widget>[
                   Icon(icon, color: context.bm.textTertiary, size: 18),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(value, style: context.bmText.body)),
+                  Expanded(
+                      child: Text(value,
+                          style: context.bmText.body
+                              .copyWith(color: context.bm.textPrimary))),
                   Icon(Icons.keyboard_arrow_down_rounded,
                       color: context.bm.textTertiary),
                 ],
@@ -527,7 +654,9 @@ class _NoteField extends StatelessWidget {
       children: <Widget>[
         Text('Description (optional)', style: context.bmText.label),
         const SizedBox(height: 6),
-        TextField(
+        Semantics(
+          label: 'Description',
+          child: TextField(
           controller: controller,
           onChanged: onChanged,
           maxLines: 2,
@@ -535,15 +664,14 @@ class _NoteField extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           style: context.bmText.body.copyWith(color: context.bm.textPrimary),
           decoration: InputDecoration(
-            labelText: 'Description',
-            floatingLabelBehavior: FloatingLabelBehavior.never,
-            hintText: 'e.g. Dinner with friends',
+            hintText: 'What was it for? (optional)',
             prefixIcon: Icon(Icons.edit_rounded,
                 color: context.bm.textTertiary, size: 18),
             counterText: '${controller.text.length}/$maxNoteLength',
             counterStyle: context.bmText.caption,
             errorText: errorText,
           ),
+        ),
         ),
       ],
     );
@@ -556,75 +684,244 @@ class _RecurringCard extends StatelessWidget {
     required this.frequency,
     required this.onRecurring,
     required this.onFrequency,
+    required this.enabled,
   });
 
   final bool recurring;
   final RecurrenceFrequency frequency;
+  final bool enabled;
   final ValueChanged<bool> onRecurring;
   final ValueChanged<RecurrenceFrequency> onFrequency;
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+    final c = context.bm;
+    final stack = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final toggle = Semantics(
+      toggled: recurring,
+      child: BmTap(
+        label: 'Recurring',
+        onTap: enabled ? () => onRecurring(!recurring) : null,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: recurring ? c.cardHigh : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: recurring ? c.accentText : c.borderStrong,
+              width: recurring ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(Icons.refresh_rounded, color: context.bm.accent, size: 20),
+              Icon(Icons.refresh_rounded,
+                  size: 18, color: recurring ? c.accentText : c.textSecondary),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text('Recurring', style: context.bmText.body),
-              ),
-              MergeSemantics(
-                child: Semantics(
-                  label: 'Recurring',
-                  child: Switch(
-                    value: recurring,
-                    onChanged: onRecurring,
-                    activeThumbColor: context.bm.brand,
+              Flexible(
+                child: Text(
+                  'Recurring',
+                  style: TextStyle(
+                    color: recurring ? c.textPrimary : c.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          if (recurring) ...<Widget>[
-            const SizedBox(height: 6),
-            Wrap(
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(child: toggle),
+            if (!stack) const Spacer(),
+          ],
+        ),
+        if (recurring) ...<Widget>[
+          const SizedBox(height: 10),
+          Semantics(
+            container: true,
+            label: 'Repeats',
+            child: Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: <Widget>[
                 for (final f in RecurrenceFrequency.values)
-                  ChoiceChip(
-                    label: Text(f.label),
+                  Semantics(
+                    inMutuallyExclusiveGroup: true,
                     selected: f == frequency,
-                    onSelected: (_) => onFrequency(f),
+                    child: BmTap(
+                      label: f.label,
+                      onTap: enabled ? () => onFrequency(f) : null,
+                      borderRadius: BorderRadius.circular(99),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: f == frequency
+                              ? c.accent.withValues(alpha: 0.18)
+                              : c.field,
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(
+                            color: f == frequency
+                                ? c.accentText
+                                : Colors.transparent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (f == frequency) ...<Widget>[
+                              Icon(Icons.check_rounded,
+                                  size: 14, color: c.accentText),
+                              const SizedBox(width: 4),
+                            ],
+                            Text(
+                              f.label,
+                              style: TextStyle(
+                                color: f == frequency
+                                    ? c.accentText
+                                    : c.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),
-          ],
+          ),
+          const SizedBox(height: 10),
+          _PickerField(
+            label: 'Ends',
+            icon: Icons.event_busy_rounded,
+            value: 'Never',
+            onTap: () => showComingSoon(context, 'Recurrence end date'),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _ActionBox extends StatelessWidget {
-  const _ActionBox({required this.icon, required this.label});
+/// Receipt placeholder (UX-THEME-9): dashed drop area, attached row with remove (48), error above 10 MB.
+class _ReceiptSection extends StatelessWidget {
+  const _ReceiptSection({
+    required this.receipt,
+    required this.onAdd,
+    required this.onRemove,
+  });
 
-  final IconData icon;
-  final String label;
+  final ReceiptPlaceholder? receipt;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Icon(icon, color: context.bm.accent, size: 20),
-          const SizedBox(width: 8),
-          Text(label, style: context.bmText.body),
+    final c = context.bm;
+    final r = receipt;
+    if (r != null && !r.tooLarge) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.card,
+          border: Border.all(color: c.border),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.cardHigh,
+                    border: Border.all(color: c.border),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                  ),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(Icons.image_outlined,
+                        size: 22, color: c.textSecondary),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(r.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          )),
+                      Text(r.sizeLabel, style: context.bmText.caption),
+                    ],
+                  ),
+                ),
+                BmIconAction(
+                  icon: Icons.close_rounded,
+                  tooltip: 'Remove receipt',
+                  onPressed: onRemove,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        BmTap(
+          label: 'Add receipt (photo or PDF)',
+          onTap: onAdd,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: SizedBox(
+            width: double.infinity,
+            child: BmDashedBox(
+              color: c.borderStrong,
+              radius: AppRadius.md,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+              child: Column(
+                children: <Widget>[
+                  Icon(Icons.photo_camera_rounded,
+                      size: 28, color: c.textTertiary),
+                  const SizedBox(height: 4),
+                  Text('Add receipt (photo or PDF)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textSecondary, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Placeholder: capture and upload arrive with the receipts module',
+                    textAlign: TextAlign.center,
+                    style: context.bmText.caption,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (r != null && r.tooLarge) ...<Widget>[
+          const SizedBox(height: 6),
+          const _FieldMessage(
+              'That file is larger than 10 MB. Choose a smaller photo or PDF.'),
         ],
-      ),
+      ],
     );
   }
 }
@@ -643,8 +940,8 @@ class _BudgetWarning extends StatelessWidget {
     final color = over ? context.bm.danger : context.bm.success;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(
@@ -660,7 +957,12 @@ class _BudgetWarning extends StatelessWidget {
             Expanded(
               child: Text(
                 'After this expense, ${category.name} will reach $percent% of its ${formatInr(category.budget)} budget.',
-                style: context.bmText.caption,
+                style: TextStyle(
+                  color: over ? context.bm.dangerText : context.bm.successText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
               ),
             ),
           ],
@@ -722,23 +1024,32 @@ class _PickerSheet<T> extends StatelessWidget {
   }
 }
 
-/// Category tiles as a radio group (UX-THEME-9): selected = ring + check badge + cardHigh.
+/// Category tiles as a radio group (UX-THEME-9): 3-column grid of cards, selected = ring + check badge + cardHigh,
+/// unselected + error = danger border. Four categories plus "More" (opens the full list) when there are more than four.
 class _CategoryTiles extends StatelessWidget {
   const _CategoryTiles({
     required this.categories,
     required this.selected,
     required this.onSelected,
+    required this.onMore,
     this.errorText,
+    super.key,
   });
 
   final List<MockCategory> categories;
   final MockCategory? selected;
   final ValueChanged<MockCategory> onSelected;
+  final VoidCallback onMore;
   final String? errorText;
 
   @override
   Widget build(BuildContext context) {
     final c = context.bm;
+    final hasMore = categories.length > 4;
+    final visible = hasMore ? categories.take(4).toList() : categories;
+    if (hasMore && selected != null && !visible.contains(selected)) {
+      visible[3] = selected!;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -747,100 +1058,134 @@ class _CategoryTiles extends StatelessWidget {
         Semantics(
           container: true,
           label: 'Category',
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final cat in categories)
-                _tile(context, c, cat, cat == selected),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final w = (box.maxWidth - 16) / 3;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final cat in visible)
+                    SizedBox(
+                      width: w,
+                      child: _tile(
+                        context,
+                        c,
+                        label: cat.name,
+                        icon: cat.icon,
+                        glyph: c.glyph(cat.tone),
+                        tint: c.tone(cat.tone).withValues(alpha: 0.16),
+                        on: cat == selected,
+                        onTap: () => onSelected(cat),
+                      ),
+                    ),
+                  if (hasMore)
+                    SizedBox(
+                      width: w,
+                      child: _tile(
+                        context,
+                        c,
+                        label: 'More',
+                        icon: Icons.more_horiz_rounded,
+                        glyph: c.textSecondary,
+                        tint: c.field,
+                        on: false,
+                        radio: false,
+                        onTap: onMore,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
         if (errorText != null)
           Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.error_outline_rounded,
-                    size: 14, color: c.dangerText),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    errorText!,
-                    style: TextStyle(color: c.dangerText, fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.only(top: 6),
+            child: _FieldMessage(errorText!),
           ),
       ],
     );
   }
 
-  Widget _tile(BuildContext context, BmColors c, MockCategory cat, bool on) {
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      selected: on,
-      child: BmTap(
-        label: cat.name,
-        onTap: () => onSelected(cat),
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 72,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Stack(
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: on
-                          ? c.cardHigh
-                          : c.tone(cat.tone).withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: on ? c.accentText : c.border,
-                        width: on ? 2 : 1,
-                      ),
-                    ),
-                    child: Icon(cat.icon, color: c.glyph(cat.tone), size: 22),
+  Widget _tile(
+    BuildContext context,
+    BmColors c, {
+    required String label,
+    required IconData icon,
+    required Color glyph,
+    required Color tint,
+    required bool on,
+    required VoidCallback onTap,
+    bool radio = true,
+  }) {
+    final err = errorText != null && !on;
+    final tile = BmTap(
+      label: label,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Stack(
+        children: <Widget>[
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 76),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+            decoration: BoxDecoration(
+              color: on ? c.cardHigh : c.card,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: on ? c.accentText : (err ? c.danger : c.border),
+                width: 1.5,
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                    color: c.shadow, blurRadius: 12, offset: const Offset(0, 2)),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
-                  if (on)
-                    Positioned(
-                      right: -4,
-                      top: -4,
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: c.accentText,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.check_rounded,
-                            size: 12, color: c.background),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                cat.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: on ? c.textPrimary : c.textSecondary,
-                  fontSize: 11,
-                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                  child: Icon(icon, color: glyph, size: 20),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: on ? c.textPrimary : c.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          if (on)
+            Positioned(
+              right: 6,
+              top: 6,
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration:
+                    BoxDecoration(color: c.accentText, shape: BoxShape.circle),
+                child: Icon(Icons.check_rounded, size: 12, color: c.background),
+              ),
+            ),
+        ],
       ),
     );
+    return radio
+        ? Semantics(inMutuallyExclusiveGroup: true, selected: on, child: tile)
+        : tile;
   }
 }
