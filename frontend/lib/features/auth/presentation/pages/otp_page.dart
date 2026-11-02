@@ -1,3 +1,4 @@
+import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
 import 'package:budgetme/core/widgets/buttons/bm_back_button.dart';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
@@ -244,9 +245,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             if (_verifyError != null) ...<Widget>[
               const SizedBox(height: 8),
               // Inline error (UX-THEME-5): centred icon + 12 sp dangerText line under the boxes, announced as an alert.
-              Semantics(
-                liveRegion: true,
-                container: true,
+              BmAlert(
+                message: _verifyError!,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,

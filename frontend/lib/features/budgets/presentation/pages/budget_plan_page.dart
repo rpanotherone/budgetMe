@@ -18,6 +18,7 @@ import 'package:budgetme/features/transactions/data/expense_validation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Alert thresholds offered for an allocation (UX-THEME-10, CTO round 5): 75 / 80 / 90, default 80.
 const List<int> budgetAlertThresholds = <int>[75, 80, 90];
@@ -81,6 +82,21 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
   late final List<PlanAllocation> _allocations =
       List<PlanAllocation>.of(widget.initial ?? initialAllocations());
   late bool _review = widget.reviewing;
+
+  @override
+  void didUpdateWidget(BudgetPlanPage old) {
+    super.didUpdateWidget(old);
+    // The step lives in the URL (?step=review) so browser history steps back to Allocate; the allocations stay
+    // in this State because /budget-plan keeps the same page identity.
+    if (old.reviewing != widget.reviewing) _review = widget.reviewing;
+  }
+
+  void _setReview(bool review) {
+    setState(() => _review = review);
+    // Mirror the step into history so browser Back pops Review -> Allocate (web bypasses PopScope).
+    final router = GoRouter.maybeOf(context);
+    router?.go(review ? '/budget-plan?step=review' : '/budget-plan');
+  }
 
   double get _allocated => _allocations.fold(0, (a, e) => a + e.amount);
   double get _unallocated => mockEnvelope - _allocated;
@@ -160,7 +176,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
     return PopScope(
       canPop: !_review,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _review) setState(() => _review = false);
+        if (!didPop && _review) _setReview(false);
       },
       child: BmPage(
       bottomNavigationBar: const BmBottomNav(),
@@ -184,7 +200,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
                     currentStep: _review ? 2 : 1,
                     labels: const <String>['Details', 'Allocate', 'Review'],
                     tappableSteps: const <int>{1},
-                    onStepTap: (_) => setState(() => _review = false),
+                    onStepTap: (_) => _setReview(false),
                   ),
                   const SizedBox(height: 18),
                   _EnvelopeCard(month: month),
@@ -247,7 +263,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
             label: 'Continue to Review',
             onPressed: _over || _allocations.isEmpty
                 ? null
-                : () => setState(() => _review = true),
+                : () => _setReview(true),
           ),
         ),
       ),
@@ -281,7 +297,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
       BmButton(
         label: 'Back to allocation',
         variant: BmButtonVariant.ghost,
-        onPressed: () => setState(() => _review = false),
+        onPressed: () => _setReview(false),
       ),
       const SizedBox(height: 20),
     ];

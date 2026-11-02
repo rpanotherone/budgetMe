@@ -202,6 +202,8 @@ client IP is `request.getRemoteAddr()`; behind a reverse proxy set `server.forwa
 `X-Forwarded-For` by hand), otherwise every user looks like the proxy. The general request rate limiter
 (`rate-limiter.*`) is not implemented yet (module 17).
 
+CORS exposes the `Authorization` and `Retry-After` response headers to browsers (configured in `SecurityConfig`); web clients need `Retry-After` to show the login-lockout and OTP-resend countdowns.
+
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
 Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.

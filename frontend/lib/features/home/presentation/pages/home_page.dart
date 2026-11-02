@@ -883,12 +883,16 @@ class _FocusableScrollState extends State<_FocusableScroll> {
   Widget build(BuildContext context) {
     return Focus(
       onKeyEvent: _onKey,
-      child: Semantics(
-        container: true,
-        focusable: true,
-        label: 'Home content',
-        child: SingleChildScrollView(
-          controller: _controller,
+      child: SingleChildScrollView(
+        controller: _controller,
+        // The engine renders the scroll view as its own DOM element (overflow:scroll) that nothing can merge into;
+        // axe accepts it when a focusable node lives inside it, so the focusable "Home content" node is the content
+        // wrapper (a descendant of the scroller), not an ancestor (FE-070).
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          focusable: true,
+          label: 'Home content',
           child: widget.child,
         ),
       ),

@@ -38,6 +38,7 @@ class MasterPageShell extends StatelessWidget {
           BmPageHeader(
             title: title,
             subtitle: subtitle,
+            showBack: true,
             actions: <Widget>[if (trailing != null) trailing!],
           ),
           Expanded(

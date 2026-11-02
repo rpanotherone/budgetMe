@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -93,9 +94,8 @@ class BmWarningBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bm;
-    return Semantics(
-      liveRegion: true,
-      container: true,
+    return BmAlert(
+      message: [body, message].whereType<String>().join(". "),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),

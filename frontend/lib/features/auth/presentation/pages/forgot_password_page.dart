@@ -258,6 +258,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             BmTextField(
               controller: _destinationController,
               label: 'Email or phone',
+              autofillHints: const <String>[AutofillHints.username],
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
