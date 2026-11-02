@@ -205,8 +205,7 @@ void main() {
     await tester.tap(find.text('Create Account'));
     await settle(tester);
     app.finish();
-    expect(find.text('Password must be between 8 and 100 characters.'),
-        findsOneWidget);
+    expect(find.text('Enter your full name.'), findsOneWidget);
   });
 
   uiTest('UI-F4 register: invalid email is rejected client-side${bugTag('form:email')}',

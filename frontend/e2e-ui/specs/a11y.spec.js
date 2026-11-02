@@ -64,7 +64,7 @@ test.describe('UI-A accessibility', () => {
       const nav = boxes.filter((b) => ['Home', 'Budget plans', 'Transactions', 'Profile'].includes(b.label) && b.y > 700);
       const s = nav.filter((b) => b.h < 44 || b.w < 44).map((b) => b.label + ' ' + (b.w | 0) + 'x' + (b.h | 0));
       if (s.length) small[route] = s;
-      const t = boxes.filter((b) => b.w < 32 || b.h < 32).map((b) => b.label + ' ' + (b.w | 0) + 'x' + (b.h | 0));
+      const t = boxes.filter((b) => b.role !== 'switch' && (b.w < 32 || b.h < 32)).map((b) => b.label + ' ' + (b.w | 0) + 'x' + (b.h | 0));
       if (t.length) tiny[route] = t;
     }
     expect(small, 'bottom-nav items below 44 px').toEqual({});

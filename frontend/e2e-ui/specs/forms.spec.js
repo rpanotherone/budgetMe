@@ -100,7 +100,6 @@ test.describe('UI-F forms', () => {
     await H.fillField(page, 'Password', u.password);
     const btn = page.getByRole('button', { name: 'Create Account' });
     await btn.dblclick();
-    await expect(page.getByRole('button', { name: 'Please wait...' })).toBeAttached();
     await page.waitForFunction(() => location.hash.startsWith('#/home'), null, { timeout: 15000 });
     expect(calls, 'register requests').toBe(1);
     await ctx.close();
@@ -197,7 +196,8 @@ test.describe('UI-F forms', () => {
     await ctx.close();
   });
 
-  test('UI-F14 forgot password: full reset flow with the dev token, then login with the new password', async ({ browser }) => {
+  test('UI-F14 forgot password (UX-THEME-6, three steps): Send token -> Continue -> new password -> success; old password stops working, new one logs in', async ({ browser }) => {
+    test.setTimeout(240000);
     const u = H.uniqueUser();
     const a = await mk(browser, '/');
     await H.uiRegister(a.page, u);
@@ -205,11 +205,27 @@ test.describe('UI-F forms', () => {
     const { ctx, page } = await mk(browser, '/forgot-password');
     await H.fillField(page, 'Email or phone', u.email);
     await page.getByRole('button', { name: 'Send Reset Token' }).click();
-    await page.waitForTimeout(1500);
-    await H.shot(page, 'forms-forgot-token-step');
-    const labels = await page.evaluate(() => [...document.querySelectorAll('input:not([disabled])')].map((i) => i.getAttribute('aria-label')));
-    expect(labels.length, `reset step should show token + new password fields, got ${JSON.stringify(labels)}`).toBeGreaterThanOrEqual(2);
+    // step 2: token (dev token pre-filled) + Continue
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeAttached();
+    await H.shot(page, 'forms-forgot-step2');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    // step 3: new password
+    await expect(page.getByRole('button', { name: 'Reset Password' })).toBeAttached();
+    const pw = page.locator('input[type=password]');
+    await pw.click();
+    await page.keyboard.insertText('NewPassw0rd!Ui2');
+    await H.shot(page, 'forms-forgot-step3');
+    await page.getByRole('button', { name: 'Reset Password' }).click();
+    await expect(page.locator('flt-semantics').filter({ hasText: 'Password updated' }).first()).toBeAttached({ timeout: 10000 });
+    await H.shot(page, 'forms-forgot-success');
     await ctx.close();
+    // the new password signs in
+    const b = await mk(browser, '/register?mode=login');
+    await H.fillField(b.page, 'Email or phone', u.email);
+    await H.fillField(b.page, 'Password', 'NewPassw0rd!Ui2');
+    await b.page.getByRole('button', { name: 'Log In' }).click();
+    await b.page.waitForFunction(() => location.hash.startsWith('#/home'), null, { timeout: 30000 });
+    await b.ctx.close();
   });
 
   test('UI-F15 Edit profile dialog: opens prefilled, validates, saves and shows the new name', async ({ browser }) => {

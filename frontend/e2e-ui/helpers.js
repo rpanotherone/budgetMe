@@ -143,12 +143,11 @@ function slug(route) {
 // Production bugs found by these specs. A spec listed here is marked fixme (skipped, never weakened) with the bug id;
 // delete the entry when the bug is fixed so the spec runs again. Details: docs/UI_TEST_REPORT.md, BUG_TRACKER.md section B.
 const KNOWN = {
-  'UI-A1': 'FE-063: OTP code input has no accessible name (axe label, critical); FE-070: Home scrollable region not keyboard focusable',
+  'UI-A1': 'FE-070: Home scrollable region not keyboard focusable (axe scrollable-region-focusable)',
   'UI-A4': 'FE-053: every text field still renders two inputs (disabled label input + hint-named input)',
-  'UI-A5': 'FE-054: error text is not inside an aria-live/alert element in the DOM',
   'UI-A6': 'FE-053: autocomplete tokens still off for name/tel/password; OTP input lacks one-time-code',
+  'UI-A5': 'FE-054: error text is not inside an aria-live/alert element in the DOM',
   'UI-A7': 'FE-060: Tab skips fields (email/password) and visits others twice',
-  'UI-N9': 'FE-061: Notifications and Sync status (pushed pages) have no visible back control',
 };
 // OTP code: the real input is the last enabled <input> (it has no accessible name, see FE-063)
 async function fillOtp(page, value) {

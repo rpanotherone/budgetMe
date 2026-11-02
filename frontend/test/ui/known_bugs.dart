@@ -2,11 +2,7 @@
 /// A test whose key is listed here is SKIPPED (never weakened) and its name carries the bug id; delete the entry
 /// when the bug is fixed and the test runs again.
 const Map<String, String> knownBugs = <String, String>{
-  'name:/otp': 'FE-063',
-  'deadend:/notifications': 'FE-061',
-  'seeall:/home': 'FE-018',
-  'target:/sync-status': 'FE-062',
-  'target:/categories': 'FE-062',
+  'name:/otp': 'FE-077',
   'deadend:/investments': 'DEFERRED-pending-build',
   'deadend:/loans': 'DEFERRED-pending-build',
   'deadend:/groups': 'DEFERRED-pending-build',
@@ -27,6 +23,7 @@ String bugTag(String key) =>
 
 /// Bug catalogue (id -> one line). Full write-up: docs/UI_TEST_REPORT.md; tracker rows: BUG_TRACKER.md section B.
 const Map<String, String> bugTitles = <String, String>{
+  'name:/otp': 'FE-077',
   'name:/otp': 'FE-063',
   'FE-013': 'Transactions + button does nothing (existing)',
   'FE-018': 'Dead controls: See all, Continue to Review, Save Expense, ... (existing)',

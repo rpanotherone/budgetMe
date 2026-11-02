@@ -23,7 +23,10 @@ void main() {
       for (final n in semanticsNodes(tester)) {
         if (!isTappable(n)) continue;
         final d = n.getSemanticsData();
-        if (d.label.trim().isEmpty && d.tooltip.trim().isEmpty && d.value.trim().isEmpty) {
+        if (d.label.trim().isEmpty &&
+            d.tooltip.trim().isEmpty &&
+            d.value.trim().isEmpty &&
+            d.hint.trim().isEmpty) {
           final r = absoluteRect(n);
           unnamed.add('${r.width.round()}x${r.height.round()} at ${r.topLeft}');
         }
@@ -41,6 +44,9 @@ void main() {
       for (final n in semanticsNodes(tester)) {
         if (!isTappable(n)) continue;
         final r = absoluteRect(n);
+        // only controls fully inside the 390x844 view: scrolled-off nodes are clipped and report fake sizes
+        const nav = ['Home', 'Budget plans', 'Transactions', 'Profile'];
+        if (r.top < 0 || (r.bottom > 760 && !nav.contains(n.label))) continue;
         if (r.width < 44 || r.height < 44) {
           small.add('"${n.label}" ${r.width.round()}x${r.height.round()}');
         }
