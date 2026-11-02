@@ -59,7 +59,6 @@ class BmTextField extends StatelessWidget {
         const SizedBox(height: 6),
         Semantics(
           label: label,
-          textField: true,
           child: TextField(
             controller: controller,
             enabled: enabled,
