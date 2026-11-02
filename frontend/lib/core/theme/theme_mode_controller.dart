@@ -24,7 +24,8 @@ Future<ThemeMode> loadSavedThemeMode() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     return parseThemeMode(prefs.getString(themeModePrefKey));
-  } catch (_) {
+  } catch (e) {
+    debugPrint('Reading the saved theme mode failed: $e');
     return ThemeMode.system;
   }
 }
@@ -47,7 +48,8 @@ class SharedPreferencesThemeModeStore implements ThemeModeStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       return await prefs.setString(themeModePrefKey, themeModeToString(mode));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Saving the theme mode failed: $e');
       return false;
     }
   }
