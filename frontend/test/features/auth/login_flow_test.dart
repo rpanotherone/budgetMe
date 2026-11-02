@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
     expect(find.text('Password must be between 8 and 100 characters.'),
-        findsOneWidget);
+        findsNWidgets(2));
     expect(repo.registerCalls, 0);
   });
 
