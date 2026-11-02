@@ -1,4 +1,4 @@
-// Web-release probe for the Appearance feature (no backend/login needed):
+// NOT FOR RELEASE: dev-only web-release probe for the Appearance feature (no backend/login needed):
 //   flutter build web --release -t tool/appearance_probe.dart
 import 'package:budgetme/core/theme/app_theme.dart';
 // Used by the FE-065 e2e proof (select Dark, reload, localStorage + persistence).
