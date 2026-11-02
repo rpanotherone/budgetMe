@@ -58,6 +58,7 @@ class _BmOtpInputState extends State<BmOtpInput> {
         : null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: widget.enabled ? _focus.requestFocus : null,
       child: Stack(
         alignment: Alignment.center,
