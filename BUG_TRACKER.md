@@ -122,6 +122,8 @@ Seeded 2026-10-13 from all reports so far (counts approximate). P0 closed 2026-1
 | FE-077 | Low | OTP page exposes an extra unnamed tappable 350x48 node on top of the named "Verification code" field (duplicate control). Repro: semantics_test UI-A2 /otp | UI Tester | Sr FE Dev | Open |
 | FE-078 | Low | Budget plan: browser Back from the Review step leaves the Plans tab (goes to previous page) instead of returning to the Allocate step (CTO_DECISION_BUDGET_PLAN_NAV). PopScope exists; web history navigation bypasses it. Android system back not tested. Repro: Plans > Continue to Review > browser Back | UI Tester | Sr FE Dev | Open |
 | FE-079 | Low | OTP page after Send: no neutral success line "If the account exists, a code was sent. Enter it above." (UX-THEME-5); expiry copy says 10 minutes (design 5, matches server TTL: design text should be updated) | UI Tester | Sr FE Dev | Open |
+| FE-080 | Low | Categories (UX-THEME-13) has no back control (design: arrow at top-left); the page is a dead end except via browser back. Screenshot conf-ux13-categories-dark-390.png | UI Tester | Sr FE Dev | Open |
+| FE-081 | Low | Transactions (UX-THEME-8) filter chips: build shows All/Expense/Income/More filters, design shows All/Expense/Income/Dining/October. Screenshot conf-ux8-transactions-dark-390.png | UI Tester | Sr FE Dev | Open |
 
 ## C. Integration / Process
 

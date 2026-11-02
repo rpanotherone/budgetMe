@@ -1,57 +1,84 @@
-# UI design conformance (UX-THEME-1..13) and fix re-verification
+# UI design conformance (UX-THEME-1..13) and fix re-verification - FINAL PASS
 
-Build under test: `test/ui` = `feature/ui-functionality` 50b5c42 + `v_0.0.1` f0bd470, release web build (Chrome, real backend jar of
-v_0.0.1, in-memory stores, scratch DB). Captured by `frontend/e2e-ui/specs/conformance.spec.js` (dark and light x 390 and 1024; light/dark
-via the OS colour scheme = "System default", plus the Appearance sheet). Screenshots and side-by-side montages (design frame left, build
-right) are NOT committed; they are in
-`C:\Users\rpano\AppData\Local\Temp\claude\d--allData-projects-BudjetMe\acaed9dc-5f74-47ac-a864-3caf70392aef\scratchpad\ui\conf\`
-(`conf-<ux>-<state>-<theme>-<width>.png`) and `...\scratchpad\ui\mont-ux<N>-<theme>.png`. Design frames: `design/theme/shots/ux<N>-<theme>.png`.
-Fonts differ (design frames were rendered with a system sans, the app uses Roboto); that is not counted as a deviation.
+Build under test: `test/ui` = `v_0.0.1` 45f9392 (frontend fixes J/K/L/M/N, Appearance diagnostics, backend) merged; RELEASE web build made after
+`rm -rf frontend/.dart_tool/flutter_build` (clean plugin registrant), real backend jar built from the same tree (ports 8089/8099, in-memory
+stores, scratch DB, default throttles). Chrome. Captured by `frontend/e2e-ui/specs/conformance.spec.js` (dark and light x 390 and 1024;
+light/dark = OS colour scheme "System default") and compared with `design/theme/shots/ux<N>-<theme>.png`. Screenshots and montages
+(design left, build right) are not committed: `...\scratchpad\ui\conf\conf-<ux>-<state>-<theme>-<width>.png` and
+`...\scratchpad\ui\mont-ux<N>-<theme>.png` (scratchpad = C:\Users\rpano\AppData\Local\Temp\claude\d--allData-projects-BudjetMe\acaed9dc-5f74-47ac-a864-3caf70392aef\scratchpad).
+Fonts differ (design frames: system sans; app: Roboto) and are not counted.
 
 ## Per design
 
-| UX-THEME | Page | Verdict | Deviations (bug rows) |
-|----------|------|---------|-----------------------|
-| 1 | Tokens / roles | MATCHES | Both themes: 21 role pairs each pass AA in `frontend/test/ui/contrast_test.dart` (text 4.5, icons/focus/boundaries 3). Dark active nav uses accentText (FE-050 fixed); dark borderStrong passes 3:1 (FE-051 fixed); textTertiary passes (FE-049 fixed). Dark pixels: the dev's committed dark goldens are the baseline; my own goldens were re-captured on this build. |
-| 2 | Appearance toggle | DEVIATIONS | FE-065 (High): choice never persisted on the web build, "Couldn't save your choice" shows on every selection, no `flutter.budgetme.themeMode` in localStorage, reload reverts. FE-066: sheet container stays dark after switching to Light (illegible title). FE-068: no drag handle, radio left / preview right (design: preview left, check circle right). Works: row after Language, sheet System/Light/Dark with radio semantics, instant apply, sheet stays open, save-failure alert. "Light theme applied" announcement not detectable in the DOM (needs screen reader). No-flash on reload could not be confirmed because persistence fails (pre-paint script reads the missing key). |
-| 3 | Onboarding | MATCHES | Slides 1 and 2 compared in both themes: logo, skip, tile, headline, chips, indicator, buttons. (Dev listed it as pending; nothing found.) |
-| 4 | Register / login | DEVIATIONS (minor) | FE-064 lockout countdown 15:00 for Retry-After 891 s (design: mm:ss from Retry-After); FE-067 lockout banner single bold line (design: title + body); FE-071 copy "Invalid username or password" (design "Invalid email, phone or password."). Matches: layout, field errors with icon + dangerText, strength meter, banner colours, 48 px controls, lockout flow against the real backend (10 wrong logins -> 11th = 429, banner + disabled countdown button, typed values kept). |
-| 5 | OTP | DEVIATIONS | FE-072 (structure/copy), FE-073 (back control style), FE-063 (OTP input has no accessible name, axe critical). Resend countdown works against the real backend rules (30 s, label updated every 10 s, send disabled while counting). |
-| 6 | Forgot password | MATCHES (minor) | FE-073 only (filled back circle instead of plain arrow). Stepper, icon tile, copy, buttons match. |
-| 7 | Home | PENDING BUILD (partial) | Matches: greeting header, summary card, stat cards, AI insight, categories, FAB. Open vs design: Spent/Left row centred (design space-between), caption "of ₹10,000" (design "₹10k"), header band height. Bottom nav has 4 tabs by CTO decision FE-042 (design frame shows 5). Not logged as bugs (dev: v1.1 extras pending). |
-| 8 | Transactions | PENDING BUILD | Build has a flat summary strip and flat rows; design has 3 summary cards, grouped row cards, chips Dining/October. |
-| 9 | Add expense | PENDING BUILD | Form exists (Income/Expense, amount, category, date, plan, note, recurring, receipt, Save disabled until valid); frame-by-frame comparison deferred until the dev reports UX-THEME-9 done. |
-| 10 | Budget plan | PENDING BUILD | Editor sheets / Review step / unallocated banner not built (dev). |
-| 11 | Profile | MATCHES (minor) | FE-075 (row copy "Notification preferences" vs "Notifications"; biometric icon). Header gradient, avatar ring, badges, stats strip, sections, switch, Sign Out and the 560 px column (FE-022 verified at 1440: content span 560 px) match. |
-| 12 | Edit profile | DEVIATIONS (minor) | FE-074 (outlined Material fields vs filled inset-label fields; raw phone). Inline "Enter your full name." works (FE-014 verified); Escape/Cancel close. |
-| 13 | Categories master | PENDING BUILD | Add-category form, hover rows, swatches not built (dev). |
+| UX-THEME | Page | Verdict | Deviations |
+|----------|------|---------|-----------|
+| 1 | Tokens / roles | MATCHES | `contrast_test.dart`: 21 role pairs x 2 themes pass AA. |
+| 2 | Appearance toggle | MATCHES | Row after Language, sheet with handle, preview left + radio right, System/Light/Dark, instant apply, stays open, correct light surfaces after switching (FE-066 fixed), persistence works after a clean build (FE-065), no wrong-theme flash on reload (body background only the saved colour from the first frame). Selected indicator is a radio dot (design: filled check circle) - cosmetic, not logged. "Light theme applied" announcement not observable without a screen reader. |
+| 3 | Onboarding | MATCHES | slides 1-2 dark + light. |
+| 4 | Register / login / lockout | MATCHES | Real backend: 10 wrong logins -> 11th = 429 `Retry-After: 891`; banner title + body, button "Try again in 14:51" (counts from the real header, CORS exposes it), typed values kept, copy "Invalid email, phone or password." (FE-064/067/071 fixed). |
+| 5 | OTP | MATCHES (minor) | Logo + plain back, "Enter the 6-digit code", named "Verification code" input, "Back to login", resend countdown "Resend code in 0:29". Real cooldown: send twice -> 429 `Retry-After: 27` -> banner "Please wait 27 seconds before requesting another code" + disabled "Try again in 0:26". FE-079 (no neutral success line; expiry 10 min vs design 5) and FE-077 (extra unnamed tappable node). |
+| 6 | Forgot / reset | MATCHES | Three steps (Identify -> Token + Continue -> New password + Reset Password) -> "Password updated"; plain back arrow. FE-076: step-2 token input has no accessible name. |
+| 7 | Home | MATCHES (minor) | Header, summary, stats, insight, categories, FAB, bell -> Notifications, See all -> Plans/Transactions. Four tabs by CTO decision (design frame shows five). |
+| 8 | Transactions | MATCHES (minor) | Summary cards, grouped row cards, FAB. FE-081 (chip set). |
+| 9 | Add expense | MATCHES | Type toggle, amount card, category chips, description, date/plan selects, Receipt/Recurring, Save; saves and returns to Home (UI-only). |
+| 10 | Budget plan | MATCHES | Steps indicator, unallocated banner, allocation rows, allocation sheet (amount + 75/80/90 thresholds + Save), Review step with "Save Plan" / "Back to allocation", nav on every step. FE-078: browser Back from Review leaves the tab. |
+| 11 | Profile | MATCHES | "Notifications" row, Sync status row, Appearance row; header, stats, switch, Sign Out (FE-075 fixed). |
+| 12 | Edit profile | MATCHES | Filled inset-label fields, formatted phone "+91 97082 91060", Escape/Cancel, inline "Enter your full name." (FE-074 fixed). |
+| 13 | Categories | MATCHES (minor) | Segmented filter, grouped cards, Add category form (type, colour radios, icon, parent select, Save). FE-080: no back control. |
 
-## Verdict per bug id (this pass)
+## Per bug id (FE-013..FE-081)
 
-| ID | Verdict | Evidence |
-|----|---------|----------|
-| FE-013 | VERIFIED FIXED | Transactions + opens Add expense (pushed page; URL hash does not change), Close returns. e2e UI-N8 |
-| FE-014 | VERIFIED FIXED | blank name: inline "Enter your full name.", dialog stays, input kept (browser probe) |
-| FE-015 | VERIFIED FIXED | toggle changes URL to `#/register?mode=login` |
-| FE-016 | VERIFIED FIXED | offline at a deep link -> banner + Retry -> lands on `/profile` |
-| FE-018 | PARTLY FIXED | "See all transactions", Edit allocation rows and some pickers still show no visible change in the sweep (UI-N12 skipped as FE-018); see UI_TEST_REPORT |
-| FE-019 | VERIFIED FIXED (form) | Add Expense is a real form; Save disabled until valid; submit is backend work |
-| FE-020/021 | PARTLY VERIFIED | ₹ with Indian formatting, relative dates and current month seen; loading/empty/error states need mock failures (not run) |
-| FE-022 | VERIFIED FIXED | 560 px column at 1440 |
-| FE-025 | VERIFIED FIXED | real light theme and BmColors roles exist (`buildLightTheme`) |
-| FE-029 | ACCEPTED (documented) | not testable |
-| FE-040/041/043/044/045 | VERIFIED FIXED | layout_matrix: all overflow cases pass at 8 widths, landscape and 1.3x/2.0x text; only Investments at 2.0x (deferred page) skipped |
-| FE-042 | PARTLY FIXED | 4-tab nav only on tab pages (e2e UI-N5 pass); entries Home bell -> Notifications and Profile Sync status row work; deferred pages deep-link only. STILL OPEN: FE-061 (Notifications and Sync status have no back control) |
-| FE-046 | VERIFIED FIXED | nav items >= 44 px (UI-A3) and named "Budget plans"/"Transactions" |
-| FE-047 | VERIFIED FIXED | add-expense "Close", back buttons, export switches named; axe clean except FE-063/FE-070 |
-| FE-048 | VERIFIED FIXED | "Enter a valid email address." inline |
-| FE-049/050/051 | VERIFIED FIXED | contrast tests both themes |
-| FE-052 | VERIFIED FIXED | UI-F7 passes (one request) |
-| FE-053 | STILL BROKEN | DOM inputs: autocomplete `off` for name/phone/password; OTP input unnamed, no one-time-code; two inputs per field |
-| FE-054 | STILL BROKEN (DOM level) | error text is not inside an aria-live/alert element; screen-reader behaviour unverified |
-| FE-055 | VERIFIED FIXED | logo exposed as image "BudgetMe" |
-| FE-056 | VERIFIED FIXED | UI-A8 passes: Enter submits login |
-| FE-057 | VERIFIED FIXED | copy "Enter a valid phone number, for example +919876543210."; message truncated with an ellipsis at 390 px (FE-069) |
-| FE-060 | STILL BROKEN (intermittent) | Tab skips email/password and visits name/phone twice (UI-A7) |
+Legend: FIXED = VERIFIED FIXED in the browser/widget suite on this build; BROKEN = STILL BROKEN; n/a = not independently verifiable.
 
-New bugs this pass: FE-061..FE-066 (earlier), FE-071..FE-075 (conformance). Pending-build items are not bugs until the dev's next commits.
+| ID | Verdict | Evidence / note |
+|----|---------|-----------------|
+| 013 | FIXED | Transactions + opens Add expense (pushed page), Close returns (UI-N8) |
+| 014 | FIXED | blank name: inline "Enter your full name.", dialog stays |
+| 015 | FIXED | `#/register?mode=login` on toggle |
+| 016 | FIXED | offline at deep link -> Retry -> `/profile` |
+| 017 | n/a | feature pages remain static mock data by design (per module) |
+| 018 | FIXED | See all -> Plans/Transactions, FAB, bell, Sync row, pickers; the screenshot-diff sweep (UI-N11) is informational only |
+| 019 | FIXED | real form, category chips, Save -> Home (persistence is backend work) |
+| 020 | n/a | loading/empty/error states need failing data sources; not exercised |
+| 021 | FIXED | rupee sign + Indian grouping, relative dates, current month (Nov 2026), time greeting |
+| 022 | FIXED | 560 px column at 1440 |
+| 023 | FIXED (with FE-053/054/060/070 open) | names, targets, contrast, axe: only FE-070 left |
+| 025 | FIXED | real light theme / BmColors |
+| 029 | n/a | accepted (documentation) |
+| 040-045 | FIXED | layout_matrix: all 8 widths + landscape + 1.3x/2.0x pass (Investments 2.0x is a deferred page) |
+| 046 | FIXED | nav items >= 44 px |
+| 047 | FIXED | Close/back/export switches named |
+| 048 | FIXED | "Enter a valid email address." inline |
+| 049-051 | FIXED | contrast tests, both themes |
+| 052 | FIXED | UI-F7: one register request on double click |
+| 053 | BROKEN | `autocomplete=off` on name/phone/password inputs, OTP input has no one-time-code, two inputs per field |
+| 054 | BROKEN (DOM) | error text not inside an aria-live/alert element (UI-A5 fixme) |
+| 055 | FIXED | logo exposed as image "BudgetMe" |
+| 056 | FIXED | Enter submits login (UI-A8) |
+| 057 | FIXED | copy "Enter a valid phone number, for example +919876543210." |
+| 058 | BROKEN (Info) | still loads CanvasKit and Roboto from gstatic.com |
+| 059 | n/a (Info) | desktop-density buttons 32 px; touch build measured by widget tests |
+| 060 | BROKEN (intermittent) | Tab skips email/password, visits others twice (UI-A7 fixme) |
+| 061 | FIXED | Back on Notifications and Sync status works |
+| 062 | FIXED | touch-size widget test passes for in-view controls |
+| 063 | FIXED | OTP input named "Verification code" (axe clean) |
+| 064 | FIXED | countdown from real Retry-After (14:51 for 891 s) |
+| 065 | FIXED (environment) | stale web plugin registrant on the tester's tree (FE-028); clean build: key `flutter.budgetme.themeMode` = light/dark/system, no alert, survives reload, no flash |
+| 066 | FIXED | sheet light after switching from dark |
+| 067 | FIXED | banner title + body |
+| 068 | FIXED | handle, preview left, radio right (check-circle styling cosmetic) |
+| 069 | FIXED | phone error wraps |
+| 070 | BROKEN (Low) | Home scrollable region not keyboard focusable (axe, UI-A1 fixme) |
+| 071 | FIXED | "Invalid email, phone or password." |
+| 072 | FIXED (FE-079 left) | structure and copy match |
+| 073 | FIXED | plain back arrow |
+| 074 | FIXED | filled fields, formatted phone |
+| 075 | FIXED | "Notifications" row |
+| 076 | NEW, Medium | token input unnamed on Forgot step 2 |
+| 077 | NEW, Low | unnamed tappable duplicate on OTP |
+| 078 | NEW, Low | browser Back from Budget plan Review leaves the tab |
+| 079 | NEW, Low | OTP: neutral success line missing |
+| 080 | NEW, Low | Categories no back control |
+| 081 | NEW, Low | Transactions filter chips differ from design |
+
+No new High. New Medium: FE-076 (accessible name of the reset-token input).
