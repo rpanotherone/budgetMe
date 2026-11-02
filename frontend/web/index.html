@@ -57,6 +57,29 @@
       document.addEventListener('DOMContentLoaded', apply);
     })();
   </script>
+  <script>
+    // FE-053: Flutter web's semantics layer owns the real <input> and forces autocomplete="off" (email aside), ignoring
+    // autofillHints. BmTextField / BmOtpInput expose the wanted token as flt-semantics-identifier="bm-autocomplete:<token>";
+    // apply it to the input inside that node (also re-applied if the engine rewrites it).
+    (function () {
+      var P = 'bm-autocomplete:';
+      function apply() {
+        var nodes = document.querySelectorAll('[flt-semantics-identifier^="' + P + '"]');
+        for (var i = 0; i < nodes.length; i++) {
+          var token = nodes[i].getAttribute('flt-semantics-identifier').slice(P.length);
+          var input = nodes[i].matches('input') ? nodes[i] : nodes[i].querySelector('input:not([disabled]),textarea');
+          if (input && input.getAttribute('autocomplete') !== token) input.setAttribute('autocomplete', token);
+        }
+      }
+      var pending = false;
+      new MutationObserver(function () {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () { pending = false; apply(); });
+      }).observe(document.documentElement, { subtree: true, childList: true, attributes: true,
+        attributeFilter: ['autocomplete', 'flt-semantics-identifier', 'type'] });
+    })();
+  </script>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
