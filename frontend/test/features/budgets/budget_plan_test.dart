@@ -152,7 +152,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await _open(tester, review: true);
       expect(find.text('Review'), findsWidgets);
-      expect(find.text('92% used  alert at 80% reached'),
+      expect(find.text('92% used | alert at 80% reached'),
           findsOneWidget); // Dining 9,200 / 10,000
       expect(find.text('65% used'), findsOneWidget); // Groceries
       expect(
