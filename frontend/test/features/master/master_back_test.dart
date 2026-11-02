@@ -7,7 +7,6 @@ import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
 import 'package:budgetme/features/reports/presentation/pages/reports_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../support/page_harness.dart';
 

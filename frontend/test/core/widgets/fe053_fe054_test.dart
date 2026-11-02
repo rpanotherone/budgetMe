@@ -31,7 +31,7 @@ void main() {
       hint: '9876543210',
       autofillHints: <String>[AutofillHints.telephoneNumber],
     )));
-    final node = tester.getSemantics(find.bySemanticsLabel('Phone number'));
+    final node = tester.getSemantics(find.bySemanticsLabel(RegExp('Phone number')));
     expect(node.identifier, 'bm-autocomplete:tel');
     handle.dispose();
   });
