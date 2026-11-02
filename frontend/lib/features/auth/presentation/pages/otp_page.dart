@@ -5,7 +5,6 @@ import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
 import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
 import 'package:budgetme/core/widgets/inputs/bm_otp_input.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
@@ -170,43 +169,39 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // Back (top-left, 48 dp) and the badge share one row to keep the page compact.
-            Row(
-              children: <Widget>[
-                BmBackButton(
-                  onPressed: () => context.canPop()
-                      ? context.pop()
-                      : context.go('/register?mode=login'),
-                ),
-                const SizedBox(width: 6),
-                const BmLogo(compact: true),
-                const SizedBox(width: 14),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.brand.withValues(alpha: 0.2),
-                    border: Border.all(color: c.brand.withValues(alpha: 0.35)),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Icon(
-                      Icons.verified_user_rounded,
-                      color: c.accentText,
-                      size: 28,
-                    ),
-                  ),
-                ),
-              ],
+            // UX-THEME-5 header: back arrow, BudgetMe lockup, 48 dp brand shield badge (stacked).
+            BmBackButton(
+              onPressed: () => context.canPop()
+                  ? context.pop()
+                  : context.go('/register?mode=login'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
+            const BmLogo(),
+            const SizedBox(height: 24),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.brand.withValues(alpha: 0.2),
+                border: Border.all(color: c.brand.withValues(alpha: 0.35)),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(
+                  Icons.verified_user_rounded,
+                  color: c.accentText,
+                  size: 28,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Text('Verify your login', style: context.bmText.pageTitle),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
               'Enter your registered email or phone and request a one-time code.',
               style: context.bmText.caption,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             BmTextField(
               controller: _destinationController,
               label: 'Email or phone',
@@ -233,7 +228,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 onPressed: _loading || _resendWait ? null : _sendOtp,
               ),
             const SizedBox(height: 18),
-            Text('Enter the 6-digit code', style: context.bmText.label),
+            Center(
+                child: Text('Enter the 6-digit code',
+                    style: context.bmText.label)),
             const SizedBox(height: 6),
             BmOtpInput(
               controller: _otpController,
@@ -245,11 +242,32 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               onSubmitted: (_) => _verifyOtp(),
             ),
             if (_verifyError != null) ...<Widget>[
-              const SizedBox(height: 10),
-              BmErrorBanner(message: _verifyError!),
+              const SizedBox(height: 8),
+              // Inline error (UX-THEME-5): centred icon + 12 sp dangerText line under the boxes, announced as an alert.
+              Semantics(
+                liveRegion: true,
+                container: true,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(Icons.error_rounded,
+                          size: 16, color: c.dangerText),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(_verifyError!,
+                          style: TextStyle(
+                              color: c.dangerText, fontSize: 12, height: 1.4)),
+                    ),
+                  ],
+                ),
+              ),
             ],
-            const SizedBox(height: 14),
-            if (_devOtp != null)
+            if (_devOtp != null) ...<Widget>[
+              const SizedBox(height: 14),
               BmCard(
                 child: Text(
                   'Development OTP: $_devOtp',
@@ -260,20 +278,37 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                   ),
                 ),
               ),
+            ],
             if (_expiresInSeconds != null) ...<Widget>[
               if (_devOtp == null) ...<Widget>[
-                Text(
-                  'If the account exists, a code was sent. Enter it above.',
-                  style: context.bmText.caption,
+                const SizedBox(height: 12),
+                // note-ok (UX-THEME-5): check icon + neutral success line, 12 sp, successText.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(Icons.check_rounded,
+                          size: 16, color: c.successText),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'If the account exists, a code was sent. Enter it above.',
+                        style: TextStyle(
+                            color: c.successText, fontSize: 12, height: 1.4),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
               Text(
-                'OTP expires in ${(_expiresInSeconds! / 60).round()} minutes',
+                'OTP expires in ${_minutes(_expiresInSeconds!)}',
                 style: context.bmText.caption,
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             // aria-disabled look until 6 digits are typed (UX-THEME-5); the handler ignores an incomplete code. The
             // button itself stays tappable so a fast type-then-tap (before the next frame) is never lost.
             Opacity(
@@ -285,10 +320,30 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             ),
             const SizedBox(height: 12),
             Center(child: _resendLine(context)),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: () => context.go('/register?mode=login'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                child: Text(
+                  'Back to login',
+                  style: TextStyle(
+                      color: c.accentText, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  static String _minutes(int seconds) {
+    final m = (seconds / 60).round();
+    return m == 1 ? '1 minute' : '$m minutes';
   }
 
   Widget _resendLine(BuildContext context) {
@@ -300,13 +355,30 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         excludeSemantics: true,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Text(
-            'Resend code in ${formatMmSs(_cooldown.remaining)}',
-            style: TextStyle(
-              color: c.textSecondary,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(Icons.timer_outlined, size: 16, color: c.textSecondary),
+              const SizedBox(width: 6),
+              Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                      color: c.textSecondary, fontWeight: FontWeight.w500),
+                  children: <InlineSpan>[
+                    const TextSpan(text: 'Resend code in '),
+                    TextSpan(
+                      text: formatMmSs(_cooldown.remaining),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: <FontFeature>[
+                          FontFeature.tabularFigures()
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       );
