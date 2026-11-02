@@ -322,6 +322,15 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       onMore: _pickCategory,
                     ),
                     const SizedBox(height: 12),
+                    _NoteField(
+                      controller: _note,
+                      errorText: _noteError,
+                      onChanged: (_) {
+                        _markTouched();
+                        setState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 12),
                     _PickerField(
                       label: 'Date',
                       icon: Icons.calendar_month_rounded,
@@ -334,15 +343,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       icon: Icons.bar_chart_rounded,
                       value: _plan.name,
                       onTap: _pickPlan,
-                    ),
-                    const SizedBox(height: 12),
-                    _NoteField(
-                      controller: _note,
-                      errorText: _noteError,
-                      onChanged: (_) {
-                        _markTouched();
-                        setState(() {});
-                      },
                     ),
                     const SizedBox(height: 16),
                     _RecurringCard(
@@ -496,7 +496,14 @@ class _AmountCard extends StatelessWidget {
             Text('Amount',
                 style: TextStyle(color: c.accentText, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            TextField(
+            Semantics(
+              label: 'Amount in rupees',
+              child: Center(
+                heightFactor: 1,
+                child: IntrinsicWidth(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 90),
+                    child: TextField(
               controller: controller,
               focusNode: focusNode,
               onChanged: onChanged,
@@ -513,8 +520,7 @@ class _AmountCard extends StatelessWidget {
                 fontWeight: FontWeight.w900,
               ),
               decoration: InputDecoration(
-                labelText: 'Amount in rupees',
-                floatingLabelBehavior: FloatingLabelBehavior.never,
+                floatingLabelBehavior: FloatingLabelBehavior.always,
                 hintText: '0',
                 prefixText: '$rupeeSymbol ',
                 prefixStyle: TextStyle(
@@ -528,6 +534,10 @@ class _AmountCard extends StatelessWidget {
                 focusedBorder: InputBorder.none,
                 errorBorder: InputBorder.none,
                 focusedErrorBorder: InputBorder.none,
+              ),
+            ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -644,7 +654,9 @@ class _NoteField extends StatelessWidget {
       children: <Widget>[
         Text('Description (optional)', style: context.bmText.label),
         const SizedBox(height: 6),
-        TextField(
+        Semantics(
+          label: 'Description',
+          child: TextField(
           controller: controller,
           onChanged: onChanged,
           maxLines: 2,
@@ -652,15 +664,14 @@ class _NoteField extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           style: context.bmText.body.copyWith(color: context.bm.textPrimary),
           decoration: InputDecoration(
-            labelText: 'Description',
-            floatingLabelBehavior: FloatingLabelBehavior.never,
-            hintText: 'e.g. Dinner with friends',
+            hintText: 'What was it for? (optional)',
             prefixIcon: Icon(Icons.edit_rounded,
                 color: context.bm.textTertiary, size: 18),
             counterText: '${controller.text.length}/$maxNoteLength',
             counterStyle: context.bmText.caption,
             errorText: errorText,
           ),
+        ),
         ),
       ],
     );
