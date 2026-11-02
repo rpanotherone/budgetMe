@@ -1,3 +1,4 @@
+import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
@@ -475,8 +476,8 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
               ),
               if (_serverError != null) ...<Widget>[
                 const SizedBox(height: 12),
-                Semantics(
-                  liveRegion: true,
+                BmAlert(
+                  message: _serverError!,
                   child: Text(
                     _serverError!,
                     style: TextStyle(color: context.bm.dangerText),

@@ -1,4 +1,5 @@
 import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -12,9 +13,8 @@ class BmErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bm;
-    return Semantics(
-      liveRegion: true,
-      container: true,
+    return BmAlert(
+      message: message,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: c.danger.withValues(alpha: 0.12),

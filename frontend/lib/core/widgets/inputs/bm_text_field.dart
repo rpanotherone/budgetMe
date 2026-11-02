@@ -1,5 +1,7 @@
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
+import 'package:budgetme/core/widgets/inputs/autocomplete_token.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -59,6 +61,7 @@ class BmTextField extends StatelessWidget {
         const SizedBox(height: 6),
         Semantics(
           label: label,
+          identifier: autocompleteIdentifierFor(autofillHints),
           child: TextField(
             controller: controller,
             enabled: enabled,
@@ -74,8 +77,8 @@ class BmTextField extends StatelessWidget {
             decoration: InputDecoration(
               hintText: hint,
               error: errorText != null
-                  ? Semantics(
-                      liveRegion: true,
+                  ? BmAlert(
+                      message: errorText!,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
