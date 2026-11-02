@@ -156,11 +156,18 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
   @override
   Widget build(BuildContext context) {
     final month = monthYear(ref.watch(clockProvider)());
-    return BmPage(
+    // Plans tab (CTO decision A): system back / Esc steps back from Review; on the first step it is a tab root.
+    return PopScope(
+      canPop: !_review,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _review) setState(() => _review = false);
+      },
+      child: BmPage(
       bottomNavigationBar: const BmBottomNav(),
       body: Column(
         children: <Widget>[
           BmPageHeader(
+            showBack: false,
             title: 'Budget Plan',
             actions: <Widget>[
               BmPill(label: 'Monthly', color: context.bm.accent),
@@ -176,6 +183,8 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
                   BmStepIndicator(
                     currentStep: _review ? 2 : 1,
                     labels: const <String>['Details', 'Allocate', 'Review'],
+                    tappableSteps: const <int>{1},
+                    onStepTap: (_) => setState(() => _review = false),
                   ),
                   const SizedBox(height: 18),
                   _EnvelopeCard(month: month),
@@ -192,6 +201,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
           ),
         ],
       ),
+    ),
     );
   }
 
