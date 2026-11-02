@@ -6,7 +6,9 @@ import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
 import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
+import 'package:budgetme/core/widgets/feedback/bm_password_strength.dart';
+import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
 import 'package:budgetme/core/widgets/progress/bm_step_indicator.dart';
@@ -28,27 +30,57 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _loading = false;
-  bool _resetRequested = false;
+  int _step = 0; // 0 identify, 1 token, 2 new password (UX-THEME-6)
+  bool get _resetRequested => _step >= 1;
   bool _resetDone = false;
   String? _passwordError;
   bool _passwordVisible = false;
   String? _devResetToken;
+  String? _formError;
+  String? _tokenError;
+  String? _lockMessage;
+  late final CooldownTimer _lock = CooldownTimer(
+    onTick: () {
+      if (mounted) setState(() {});
+    },
+    onDone: () {
+      if (!mounted) return;
+      setState(() => _lockMessage = null);
+      announcePolite(context, 'You can request a reset token again');
+    },
+  );
 
   @override
   void dispose() {
+    _lock.dispose();
     _destinationController.dispose();
     _resetTokenController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+  /// Back steps through the flow keeping every typed value; from step 1 it leaves for the login form.
+  void _back() {
+    if (_step == 0) {
+      context.go(loginPath);
+      return;
+    }
+    setState(() {
+      _step--;
+      _formError = null;
+      _tokenError = null;
+      _passwordError = null;
+    });
+  }
+
   Future<void> _requestReset() async {
+    if (_lock.active) return;
     await _guard(() async {
       final token = await ref
           .read(authRepositoryProvider)
           .forgotPassword(_destinationController.text);
       setState(() {
-        _resetRequested = true;
+        _step = 1;
         _devResetToken = token;
         if (token != null) {
           _resetTokenController.text = token;
@@ -83,14 +115,27 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   Future<void> _guard(Future<void> Function() action) async {
     setState(() {
       _loading = true;
+      _formError = null;
+      _tokenError = null;
     });
     try {
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(apiErrorMessage(error))));
+        if (isTooManyRequests(error)) {
+          // A throttle, not a failure (UX-THEME-6): amber banner + disabled countdown button.
+          setState(() => _lockMessage = apiErrorMessage(error));
+          _lock.start(rateLimitWaitSeconds(error, fallback: 900, max: 3600));
+        } else {
+          final message = apiErrorMessage(error);
+          setState(() {
+            _formError = message;
+            // invalid / expired token: also marked on the token field (design frame 6)
+            if (_resetRequested && message.toLowerCase().contains('token')) {
+              _tokenError = message;
+            }
+          });
+        }
       }
     } finally {
       if (mounted) {
@@ -108,6 +153,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            BmBackButton(onPressed: () => context.go(loginPath)),
             const SizedBox(height: 22),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -128,20 +174,32 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             const SizedBox(height: 18),
             Text('Password updated', style: context.bmText.pageTitle),
             const SizedBox(height: 8),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'Password reset successfully.',
-                style: TextStyle(
-                  color: c.successText,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            Text(
+              "Your password was changed. You can now log in with the new password.",
+              style: context.bmText.body,
             ),
-            const SizedBox(height: 6),
             Text(
               "You've been signed out on your other devices.",
-              style: context.bmText.caption,
+              style: context.bmText.body,
+            ),
+            const SizedBox(height: 14),
+            Semantics(
+              liveRegion: true,
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.check_rounded, color: c.successText, size: 18),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Password reset successfully.',
+                      style: TextStyle(
+                        color: c.successText,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
             BmButton(
@@ -164,7 +222,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            BmBackButton(onPressed: () => context.go(loginPath)),
+            BmBackButton(onPressed: _back),
             const SizedBox(height: 22),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -193,7 +251,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             ),
             const SizedBox(height: 26),
             BmStepIndicator(
-              currentStep: _resetRequested ? 1 : 0,
+              currentStep: _step,
               labels: const <String>['Identify', 'Token', 'New password'],
             ),
             const SizedBox(height: 24),
@@ -203,34 +261,80 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
+              enabled: _step == 0,
             ),
-            const SizedBox(height: 18),
-            BmButton(
-              label: _loading ? 'Sending...' : 'Send Reset Token',
-              onPressed: _loading ? null : _requestReset,
-            ),
+            if (_formError != null && !_resetRequested) ...<Widget>[
+              const SizedBox(height: 14),
+              BmErrorBanner(message: _formError!),
+            ],
+            if (_step == 0 && _lockMessage != null) ...<Widget>[
+              const SizedBox(height: 14),
+              BmWarningBanner(
+                message: 'Too many reset requests.',
+                body: 'Try again in ${spokenWait(_lock.remaining)}.',
+              ),
+            ],
+            if (_step == 0) const SizedBox(height: 18),
+            if (_step == 0 && _lock.active)
+              BmCountdownButton(
+                remaining: _lock.remaining,
+                semanticsAction: 'Send reset token',
+                spokenStep: 60,
+              )
+            else if (_step == 0)
+              BmButton(
+                label: _loading ? 'Sending...' : 'Send Reset Token',
+                loading: _loading && !_resetRequested,
+                onPressed: _loading ? null : _requestReset,
+              ),
             if (_resetRequested) ...<Widget>[
-              const SizedBox(height: 18),
-              BmCard(
-                child: Text(
-                  _devResetToken == null
-                      ? 'If the account exists, a reset code was sent. Enter it below.'
-                      : 'Development reset token: $_devResetToken',
-                  style: TextStyle(
-                    color: context.bm.successText,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
+              const SizedBox(height: 14),
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(Icons.check_rounded,
+                          size: 16, color: context.bm.successText),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _devResetToken == null
+                            ? 'If the account exists, a reset code was sent. Enter it below.'
+                            : 'Development reset token: $_devResetToken',
+                        style: TextStyle(
+                          color: context.bm.successText,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               BmTextField(
                 controller: _resetTokenController,
                 label: 'Reset token',
                 hint: 'Enter the reset code you received',
                 icon: Icons.key_rounded,
-                onChanged: (_) => setState(() {}),
+                errorText: _tokenError,
+                onChanged: (_) => setState(() => _tokenError = null),
               ),
+              if (_step == 1) ...<Widget>[
+                const SizedBox(height: 18),
+                // Continue stays disabled until a code is typed (UX-THEME-6)
+                BmButton(
+                  label: 'Continue',
+                  onPressed: _resetTokenController.text.trim().isEmpty
+                      ? null
+                      : () => setState(() => _step = 2),
+                ),
+              ],
+              if (_step == 2) ...<Widget>[
               const SizedBox(height: 14),
               BmTextField(
                 controller: _passwordController,
@@ -242,11 +346,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 autofillHints: const <String>[AutofillHints.newPassword],
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _resetPassword(),
-                onChanged: (_) {
-                  if (_passwordError != null) {
-                    setState(() => _passwordError = null);
-                  }
-                },
+                onChanged: (_) => setState(() => _passwordError = null),
                 trailing: IconButton(
                   tooltip: _passwordVisible ? 'Hide password' : 'Show password',
                   onPressed: () {
@@ -256,21 +356,26 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                   },
                   icon: Icon(
                     _passwordVisible
-                        ? Icons.visibility_rounded
-                        : Icons.visibility_off_rounded,
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
                     color: context.bm.textTertiary,
                     size: 18,
                   ),
                 ),
               ),
+              const SizedBox(height: 14),
+              BmPasswordStrength(password: _passwordController.text),
+              if (_formError != null) ...<Widget>[
+                const SizedBox(height: 14),
+                BmErrorBanner(message: _formError!),
+              ],
               const SizedBox(height: 18),
               BmButton(
                 label: _loading ? 'Saving...' : 'Reset Password',
-                // Continue stays disabled until a code is typed (UX-THEME-6)
-                onPressed: _loading || _resetTokenController.text.trim().isEmpty
-                    ? null
-                    : _resetPassword,
+                loading: _loading,
+                onPressed: _loading ? null : _resetPassword,
               ),
+            ],
             ],
             const SizedBox(height: 8),
             BmButton(

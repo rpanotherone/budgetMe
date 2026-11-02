@@ -26,13 +26,13 @@ void main() {
     return repo;
   }
 
-  testWidgets('Reset is disabled until a code is typed', (tester) async {
+  testWidgets('Continue is disabled until a code is typed (step 2)', (tester) async {
     final repo = await open(tester);
     await tester.enterText(find.byType(TextField).at(1), '');
     await tester.pump();
     final button = tester.widget<TextButton>(find
         .ancestor(
-            of: find.text('Reset Password'), matching: find.byType(TextButton))
+            of: find.text('Continue'), matching: find.byType(TextButton))
         .first);
     expect(button.onPressed, isNull);
     expect(repo.resetCalls, 0);
@@ -41,6 +41,9 @@ void main() {
   testWidgets('72-byte and length rules apply to the new password',
       (tester) async {
     final repo = await open(tester);
+    // step 2 (token, prefilled from the dev token) -> Continue -> step 3 (new password)
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(2), 'short');
     await tester.tap(find.text('Reset Password'));
     await tester.pumpAndSettle();

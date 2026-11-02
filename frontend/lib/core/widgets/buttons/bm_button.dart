@@ -17,10 +17,14 @@ class BmButton extends StatelessWidget {
     this.icon,
     this.variant = BmButtonVariant.primary,
     this.fullWidth = true,
+    this.loading = false,
     super.key,
   });
 
   final String label;
+
+  /// Busy state (UX-THEME-4): not tappable, keeps full colour and shows a spinner before the label.
+  final bool loading;
   final VoidCallback? onPressed;
   final IconData? icon;
   final BmButtonVariant variant;
@@ -48,6 +52,14 @@ class BmButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
+        if (loading) ...<Widget>[
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+          ),
+          const SizedBox(width: 8),
+        ],
         Flexible(child: Text(label, textAlign: TextAlign.center)),
         if (icon != null) ...<Widget>[
           const SizedBox(width: 8),
@@ -59,10 +71,12 @@ class BmButton extends StatelessWidget {
     return SizedBox(
       width: fullWidth ? double.infinity : null,
       child: TextButton(
-        onPressed: onPressed,
+        onPressed: loading ? null : onPressed,
         style: TextButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
+          disabledBackgroundColor: loading ? background : null,
+          disabledForegroundColor: loading ? foreground : null,
           minimumSize: const Size(44, 44),
           tapTargetSize: MaterialTapTargetSize.padded,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
