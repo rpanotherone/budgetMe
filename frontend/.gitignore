@@ -33,3 +33,6 @@ ios/Runner/GeneratedPluginRegistrant.*
 .env
 .env.*
 !.env.example
+
+# flutter golden comparison artifacts
+test/core/theme/failures/

@@ -1,165 +1,358 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:budgetme/core/time/clock.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/core/widgets/progress/bm_step_indicator.dart';
+import 'package:budgetme/features/categories/data/mock_categories.dart';
+import 'package:budgetme/features/transactions/data/expense_validation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class BudgetPlanPage extends StatelessWidget {
-  const BudgetPlanPage({super.key});
+/// Alert thresholds offered for an allocation (UX-THEME-10, CTO round 5): 75 / 80 / 90, default 80.
+const List<int> budgetAlertThresholds = <int>[75, 80, 90];
+const int defaultAlertThreshold = 80;
+
+/// MOCK monthly envelope (module 3/4 will provide real plans).
+const double mockEnvelope = 60000;
+
+/// One category line of the plan being edited (local state until the budgets module exists).
+class PlanAllocation {
+  const PlanAllocation({
+    required this.category,
+    required this.amount,
+    this.threshold = defaultAlertThreshold,
+  });
+
+  final MockCategory category;
+  final double amount;
+  final int threshold;
+
+  PlanAllocation copyWith({double? amount, int? threshold}) => PlanAllocation(
+        category: category,
+        amount: amount ?? this.amount,
+        threshold: threshold ?? this.threshold,
+      );
+}
+
+MockCategory _cat(String id) => mockCategories.firstWhere((c) => c.id == id);
+
+List<PlanAllocation> initialAllocations() => <PlanAllocation>[
+      PlanAllocation(category: _cat('dining'), amount: 10000),
+      PlanAllocation(category: _cat('groceries'), amount: 10000),
+      PlanAllocation(category: _cat('transport'), amount: 8500, threshold: 75),
+      PlanAllocation(category: _cat('utilities'), amount: 10000, threshold: 90),
+    ];
+
+/// MOCK month-to-date spend per category for the Review step.
+const Map<String, double> _mockSpent = <String, double>{
+  'dining': 9200,
+  'groceries': 6500,
+  'transport': 8900,
+  'utilities': 4000,
+};
+
+class BudgetPlanPage extends ConsumerStatefulWidget {
+  const BudgetPlanPage({
+    this.initial,
+    this.reviewing = false,
+    super.key,
+  });
+
+  /// Starting allocations (tests and previews); defaults to the mock plan.
+  final List<PlanAllocation>? initial;
+  final bool reviewing;
+
+  @override
+  ConsumerState<BudgetPlanPage> createState() => _BudgetPlanPageState();
+}
+
+class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
+  late final List<PlanAllocation> _allocations =
+      List<PlanAllocation>.of(widget.initial ?? initialAllocations());
+  late bool _review = widget.reviewing;
+
+  double get _allocated => _allocations.fold(0, (a, e) => a + e.amount);
+  double get _unallocated => mockEnvelope - _allocated;
+  bool get _over => _unallocated < 0;
+
+  Future<void> _edit(int index) async {
+    final result = await showModalBottomSheet<PlanAllocation>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.bm.surfaceHigh,
+      barrierColor: context.bm.scrim,
+      constraints: const BoxConstraints(maxWidth: 480),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (_) => _AllocationEditor(allocation: _allocations[index]),
+    );
+    if (result != null) {
+      setState(() => _allocations[index] = result);
+    }
+  }
+
+  Future<void> _addCategory() async {
+    final used = _allocations.map((a) => a.category.id).toSet();
+    final free = mockCategoriesFor(MoneyEntryType.expense)
+        .where((c) => !used.contains(c.id))
+        .toList();
+    if (free.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+            content: Text('Every category is already in this plan')));
+      return;
+    }
+    final picked = await showModalBottomSheet<MockCategory>(
+      context: context,
+      backgroundColor: context.bm.surfaceHigh,
+      barrierColor: context.bm.scrim,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 480),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Add category', style: context.bmText.pageTitle),
+            ),
+            for (final c in free)
+              ListTile(
+                leading: Icon(c.icon, color: context.bm.glyph(c.tone)),
+                title: Text(c.name,
+                    style: TextStyle(color: context.bm.textPrimary)),
+                onTap: () => Navigator.of(ctx).pop(c),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _allocations.add(PlanAllocation(category: picked, amount: 0));
+    });
+    await _edit(_allocations.length - 1);
+    // an allocation left at 0 is dropped again
+    if (mounted && _allocations.last.amount <= 0) {
+      setState(() => _allocations.removeLast());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
+    final month = monthYear(ref.watch(clockProvider)());
+    return BmPage(
+      bottomNavigationBar: const BmBottomNav(),
       body: Column(
         children: <Widget>[
+          BmPageHeader(
+            title: 'Budget Plan',
+            actions: <Widget>[
+              BmPill(label: 'Monthly', color: context.bm.accent),
+              const SizedBox(width: 8),
+            ],
+          ),
           Expanded(
-            child: BmScreen(
-              padding: EdgeInsets.zero,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const _BudgetHeader(),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const <Widget>[
-                          BmStepIndicator(
-                            currentStep: 1,
-                            labels: <String>['Details', 'Allocate', 'Review'],
-                          ),
-                          SizedBox(height: 18),
-                          _PlanSummaryCard(),
-                          SizedBox(height: 12),
-                          _UnallocatedCard(),
-                          SizedBox(height: 18),
-                          Text(
-                            'Category allocations',
-                            style: AppTextStyles.sectionTitle,
-                          ),
-                          SizedBox(height: 10),
-                          _AllocationList(),
-                          SizedBox(height: 12),
-                          _AddCategoryButton(),
-                          SizedBox(height: 12),
-                          _ThresholdNote(),
-                          SizedBox(height: 20),
-                          BmButton(label: 'Continue to Review'),
-                          SizedBox(height: 20),
-                        ],
-                      ),
-                    ),
+                  BmStepIndicator(
+                    currentStep: _review ? 2 : 1,
+                    labels: const <String>['Details', 'Allocate', 'Review'],
                   ),
+                  const SizedBox(height: 18),
+                  _EnvelopeCard(month: month),
+                  const SizedBox(height: 12),
+                  _UnallocatedCard(unallocated: _unallocated),
+                  const SizedBox(height: 18),
+                  if (_review)
+                    ..._reviewChildren(context)
+                  else
+                    ..._allocateChildren(context),
                 ],
               ),
             ),
           ),
-          const BmBottomNav(activeIndex: 1),
         ],
       ),
     );
   }
-}
 
-class _BudgetHeader extends StatelessWidget {
-  const _BudgetHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 10,
-        16,
-        12,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: Row(
-        children: <Widget>[
-          IconButton.filledTonal(
-            onPressed: () {},
-            icon: const Icon(Icons.arrow_back_rounded),
+  List<Widget> _allocateChildren(BuildContext context) {
+    return <Widget>[
+      Text('Category allocations', style: context.bmText.sectionTitle),
+      const SizedBox(height: 10),
+      if (_allocations.isEmpty)
+        _EmptyAllocations(onAdd: _addCategory)
+      else ...<Widget>[
+        BmCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: <Widget>[
+              for (var i = 0; i < _allocations.length; i++)
+                _AllocationRow(
+                  allocation: _allocations[i],
+                  last: i == _allocations.length - 1,
+                  onTap: () => _edit(i),
+                ),
+            ],
           ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Budget Plan',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+        ),
+        const SizedBox(height: 12),
+        _AddCategoryButton(onTap: _addCategory),
+        const SizedBox(height: 12),
+        const _ThresholdNote(),
+      ],
+      if (_over) ...<Widget>[
+        const SizedBox(height: 12),
+        BmErrorBanner(
+          message:
+              'Allocations exceed the total envelope by ${formatInr(-_unallocated)}. Reduce a category to continue.',
+        ),
+      ],
+      const SizedBox(height: 20),
+      // Locked (not tappable) while over-allocated or empty.
+      Opacity(
+        opacity: _over || _allocations.isEmpty ? 0.5 : 1,
+        child: Semantics(
+          enabled: !(_over || _allocations.isEmpty),
+          child: BmButton(
+            label: 'Continue to Review',
+            onPressed: _over || _allocations.isEmpty
+                ? null
+                : () => setState(() => _review = true),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+    ];
+  }
+
+  List<Widget> _reviewChildren(BuildContext context) {
+    return <Widget>[
+      Text('Review', style: context.bmText.sectionTitle),
+      const SizedBox(height: 10),
+      BmCard(
+        child: Column(
+          children: <Widget>[
+            for (var i = 0; i < _allocations.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(height: 16),
+              _ReviewRow(
+                allocation: _allocations[i],
+                spent: _mockSpent[_allocations[i].category.id] ?? 0,
               ),
-            ),
-          ),
-          const BmPill(label: 'Monthly', color: AppColors.lavender),
-        ],
+            ],
+          ],
+        ),
       ),
-    );
+      const SizedBox(height: 10),
+      Text('The vertical tick on each bar marks the alert threshold.',
+          style: context.bmText.caption),
+      const SizedBox(height: 20),
+      BmComingSoonButton(label: 'Save Plan'),
+      const SizedBox(height: 8),
+      BmButton(
+        label: 'Back to allocation',
+        variant: BmButtonVariant.ghost,
+        onPressed: () => setState(() => _review = false),
+      ),
+      const SizedBox(height: 20),
+    ];
   }
 }
 
-class _PlanSummaryCard extends StatelessWidget {
-  const _PlanSummaryCard();
+class _EnvelopeCard extends StatelessWidget {
+  const _EnvelopeCard({required this.month});
+
+  final String month;
 
   @override
   Widget build(BuildContext context) {
     return BmCard(
       child: Row(
-        children: const <Widget>[
+        children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'May 2026 | Monthly Budget',
+                  '$month | Monthly Budget',
                   style: TextStyle(
-                    color: AppColors.lavender,
+                    color: context.bm.textPrimary,
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                SizedBox(height: 4),
-                Text('Total envelope: Rs 60,000', style: AppTextStyles.caption),
+                const SizedBox(height: 4),
+                Text('Total envelope: ${formatInr(mockEnvelope)}',
+                    style: context.bmText.caption),
               ],
             ),
           ),
-          Icon(Icons.edit_rounded, color: AppColors.lavender, size: 20),
+          BmIconAction(
+            icon: Icons.edit_rounded,
+            tooltip: 'Edit envelope',
+            color: context.bm.accentText,
+            onPressed: comingSoon(context, 'Edit envelope'),
+          ),
         ],
       ),
     );
   }
 }
 
+/// Unallocated line: label and colour follow the state (amberText default, successText when zero, dangerText over).
 class _UnallocatedCard extends StatelessWidget {
-  const _UnallocatedCard();
+  const _UnallocatedCard({required this.unallocated});
+
+  final double unallocated;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.bm;
+    final over = unallocated < 0;
+    final done = unallocated == 0;
+    final label = over
+        ? 'Over-allocated by ${formatInr(-unallocated)}'
+        : (done ? 'Everything is allocated' : 'Unallocated');
+    final color = over ? c.dangerText : (done ? c.successText : c.amberText);
+    final tint = over ? c.danger : (done ? c.success : c.amber);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.1),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
+        color: tint.withValues(alpha: 0.1),
+        border: Border.all(color: tint.withValues(alpha: 0.3)),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text('Unallocated', style: AppTextStyles.body),
+            Flexible(
+              child: Text(label,
+                  style: context.bmText.body.copyWith(color: color)),
+            ),
+            const SizedBox(width: 12),
             Text(
-              'Rs 21,500',
+              formatInr(unallocated),
               style: TextStyle(
-                color: AppColors.success,
+                color: color,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
               ),
@@ -171,125 +364,132 @@ class _UnallocatedCard extends StatelessWidget {
   }
 }
 
-class _AllocationList extends StatelessWidget {
-  const _AllocationList();
+class _AllocationRow extends StatelessWidget {
+  const _AllocationRow({
+    required this.allocation,
+    required this.last,
+    required this.onTap,
+  });
+
+  final PlanAllocation allocation;
+  final bool last;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: const <Widget>[
-          _AllocationRow(
-            icon: Icons.restaurant_rounded,
-            color: AppColors.danger,
-            name: 'Dining',
-            alert: 'Alert at 80%',
-            amount: '10,000',
+    final c = context.bm;
+    final cat = allocation.category;
+    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
+    final pill = DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.tone(cat.tone).withValues(alpha: 0.16),
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Text(
+          formatInr(allocation.amount),
+          style: TextStyle(
+            color: c.legible(c.tone(cat.tone)),
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
           ),
-          _AllocationRow(
-            icon: Icons.shopping_cart_rounded,
-            color: AppColors.success,
-            name: 'Groceries',
-            alert: 'Alert at 80%',
-            amount: '10,000',
+        ),
+      ),
+    );
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(cat.name,
+            style: TextStyle(
+              color: c.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            )),
+        Text('Alert at ${allocation.threshold}%',
+            style: context.bmText.caption),
+      ],
+    );
+    return BmTap(
+      label:
+          'Edit ${cat.name} allocation, ${formatInr(allocation.amount)}, alert at ${allocation.threshold}%',
+      onTap: onTap,
+      borderRadius: BorderRadius.zero,
+      child: SizedBox(
+        width: double.infinity,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: last ? null : Border(bottom: BorderSide(color: c.border)),
           ),
-          _AllocationRow(
-            icon: Icons.directions_car_rounded,
-            color: AppColors.lavender,
-            name: 'Transport',
-            alert: 'Alert at 75%',
-            amount: '8,500',
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.tone(cat.tone).withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                  ),
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: stack
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            name,
+                            const SizedBox(height: 6),
+                            pill,
+                          ],
+                        )
+                      : name,
+                ),
+                if (!stack) pill,
+              ],
+            ),
           ),
-          _AllocationRow(
-            icon: Icons.lightbulb_rounded,
-            color: Color(0xFF93C5FD),
-            name: 'Utilities',
-            alert: 'Alert at 90%',
-            amount: '10,000',
-            last: true,
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _AllocationRow extends StatelessWidget {
-  const _AllocationRow({
-    required this.icon,
-    required this.color,
-    required this.name,
-    required this.alert,
-    required this.amount,
-    this.last = false,
-  });
+class _EmptyAllocations extends StatelessWidget {
+  const _EmptyAllocations({required this.onAdd});
 
-  final IconData icon;
-  final Color color;
-  final String name;
-  final String alert;
-  final String amount;
-  final bool last;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        child: Row(
+    return BmCard(
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
           children: <Widget>[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-              ),
-              child: SizedBox(
-                width: 32,
-                height: 32,
-                child: Icon(icon, color: color, size: 18),
-              ),
+            Icon(Icons.pie_chart_outline_rounded,
+                color: context.bm.accentText, size: 32),
+            const SizedBox(height: 8),
+            Text('No categories yet',
+                textAlign: TextAlign.center,
+                style: context.bmText.sectionTitle),
+            const SizedBox(height: 4),
+            Text(
+              'Add categories to split your ${formatInr(mockEnvelope)} envelope.',
+              textAlign: TextAlign.center,
+              style: context.bmText.caption,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(alert, style: AppTextStyles.caption),
-                ],
-              ),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.field,
-                border: Border.all(color: AppColors.border),
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-              ),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                child: Text(
-                  'Rs $amount',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+            const SizedBox(height: 12),
+            BmButton(
+              label: 'Add category',
+              variant: BmButtonVariant.secondary,
+              fullWidth: false,
+              onPressed: onAdd,
             ),
           ],
         ),
@@ -299,34 +499,42 @@ class _AllocationRow extends StatelessWidget {
 }
 
 class _AddCategoryButton extends StatelessWidget {
-  const _AddCategoryButton();
+  const _AddCategoryButton({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: AppColors.brand.withValues(alpha: 0.35),
-          style: BorderStyle.solid,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(Icons.add_rounded, color: AppColors.brand, size: 18),
-            SizedBox(width: 6),
-            Text(
-              'Add category',
-              style: TextStyle(
-                color: AppColors.lavender,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
+    final c = context.bm;
+    return BmTap(
+      label: 'Add category',
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: SizedBox(
+        width: double.infinity,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: c.accentText.withValues(alpha: 0.6)),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(Icons.add_rounded, color: c.accentText, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  'Add category',
+                  style: TextStyle(
+                    color: c.accentText,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -341,16 +549,298 @@ class _ThresholdNote extends StatelessWidget {
     return BmCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const <Widget>[
-          Icon(Icons.info_outline_rounded, color: Color(0xFFFCD34D), size: 18),
-          SizedBox(width: 8),
+        children: <Widget>[
+          Icon(Icons.info_outline_rounded,
+              color: context.bm.amberText, size: 18),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Alert threshold triggers a notification when spending reaches that percent of your allocation.',
-              style: AppTextStyles.caption,
+              style: context.bmText.caption,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Review row: spent / allocation, 8 px bar on `field` (success under the threshold, amber at or past it, danger over
+/// 100%), a 2 px tick at the alert threshold, status text and progressbar semantics.
+class _ReviewRow extends StatelessWidget {
+  const _ReviewRow({required this.allocation, required this.spent});
+
+  final PlanAllocation allocation;
+  final double spent;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    final cat = allocation.category;
+    final fraction = allocation.amount <= 0 ? 0.0 : spent / allocation.amount;
+    final percent = (fraction * 100).round();
+    final over = spent > allocation.amount;
+    final atThreshold = !over && percent >= allocation.threshold;
+    final fill = over ? c.danger : (atThreshold ? c.amber : c.success);
+    final statusColor =
+        over ? c.dangerText : (atThreshold ? c.amberText : c.successText);
+    final status = over
+        ? 'Over by ${formatInr(spent - allocation.amount)}'
+        : (atThreshold
+            ? '$percent% used  alert at ${allocation.threshold}% reached'
+            : '$percent% used');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(cat.name,
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  )),
+            ),
+            Text.rich(
+              TextSpan(
+                text: formatInr(spent),
+                children: <InlineSpan>[
+                  TextSpan(
+                    text: ' / ${formatInr(allocation.amount)}',
+                    style: context.bmText.caption,
+                  ),
+                ],
+              ),
+              style: TextStyle(
+                color: c.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label: '${cat.name} budget used, $percent percent'
+              '${over ? ', over budget' : ''}',
+          value: fraction.clamp(0, 1).toStringAsFixed(2),
+          child: ExcludeSemantics(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final tickX = box.maxWidth * (allocation.threshold / 100);
+                return SizedBox(
+                  height: 8,
+                  child: Stack(
+                    children: <Widget>[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: fraction.clamp(0, 1),
+                          minHeight: 8,
+                          color: fill,
+                          backgroundColor: c.field,
+                        ),
+                      ),
+                      Positioned(
+                        left: tickX - 1,
+                        top: 0,
+                        bottom: 0,
+                        child: Container(width: 2, color: c.textSecondary),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(status,
+            style: TextStyle(
+              color: statusColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            )),
+      ],
+    );
+  }
+}
+
+/// Allocation editor sheet (UX-THEME-10): amount + alert threshold (75 / 80 / 90) + Save.
+class _AllocationEditor extends StatefulWidget {
+  const _AllocationEditor({required this.allocation});
+
+  final PlanAllocation allocation;
+
+  @override
+  State<_AllocationEditor> createState() => _AllocationEditorState();
+}
+
+class _AllocationEditorState extends State<_AllocationEditor> {
+  late final TextEditingController _amount = TextEditingController(
+    text: widget.allocation.amount <= 0
+        ? ''
+        : formatInr(widget.allocation.amount).substring(1).replaceAll(',', ''),
+  );
+  late int _threshold = widget.allocation.threshold;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final error = validateAmount(_amount.text);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(widget.allocation.copyWith(
+      amount: parseMoneyInput(_amount.text)!,
+      threshold: _threshold,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    final cat = widget.allocation.category;
+    return Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      label: '${cat.name} allocation',
+      explicitChildNodes: true,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 16, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text('${cat.name} allocation',
+                          style: context.bmText.pageTitle),
+                    ),
+                  ),
+                  BmIconAction(
+                    icon: Icons.close_rounded,
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Amount', style: context.bmText.label),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _amount,
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  LengthLimitingTextInputFormatter(16),
+                ],
+                style: TextStyle(color: c.textPrimary, fontSize: 18),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                decoration: InputDecoration(
+                  labelText: 'Amount in rupees',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  prefixText: '$rupeeSymbol ',
+                  errorText: _error,
+                  errorStyle: TextStyle(color: c.dangerText, fontSize: 12),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Alert at', style: context.bmText.label),
+              const SizedBox(height: 6),
+              Semantics(
+                container: true,
+                label: 'Alert at',
+                child: Row(
+                  children: <Widget>[
+                    for (final t in budgetAlertThresholds) ...<Widget>[
+                      Expanded(
+                          child: _ThresholdChoice(
+                        value: t,
+                        selected: t == _threshold,
+                        onTap: () => setState(() => _threshold = t),
+                      )),
+                      if (t != budgetAlertThresholds.last)
+                        const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              BmButton(label: 'Save', onPressed: _save),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThresholdChoice extends StatelessWidget {
+  const _ThresholdChoice({
+    required this.value,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int value;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      child: BmTap(
+        label: '$value%',
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? c.cardHigh : c.field,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            border: Border.all(
+              color: selected ? c.accentText : c.borderStrong,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (selected) ...<Widget>[
+                Icon(Icons.check_rounded, size: 16, color: c.accentText),
+                const SizedBox(width: 4),
+              ],
+              Text('$value%',
+                  style: TextStyle(
+                    color: selected ? c.textPrimary : c.textSecondary,
+                    fontWeight: FontWeight.w800,
+                  )),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -31,6 +31,8 @@ void main() {
 
   testWidgets('valid password reaches the repository', (tester) async {
     await pumpPage(tester, const RegisterPage(), repo);
+    await tester.enterText(find.byType(TextField).at(0), 'Ada Lovelace');
+    await tester.enterText(find.byType(TextField).at(1), 'ada@example.com');
     await tester.enterText(find.byType(TextField).at(3), 'Str0ng!Passw0rd');
     await tester.pump();
     expect(find.text('Strong'), findsOneWidget);
@@ -64,6 +66,7 @@ void main() {
     expect(find.text('Password strength'), findsNothing);
     expect(find.text('Forgot Password'), findsOneWidget);
 
+    await tester.enterText(find.byType(TextField).at(0), 'ada@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'abc');
     await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();

@@ -1,15 +1,22 @@
+import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:dio/dio.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/core/widgets/settings/bm_settings_tile.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:budgetme/core/theme/theme_mode_controller.dart';
+import 'package:budgetme/features/users/application/local_settings.dart';
+import 'package:budgetme/features/users/presentation/widgets/appearance_sheet.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,18 +30,16 @@ class ProfilePage extends ConsumerWidget {
     final session = ref.watch(authSessionControllerProvider);
 
     return session.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.surface,
+      loading: () => const BmPage(
         body: Center(child: CircularProgressIndicator()),
       ),
-      error: (Object error, StackTrace stackTrace) => Scaffold(
-        backgroundColor: AppColors.surface,
+      error: (Object error, StackTrace stackTrace) => BmPage(
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
               error.toString(),
-              style: AppTextStyles.body,
+              style: context.bmText.body,
               textAlign: TextAlign.center,
             ),
           ),
@@ -42,8 +47,7 @@ class ProfilePage extends ConsumerWidget {
       ),
       data: (UserProfile? user) {
         if (user == null) {
-          return Scaffold(
-            backgroundColor: AppColors.surface,
+          return BmPage(
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -69,25 +73,25 @@ class _ProfileContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
+    return BmPage(
+      bottomNavigationBar: const BmBottomNav(),
       body: Column(
         children: <Widget>[
           Container(
             width: double.infinity,
             padding: EdgeInsets.fromLTRB(
               20,
-              MediaQuery.paddingOf(context).top + 16,
+              MediaQuery.paddingOf(context).top + bmHeaderTopGap,
               20,
               24,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: <Color>[
-                  Color(0xFF2A0F6E),
-                  AppColors.surface,
+                  context.bm.backgroundGradientStart,
+                  context.bm.surface,
                 ],
               ),
             ),
@@ -112,18 +116,18 @@ class _ProfileContent extends ConsumerWidget {
                   width: 72,
                   height: 72,
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: <Color>[AppColors.brand, AppColors.amber],
+                      colors: <Color>[context.bm.brand, context.bm.amber],
                     ),
                   ),
                   child: CircleAvatar(
-                    backgroundColor: AppColors.surface,
+                    backgroundColor: context.bm.surface,
                     child: Text(
                       user.initials,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: context.bm.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                       ),
@@ -133,8 +137,8 @@ class _ProfileContent extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Text(
                   user.fullName ?? user.email,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.bm.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -142,22 +146,22 @@ class _ProfileContent extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${user.email}${user.phone == null ? '' : '  |  ${user.phone}'}',
-                  style: AppTextStyles.caption,
+                  style: context.bmText.caption,
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: <Widget>[
-                    const BmPill(
+                    BmPill(
                       label: 'Free',
-                      color: AppColors.lavender,
+                      color: context.bm.accent,
                       icon: Icons.workspace_premium_rounded,
                     ),
                     BmPill(
                       label: user.emailVerified ? 'Verified' : 'Unverified',
                       color: user.emailVerified
-                          ? AppColors.success
-                          : AppColors.amber,
+                          ? context.bm.success
+                          : context.bm.amber,
                       icon: user.emailVerified
                           ? Icons.check_rounded
                           : Icons.info_rounded,
@@ -181,21 +185,34 @@ class _ProfileContent extends ConsumerWidget {
                       children: <Widget>[
                         BmSettingsTile(
                           icon: Icons.currency_rupee_rounded,
-                          iconColor: AppColors.lavender,
+                          iconColor: context.bm.accent,
                           title: 'Currency',
                           subtitle: user.preferredCurrency ?? 'INR',
+                          onTap: comingSoon(context, 'Currency settings'),
                         ),
-                        const BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.notifications_rounded,
-                          iconColor: AppColors.success,
+                          iconColor: context.bm.success,
                           title: 'Notifications',
                           subtitle: 'Email, SMS, WhatsApp, Push',
+                          onTap:
+                              comingSoon(context, 'Notifications'),
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,
-                          iconColor: AppColors.amber,
+                          iconColor: context.bm.amber,
                           title: 'Language',
                           subtitle: user.locale ?? 'en-IN',
+                          onTap: comingSoon(context, 'Language settings'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.brightness_6_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Appearance',
+                          subtitle:
+                              themeModeLabel(ref.watch(themeModeProvider)),
+                          semanticHint: 'Opens appearance options',
+                          onTap: () => showAppearanceSheet(context),
                           showDivider: false,
                         ),
                       ],
@@ -206,19 +223,37 @@ class _ProfileContent extends ConsumerWidget {
                   BmCard(
                     padding: EdgeInsets.zero,
                     child: Column(
-                      children: const <Widget>[
+                      children: <Widget>[
                         BmSettingsTile(
                           icon: Icons.lock_rounded,
-                          iconColor: Color(0xFFFCA5A5),
+                          iconColor: context.bm.dangerText,
                           title: 'Change Password',
+                          onTap: comingSoon(context, 'Change password'),
                         ),
                         BmSettingsTile(
-                          icon: Icons.fingerprint_rounded,
-                          iconColor: Color(0xFF6EE7B7),
+                          icon: Icons.verified_user_outlined,
+                          iconColor: context.bm.glyph(BmTone.success),
                           title: 'Biometric Login',
                           subtitle: 'Fingerprint / Face ID',
                           showDivider: false,
-                          trailing: _SwitchMock(),
+                          trailing: _BiometricSwitch(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const _SectionLabel('More'),
+                  BmCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: <Widget>[
+                        BmSettingsTile(
+                          icon: Icons.sync_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Sync status',
+                          subtitle: 'All changes synced',
+                          onTap: () => context.push('/sync-status'),
+                          showDivider: false,
                         ),
                       ],
                     ),
@@ -241,7 +276,6 @@ class _ProfileContent extends ConsumerWidget {
               ),
             ),
           ),
-          const BmBottomNav(activeIndex: 4),
         ],
       ),
     );
@@ -271,14 +305,17 @@ class _EditProfileDialog extends ConsumerStatefulWidget {
 }
 
 class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
   late final TextEditingController _name =
       TextEditingController(text: widget.user.fullName ?? '');
   late final TextEditingController _phone =
-      TextEditingController(text: widget.user.phone ?? '');
+      TextEditingController(text: formatPhoneDisplay(widget.user.phone));
   late final TextEditingController _currency =
       TextEditingController(text: widget.user.preferredCurrency ?? 'INR');
   late final TextEditingController _locale =
       TextEditingController(text: widget.user.locale ?? 'en-IN');
+  String? _serverError;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -290,19 +327,39 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
   }
 
   Future<void> _save() async {
-    final messenger = ScaffoldMessenger.of(context);
+    if (_saving || !(_form.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _serverError = null;
+    });
     final navigator = Navigator.of(context);
     try {
       await ref.read(authSessionControllerProvider.notifier).updateProfile(
-            fullName: _name.text,
-            phone: _phone.text,
-            preferredCurrency: _currency.text,
-            locale: _locale.text,
+            fullName: _name.text.trim(),
+            phone:
+                _phone.text.trim().isEmpty ? '' : normalizePhone(_phone.text),
+            preferredCurrency: _currency.text.trim(),
+            locale: _locale.text.trim(),
           );
     } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(apiErrorMessage(error))),
-      );
+      // Keep the dialog open with everything the user typed and show the (friendly) reason inline.
+      if (mounted) {
+        final offline = error is DioException && error.response == null;
+        setState(() {
+          _saving = false;
+          // A rejected value is shown inline; a connection failure is a snack bar and the dialog stays open.
+          _serverError = offline ? null : apiErrorMessage(error);
+        });
+        if (offline) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                "Couldn't update your profile. Check your connection and try again."),
+          ));
+        }
+      }
+      return;
     }
     if (mounted) {
       navigator.pop();
@@ -311,48 +368,120 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final textStyle = TextStyle(color: context.bm.textPrimary);
+    return PopScope(
+      canPop: !_saving, // not dismissible while saving
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        label: 'Edit profile',
+        explicitChildNodes: true,
+        child: _dialog(context, textStyle),
+      ),
+    );
+  }
+
+  Widget _dialog(BuildContext context, TextStyle textStyle) {
+    final c = context.bm;
+    OutlineInputBorder border(Color color, double w) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide:
+              w == 0 ? BorderSide.none : BorderSide(color: color, width: w),
+        );
+    // UX-THEME-12: filled fields, inset label, 2 px focus ring (no notched outline).
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: c.field,
+          border: border(c.field, 0),
+          enabledBorder: border(c.field, 0),
+          focusedBorder: border(c.focusRing, 2),
+          errorBorder: border(c.danger, 1),
+          focusedErrorBorder: border(c.danger, 2),
+        );
     return AlertDialog(
-      backgroundColor: AppColors.surfaceHigh,
-      title: const Text(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl)),
+      backgroundColor: context.bm.surfaceHigh,
+      title: Text(
         'Edit profile',
-        style: TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: context.bm.textPrimary),
       ),
       content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: _name,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Full name'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _phone,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Phone'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _currency,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Currency'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _locale,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Locale'),
-            ),
-          ],
+        child: Form(
+          key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextFormField(
+                controller: _name,
+                style: textStyle,
+                decoration: deco('Full name'),
+                validator: validateFullName,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _phone,
+                style: textStyle,
+                keyboardType: TextInputType.phone,
+                decoration: deco('Phone'),
+                validator: validatePhoneOptional,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _currency,
+                style: textStyle,
+                decoration: deco('Currency'),
+                validator: (v) => (v ?? '').trim().length == 3
+                    ? null
+                    : 'Use a 3-letter currency code (e.g. INR)',
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _locale,
+                style: textStyle,
+                decoration: deco('Locale'),
+                validator: (v) => (v ?? '').trim().length > 10
+                    ? 'Locale must be at most 10 characters'
+                    : null,
+              ),
+              if (_serverError != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _serverError!,
+                    style: TextStyle(color: context.bm.danger),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        TextButton(onPressed: _save, child: const Text('Save')),
+        TextButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text('Saving...'),
+                  ],
+                )
+              : const Text('Save'),
+        ),
       ],
     );
   }
@@ -364,9 +493,9 @@ class _ProfileStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.bm.card,
+        border: Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Row(
         children: const <Widget>[
@@ -395,9 +524,8 @@ class _ProfileStat extends StatelessWidget {
     return Expanded(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: last
-              ? null
-              : const Border(right: BorderSide(color: AppColors.border)),
+          border:
+              last ? null : Border(right: BorderSide(color: context.bm.border)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -405,14 +533,14 @@ class _ProfileStat extends StatelessWidget {
             children: <Widget>[
               Text(
                 value,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: context.bm.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(label, style: AppTextStyles.caption),
+              Text(label, style: context.bmText.caption),
             ],
           ),
         ),
@@ -432,8 +560,8 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 2, bottom: 8),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.textTertiary,
+        style: TextStyle(
+          color: context.bm.textTertiary,
           fontSize: 11,
           fontWeight: FontWeight.w800,
         ),
@@ -442,28 +570,22 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-class _SwitchMock extends StatelessWidget {
-  const _SwitchMock();
+/// Real, persisted-on-device toggle. NOTE: only the preference is stored; the biometric prompt itself is not
+/// wired yet (see UI_PLACEHOLDERS.md).
+class _BiometricSwitch extends ConsumerWidget {
+  const _BiometricSwitch();
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.success,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: const SizedBox(
-        width: 36,
-        height: 20,
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: EdgeInsets.only(right: 3),
-            child: CircleAvatar(
-              radius: 7,
-              backgroundColor: Colors.white,
-            ),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(localToggleProvider('biometric_login'));
+    return MergeSemantics(
+      child: Semantics(
+        label: 'Biometric login',
+        child: Switch(
+          value: on,
+          activeThumbColor: context.bm.success,
+          onChanged: (v) =>
+              ref.read(localToggleProvider('biometric_login').notifier).set(v),
         ),
       ),
     );

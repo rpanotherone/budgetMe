@@ -1,0 +1,130 @@
+import 'package:budgetme/core/widgets/inputs/bm_otp_boxes.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// A 6-digit one-time-code input drawn with [BmOtpBoxes]. One real (invisible) text field sits under the boxes, so
+/// typing, the numeric keyboard, autofill and pasting a whole code (spaces and dashes are dropped, extra digits
+/// ignored) all work. Screen readers get the field as "Verification code" and each box as "Digit n of 6".
+class BmOtpInput extends StatefulWidget {
+  const BmOtpInput({
+    required this.controller,
+    this.length = 6,
+    this.hasError = false,
+    this.onChanged,
+    this.onSubmitted,
+    this.enabled = true,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final int length;
+  final bool hasError;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool enabled;
+
+  @override
+  State<BmOtpInput> createState() => _BmOtpInputState();
+}
+
+class _BmOtpInputState extends State<BmOtpInput> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+    widget.controller.addListener(_refresh);
+  }
+
+  void _refresh() => setState(() {});
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_refresh);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.controller.text;
+    final values = List<String>.generate(
+      widget.length,
+      (i) => i < text.length ? text[i] : '',
+    );
+    final active = _focus.hasFocus
+        ? (text.length < widget.length ? text.length : widget.length - 1)
+        : null;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled ? _focus.requestFocus : null,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          BmOtpBoxes(
+            values: values,
+            activeIndex: active,
+            hasError: widget.hasError,
+            semanticLabels: List<String>.generate(
+              widget.length,
+              (i) => 'Digit ${i + 1} of ${widget.length}',
+            ),
+          ),
+          // The real input: invisible, but focusable/pasteable/accessible.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.01,
+              child: Semantics(
+                label: 'Verification code',
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  enabled: widget.enabled,
+                  autofillHints: const <String>[AutofillHints.oneTimeCode],
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  showCursor: false,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  inputFormatters: <TextInputFormatter>[
+                    _DigitsOnly(widget.length),
+                  ],
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    isCollapsed: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keeps digits only and at most [max] of them, so a pasted "123 456" or "123-456" becomes 123456.
+class _DigitsOnly extends TextInputFormatter {
+  _DigitsOnly(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > max) digits = digits.substring(0, max);
+    return TextEditingValue(
+      text: digits,
+      selection: TextSelection.collapsed(offset: digits.length),
+    );
+  }
+}

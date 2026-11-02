@@ -1,8 +1,10 @@
+import 'package:budgetme/core/widgets/buttons/bm_back_button.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart'
     show loginPath;
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
@@ -27,6 +29,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
 
   bool _loading = false;
   bool _resetRequested = false;
+  bool _resetDone = false;
+  String? _passwordError;
   bool _passwordVisible = false;
   String? _devResetToken;
 
@@ -54,13 +58,24 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   }
 
   Future<void> _resetPassword() async {
+    if (_loading || _resetTokenController.text.trim().isEmpty) {
+      return;
+    }
+    final passwordError = validateNewPassword(_passwordController.text);
+    if (passwordError != null) {
+      setState(() => _passwordError = passwordError);
+      return;
+    }
     await _guard(() async {
-      await ref.read(authRepositoryProvider).resetPassword(
-            resetToken: _resetTokenController.text,
+      await ref
+          .read(authRepositoryProvider)
+          .resetPassword(
+            resetToken: _resetTokenController.text.trim(),
             newPassword: _passwordController.text,
           );
       if (mounted) {
-        context.go(loginPath);
+        // success state (UX-THEME-6): password updated; other sessions were revoked by the server
+        setState(() => _resetDone = true);
       }
     });
   }
@@ -73,9 +88,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(error))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(apiErrorMessage(error))));
       }
     } finally {
       if (mounted) {
@@ -86,42 +101,95 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _success(BuildContext context) {
+    final c = context.bm;
     return BmScreen(
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            IconButton.filledTonal(
-              tooltip: 'Back',
-              onPressed: () => context.go(loginPath),
-              icon: const Icon(Icons.arrow_back_rounded),
-            ),
             const SizedBox(height: 22),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.amber.withValues(alpha: 0.18),
-                border:
-                    Border.all(color: AppColors.amber.withValues(alpha: 0.35)),
+                color: c.success.withValues(alpha: 0.18),
+                border: Border.all(color: c.success.withValues(alpha: 0.35)),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const SizedBox(
+              child: SizedBox(
                 width: 52,
                 height: 52,
                 child: Icon(
-                  Icons.lock_open_rounded,
-                  color: Color(0xFFFCD34D),
+                  Icons.check_rounded,
+                  color: c.successText,
                   size: 30,
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            const Text('Forgot password?', style: AppTextStyles.pageTitle),
+            Text('Password updated', style: context.bmText.pageTitle),
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                'Password reset successfully.',
+                style: TextStyle(
+                  color: c.successText,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
+              "You've been signed out on your other devices.",
+              style: context.bmText.caption,
+            ),
+            const SizedBox(height: 24),
+            BmButton(
+              label: 'Back to Login',
+              onPressed: () => context.go(loginPath),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_resetDone) {
+      return _success(context);
+    }
+    return BmScreen(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            BmBackButton(onPressed: () => context.go(loginPath)),
+            const SizedBox(height: 22),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.bm.amber.withValues(alpha: 0.18),
+                border: Border.all(
+                  color: context.bm.amber.withValues(alpha: 0.35),
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: Icon(
+                  Icons.lock_open_rounded,
+                  color: context.bm.amberText,
+                  size: 30,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('Forgot password?', style: context.bmText.pageTitle),
+            const SizedBox(height: 6),
+            Text(
               'Request a reset token, then set a new password for your account.',
-              style: AppTextStyles.body,
+              style: context.bmText.body,
             ),
             const SizedBox(height: 26),
             BmStepIndicator(
@@ -148,8 +216,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                   _devResetToken == null
                       ? 'If the account exists, a reset code was sent. Enter it below.'
                       : 'Development reset token: $_devResetToken',
-                  style: const TextStyle(
-                    color: Color(0xFF6EE7B7),
+                  style: TextStyle(
+                    color: context.bm.successText,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -161,6 +229,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 label: 'Reset token',
                 hint: 'Enter the reset code you received',
                 icon: Icons.key_rounded,
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 14),
               BmTextField(
@@ -169,6 +238,15 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 hint: '••••••••',
                 icon: Icons.lock_rounded,
                 obscureText: !_passwordVisible,
+                errorText: _passwordError,
+                autofillHints: const <String>[AutofillHints.newPassword],
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _resetPassword(),
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                },
                 trailing: IconButton(
                   tooltip: _passwordVisible ? 'Hide password' : 'Show password',
                   onPressed: () {
@@ -180,7 +258,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     _passwordVisible
                         ? Icons.visibility_rounded
                         : Icons.visibility_off_rounded,
-                    color: AppColors.textTertiary,
+                    color: context.bm.textTertiary,
                     size: 18,
                   ),
                 ),
@@ -188,7 +266,10 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               const SizedBox(height: 18),
               BmButton(
                 label: _loading ? 'Saving...' : 'Reset Password',
-                onPressed: _loading ? null : _resetPassword,
+                // Continue stays disabled until a code is typed (UX-THEME-6)
+                onPressed: _loading || _resetTokenController.text.trim().isEmpty
+                    ? null
+                    : _resetPassword,
               ),
             ],
             const SizedBox(height: 8),

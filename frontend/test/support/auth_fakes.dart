@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/features/auth/data/auth_models.dart';
 import 'package:budgetme/features/auth/data/auth_repository.dart';
@@ -14,6 +16,15 @@ class FakeAuthRepository extends AuthRepository {
   int loginCalls = 0;
   int otpCalls = 0;
   int forgotCalls = 0;
+
+  /// When set, the next sendOtp throws it (and clears it).
+  Object? otpError;
+
+  /// When set, the next login throws it (and clears it).
+  Object? loginError;
+
+  /// When set, login waits for it (simulates a slow request).
+  Completer<void>? loginGate;
   String? devOtp;
   String? devResetToken;
 
@@ -34,12 +45,23 @@ class FakeAuthRepository extends AuthRepository {
     required String password,
   }) async {
     loginCalls++;
+    await loginGate?.future;
+    final err = loginError;
+    if (err != null) {
+      loginError = null;
+      throw err;
+    }
     throw DioException(requestOptions: RequestOptions(path: '/login'));
   }
 
   @override
   Future<OtpSendResponse> sendOtp(String destination) async {
     otpCalls++;
+    final err = otpError;
+    if (err != null) {
+      otpError = null;
+      throw err;
+    }
     return OtpSendResponse(
       destination: destination,
       expiresInSeconds: 300,

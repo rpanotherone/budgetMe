@@ -1,9 +1,11 @@
-import 'package:budgetme/core/theme/app_colors.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 class GroupsPage extends StatelessWidget {
@@ -13,7 +15,11 @@ class GroupsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MasterPageShell(
       title: 'Groups',
-      trailing: const Icon(Icons.add_rounded, color: AppColors.textSecondary),
+      trailing: BmIconAction(
+        icon: Icons.add_rounded,
+        tooltip: 'Create group',
+        onPressed: comingSoon(context, 'Create group'),
+      ),
       children: const <Widget>[
         MasterSectionLabel('My groups'),
         _GroupCards(),
@@ -31,11 +37,11 @@ class _GroupCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: <Widget>[
         _GroupCard(
           icon: Icons.home_rounded,
-          color: AppColors.brand,
+          color: context.bm.brand,
           title: 'Singh Family',
           subtitle: '4 members | Personal',
           role: 'Admin',
@@ -45,7 +51,7 @@ class _GroupCards extends StatelessWidget {
         SizedBox(height: 8),
         _GroupCard(
           icon: Icons.business_rounded,
-          color: AppColors.success,
+          color: context.bm.success,
           title: 'Acme Expenses',
           subtitle: '8 members | Business',
           role: 'Editor',
@@ -77,13 +83,23 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ComingSoonTap(
+      label: 'Open $title',
+      child: SizedBox(
+        width: double.infinity,
+        child: _card(context),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return BmCard(
       child: Row(
         children: <Widget>[
           CircleAvatar(
             radius: 22,
             backgroundColor: color.withValues(alpha: selected ? 1 : 0.18),
-            child: Icon(icon, color: Colors.white),
+            child: Icon(icon, color: context.bm.onBrand),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -91,9 +107,10 @@ class _GroupCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(title,
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w900)),
-                Text(subtitle, style: AppTextStyles.caption),
+                    style: TextStyle(
+                        color: context.bm.textPrimary,
+                        fontWeight: FontWeight.w900)),
+                Text(subtitle, style: context.bmText.caption),
               ],
             ),
           ),
@@ -102,9 +119,9 @@ class _GroupCard extends StatelessWidget {
             children: <Widget>[
               BmPill(
                   label: role,
-                  color: selected ? AppColors.lavender : AppColors.success),
+                  color: selected ? context.bm.accent : context.bm.success),
               const SizedBox(height: 4),
-              Text(plans, style: AppTextStyles.caption),
+              Text(plans, style: context.bmText.caption),
             ],
           ),
         ],
@@ -120,41 +137,45 @@ class _MemberList extends StatelessWidget {
   Widget build(BuildContext context) {
     return BmCard(
       child: Column(
-        children: const <Widget>[
+        children: <Widget>[
           _MemberRow(
               initials: 'RS',
-              color: AppColors.brand,
+              color: context.bm.brand,
               name: 'Rahul Sharma',
               subtitle: 'You',
               role: 'Admin'),
           _MemberRow(
               initials: 'PS',
-              color: AppColors.success,
+              color: context.bm.success,
               name: 'Priya Sharma',
               subtitle: 'Joined 3 days ago',
               role: 'Editor'),
           _MemberRow(
               initials: 'AK',
-              color: AppColors.amber,
+              color: context.bm.amber,
               name: 'Amit Kumar',
               subtitle: 'Joined 1 week ago',
               role: 'Viewer'),
-          Divider(color: AppColors.border),
-          Row(
-            children: <Widget>[
-              CircleAvatar(
-                  radius: 15,
-                  backgroundColor: AppColors.field,
-                  child: Icon(Icons.add_rounded,
-                      color: AppColors.lavender, size: 16)),
-              SizedBox(width: 10),
-              Expanded(
-                  child: Text('Invite member',
-                      style: TextStyle(
-                          color: AppColors.lavender,
-                          fontWeight: FontWeight.w800))),
-              Icon(Icons.chevron_right_rounded, color: AppColors.textTertiary),
-            ],
+          Divider(color: context.bm.border),
+          ComingSoonTap(
+            label: 'Invite member',
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                    radius: 15,
+                    backgroundColor: context.bm.field,
+                    child: Icon(Icons.add_rounded,
+                        color: context.bm.accent, size: 16)),
+                SizedBox(width: 10),
+                Expanded(
+                    child: Text('Invite member',
+                        style: TextStyle(
+                            color: context.bm.accent,
+                            fontWeight: FontWeight.w800))),
+                Icon(Icons.chevron_right_rounded,
+                    color: context.bm.textTertiary),
+              ],
+            ),
           ),
         ],
       ),
@@ -186,17 +207,19 @@ class _MemberRow extends StatelessWidget {
           CircleAvatar(
               backgroundColor: color,
               child: Text(initials,
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w900))),
+                  style: TextStyle(
+                      color: context.bm.textPrimary,
+                      fontWeight: FontWeight.w900))),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(name,
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800)),
-                  Text(subtitle, style: AppTextStyles.caption),
+                      style: TextStyle(
+                          color: context.bm.textPrimary,
+                          fontWeight: FontWeight.w800)),
+                  Text(subtitle, style: context.bmText.caption),
                 ]),
           ),
           BmPill(label: role, color: color),
@@ -214,23 +237,24 @@ class _SplitExpenseCard extends StatelessWidget {
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const <Widget>[
-          Text('Goa Trip - Rs 18,000', style: AppTextStyles.sectionTitle),
+        children: <Widget>[
+          Text('Goa Trip - ₹18,000', style: context.bmText.sectionTitle),
           SizedBox(height: 10),
           _SplitRow(
-              name: 'Rahul paid Rs 18,000',
+              name: 'Rahul paid ₹18,000',
               status: 'Paid',
-              color: AppColors.success),
+              color: context.bm.success),
           _SplitRow(
-              name: 'Priya owes Rs 6,000',
+              name: 'Priya owes ₹6,000',
               status: 'Pending',
-              color: AppColors.amber),
+              color: context.bm.amber),
           _SplitRow(
-              name: 'Amit owes Rs 6,000',
+              name: 'Amit owes ₹6,000',
               status: 'Pending',
-              color: AppColors.amber),
+              color: context.bm.amber),
           SizedBox(height: 10),
-          BmButton(label: 'Send reminders', variant: BmButtonVariant.secondary),
+          BmComingSoonButton(
+              label: 'Send reminders', variant: BmButtonVariant.secondary),
         ],
       ),
     );
@@ -254,7 +278,7 @@ class _SplitRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: <Widget>[
-          Expanded(child: Text(name, style: AppTextStyles.body)),
+          Expanded(child: Text(name, style: context.bmText.body)),
           BmPill(label: status, color: color),
         ],
       ),

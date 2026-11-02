@@ -1,13 +1,23 @@
 import 'package:budgetme/app/budgetme_app.dart';
+import 'package:budgetme/core/theme/theme_mode_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-Future<void> bootstrap() async {
+Future<void> bootstrap() => bootstrapWith(const BudgetMeApp());
+
+/// Starts the app with [root] (the real app, or a probe in tool/).
+Future<void> bootstrapWith(Widget root) async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Read the saved appearance BEFORE the first frame so there is no flash of the wrong theme. Never throws.
+  final themeMode = await loadSavedThemeMode();
+
   runApp(
-    const ProviderScope(
-      child: BudgetMeApp(),
+    ProviderScope(
+      overrides: <Override>[
+        initialThemeModeProvider.overrideWithValue(themeMode),
+      ],
+      child: root,
     ),
   );
 }

@@ -1,8 +1,11 @@
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/app_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/app_text_styles.dart';
+import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
+import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
+import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
@@ -40,6 +43,24 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   String? _formError;
   bool _submitting = false;
 
+  // Per-field inline errors (FE-048/FE-057) and the login lockout (BE-042: HTTP 429 + Retry-After).
+  String? _nameError;
+  String? _emailError;
+  String? _phoneError;
+  String? _lockMessage;
+  late final CooldownTimer _lock = CooldownTimer(
+    onTick: () {
+      if (mounted) setState(() {});
+    },
+    onDone: _lockDone,
+  );
+
+  void _lockDone() {
+    if (!mounted) return;
+    setState(() => _lockMessage = null);
+    announcePolite(context, 'You can try logging in again');
+  }
+
   @override
   void didUpdateWidget(RegisterPage oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -51,6 +72,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   void dispose() {
+    _lock.dispose();
     _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
@@ -71,15 +93,31 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Future<void> _submit() async {
+    // double-submit guard (FE-052): ignore taps and Enter while a request runs or the lockout is active
+    if (_submitting || _lock.active) {
+      return;
+    }
     setState(() {
       _formError = null;
+      _nameError = null;
+      _emailError = null;
+      _phoneError = null;
     });
 
     if (!_loginMode) {
-      final passwordLength = _passwordController.text.length;
-      if (passwordLength < 8 || passwordLength > 100) {
+      final nameError = validateFullName(_fullNameController.text);
+      final emailError = validateEmail(_emailController.text);
+      final phoneError = validatePhoneOptional(_phoneController.text);
+      final passwordError = validateNewPassword(_passwordController.text);
+      if (nameError != null ||
+          emailError != null ||
+          phoneError != null ||
+          passwordError != null) {
         setState(() {
-          _formError = 'Password must be between 8 and 100 characters.';
+          _nameError = nameError;
+          _emailError = emailError;
+          _phoneError = phoneError;
+          _formError = passwordError;
         });
         return;
       }
@@ -99,15 +137,23 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         await controller.register(
           email: _emailController.text,
           password: _passwordController.text,
-          fullName: _fullNameController.text,
-          phone: _phoneController.text,
+          fullName: _fullNameController.text.trim(),
+          phone: _phoneController.text.trim().isEmpty
+              ? null
+              : normalizePhone(_phoneController.text),
         );
       }
     } catch (error) {
       if (mounted) {
-        setState(() {
-          _formError = apiErrorMessage(error);
-        });
+        if (_loginMode && isTooManyRequests(error)) {
+          // A throttle, not a failure: keep what the user typed, never touch the session, never show "offline".
+          setState(() => _lockMessage = apiErrorMessage(error));
+          _lock.start(rateLimitWaitSeconds(error, fallback: 900, max: 3600));
+        } else {
+          setState(() {
+            _formError = apiErrorMessage(error);
+          });
+        }
       }
       return;
     } finally {
@@ -142,10 +188,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   _PasswordStrength get _passwordStrength {
     final password = _passwordController.text;
     if (password.isEmpty) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Required',
         value: 0.05,
-        color: AppColors.textTertiary,
+        color: context.bm.textTertiary,
       );
     }
 
@@ -169,32 +215,40 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       score++;
     }
 
+    if (passwordByteLength(password) > maxPasswordBytes ||
+        password.runes.length > maxPasswordChars) {
+      return _PasswordStrength(
+        label: 'Too long',
+        value: 0.2,
+        color: context.bm.danger,
+      );
+    }
     if (password.length < 8) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Too short',
         value: 0.2,
-        color: AppColors.danger,
+        color: context.bm.danger,
       );
     }
     if (score <= 3) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Weak',
         value: 0.4,
-        color: AppColors.danger,
+        color: context.bm.danger,
       );
     }
     if (score <= 5) {
-      return const _PasswordStrength(
+      return _PasswordStrength(
         label: 'Good',
         value: 0.7,
-        color: AppColors.amber,
+        color: context.bm.amber,
       );
     }
 
-    return const _PasswordStrength(
+    return _PasswordStrength(
       label: 'Strong',
       value: 1,
-      color: AppColors.success,
+      color: context.bm.success,
     );
   }
 
@@ -223,14 +277,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             const SizedBox(height: 28),
             Text(
               _loginMode ? 'Welcome back' : 'Create account',
-              style: AppTextStyles.pageTitle,
+              style: context.bmText.pageTitle,
             ),
             const SizedBox(height: 4),
             Text(
               _loginMode
                   ? 'Log in with your registered email or phone'
                   : 'Join thousands managing money smarter',
-              style: AppTextStyles.caption,
+              style: context.bmText.caption,
             ),
             const SizedBox(height: 24),
             if (!_loginMode) ...<Widget>[
@@ -239,7 +293,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 label: 'Full name',
                 hint: 'Your full name',
                 icon: Icons.person_rounded,
-                onChanged: (_) => _clearError(),
+                errorText: _nameError,
+                autofillHints: const <String>[AutofillHints.name],
+                textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  _clearError();
+                  if (_nameError != null) setState(() => _nameError = null);
+                },
               ),
               const SizedBox(height: 14),
             ],
@@ -249,7 +309,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
-              onChanged: (_) => _clearError(),
+              errorText: _emailError,
+              autofillHints: <String>[
+                _loginMode ? AutofillHints.username : AutofillHints.email,
+              ],
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                _clearError();
+                if (_emailError != null) setState(() => _emailError = null);
+              },
             ),
             if (!_loginMode) ...<Widget>[
               const SizedBox(height: 14),
@@ -257,9 +325,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 controller: _phoneController,
                 label: 'Phone number',
                 hint: '9876543210',
-                prefixText: '+91  ',
                 keyboardType: TextInputType.phone,
-                onChanged: (_) => _clearError(),
+                errorText: _phoneError,
+                autofillHints: const <String>[AutofillHints.telephoneNumber],
+                textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  _clearError();
+                  if (_phoneError != null) setState(() => _phoneError = null);
+                },
               ),
             ],
             const SizedBox(height: 14),
@@ -270,6 +343,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               icon: Icons.lock_rounded,
               obscureText: !_passwordVisible,
               onChanged: _onPasswordChanged,
+              autofillHints: <String>[
+                _loginMode ? AutofillHints.password : AutofillHints.newPassword,
+              ],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(), // Enter submits (FE-056)
               trailing: IconButton(
                 tooltip: _passwordVisible ? 'Hide password' : 'Show password',
                 onPressed: () {
@@ -281,7 +359,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   _passwordVisible
                       ? Icons.visibility_rounded
                       : Icons.visibility_off_rounded,
-                  color: AppColors.textTertiary,
+                  color: context.bm.textTertiary,
                   size: 18,
                 ),
               ),
@@ -291,9 +369,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Password strength',
-                    style: AppTextStyles.caption,
+                    style: context.bmText.caption,
                   ),
                   Text(
                     _passwordStrength.label,
@@ -312,23 +390,38 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   value: _passwordStrength.value,
                   minHeight: 6,
                   color: _passwordStrength.color,
-                  backgroundColor: AppColors.textPrimary.withValues(alpha: 0.1),
+                  backgroundColor:
+                      context.bm.textPrimary.withValues(alpha: 0.1),
                 ),
               ),
             ],
             if (_formError != null) ...<Widget>[
               const SizedBox(height: 16),
-              _AuthErrorBanner(message: _formError!),
+              BmErrorBanner(message: _formError!),
+            ],
+            if (_lockMessage != null) ...<Widget>[
+              const SizedBox(height: 16),
+              BmWarningBanner(
+                message: 'Too many failed login attempts.',
+                body: 'Try again in ${spokenWait(_lock.remaining)}.',
+              ),
             ],
             const SizedBox(height: 20),
-            BmButton(
-              label: loading
-                  ? 'Please wait...'
-                  : _loginMode
-                      ? 'Log In'
-                      : 'Create Account',
-              onPressed: loading ? null : _submit,
-            ),
+            if (_loginMode && _lock.active)
+              BmCountdownButton(
+                remaining: _lock.remaining,
+                semanticsAction: 'Log in',
+                spokenStep: 60,
+              )
+            else
+              BmButton(
+                label: loading
+                    ? 'Please wait...'
+                    : _loginMode
+                        ? 'Log In'
+                        : 'Create Account',
+                onPressed: loading ? null : _submit,
+              ),
             const SizedBox(height: 8),
             if (_loginMode)
               BmButton(
@@ -341,20 +434,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 child: Text.rich(
                   TextSpan(
                     text: 'By registering, you agree to our ',
-                    children: const <InlineSpan>[
+                    children: <InlineSpan>[
                       TextSpan(
                         text: 'Terms',
-                        style: TextStyle(color: AppColors.lavender),
+                        style: TextStyle(color: context.bm.accent),
                       ),
                       TextSpan(text: ' & '),
                       TextSpan(
                         text: 'Privacy Policy',
-                        style: TextStyle(color: AppColors.lavender),
+                        style: TextStyle(color: context.bm.accent),
                       ),
                     ],
                   ),
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.caption,
+                  style: context.bmText.caption,
                 ),
               ),
             const SizedBox(height: 16),
@@ -363,17 +456,24 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 onPressed: loading
                     ? null
                     : () {
+                        // The mode lives in the URL (replace, not push: Back must not step through toggles) so a
+                        // reload or a shared link keeps it.
+                        final router = GoRouter.maybeOf(context);
                         setState(() {
-                          _loginMode = !_loginMode;
                           _formError = null;
+                          if (router == null) {
+                            _loginMode =
+                                !_loginMode; // no router (isolated widget): local toggle
+                          }
                         });
+                        router?.replace(_loginMode ? '/register' : loginPath);
                       },
                 child: Text(
                   _loginMode
                       ? 'Need an account? Register'
                       : 'Already have an account? Log in',
-                  style: const TextStyle(
-                    color: AppColors.lavender,
+                  style: TextStyle(
+                    color: context.bm.accent,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -382,53 +482,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             Center(
               child: TextButton(
                 onPressed: loading ? null : () => context.go('/otp'),
-                child: const Text(
+                child: Text(
                   'Use OTP instead',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AuthErrorBanner extends StatelessWidget {
-  const _AuthErrorBanner({
-    required this.message,
-  });
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.12),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const Icon(
-              Icons.error_outline_rounded,
-              color: Color(0xFFFCA5A5),
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: Color(0xFFFCA5A5),
-                  fontSize: 13,
-                  height: 1.35,
-                  fontWeight: FontWeight.w700,
+                  style: TextStyle(color: context.bm.textSecondary),
                 ),
               ),
             ),
@@ -463,22 +519,22 @@ class _OfflineBanner extends StatelessWidget {
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF3B2F0B),
+          color: context.bm.warningContainer,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: const Color(0xFFFCD34D)),
+          border: Border.all(color: context.bm.amberText),
         ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             children: <Widget>[
-              const Icon(Icons.cloud_off_rounded,
-                  color: Color(0xFFFCD34D), size: 20),
+              Icon(Icons.cloud_off_rounded,
+                  color: context.bm.amberText, size: 20),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "Can't reach the server. Your session is kept — retry when you're back online.",
                   style: TextStyle(
-                    color: Color(0xFFFDE68A),
+                    color: context.bm.onWarningContainer,
                     fontSize: 13,
                     height: 1.35,
                   ),

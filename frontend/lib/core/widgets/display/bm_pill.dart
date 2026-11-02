@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 class BmPill extends StatelessWidget {
@@ -13,6 +13,21 @@ class BmPill extends StatelessWidget {
   final Color color;
   final IconData? icon;
 
+  /// Label colour by role: danger/success/amber pills use their *Text roles (D-4); accent/brand pills use
+  /// textPrimary on dark (D-7: the icon keeps the lavender) and accentText on light; anything else is made legible.
+  Color _labelColor(BuildContext context) {
+    final c = context.bm;
+    if (color == c.danger) return c.dangerText;
+    if (color == c.success) return c.successText;
+    if (color == c.amber) return c.amberText;
+    if (color == c.brand || color == c.accent) {
+      return Theme.of(context).brightness == Brightness.dark
+          ? c.textPrimary
+          : c.accentText;
+    }
+    return c.legible(color);
+  }
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
@@ -26,13 +41,17 @@ class BmPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (icon != null) ...<Widget>[
-              Icon(icon, size: 13, color: color),
+              Icon(
+                icon,
+                size: 13,
+                color: color == context.bm.brand ? context.bm.accent : color,
+              ),
               const SizedBox(width: 4),
             ],
             Text(
               label,
               style: TextStyle(
-                color: color == AppColors.brand ? AppColors.lavender : color,
+                color: _labelColor(context),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),

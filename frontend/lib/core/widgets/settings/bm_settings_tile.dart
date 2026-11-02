@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/app_colors.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +9,8 @@ class BmSettingsTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.onTap,
+    this.semanticHint,
     this.showDivider = true,
     super.key,
   });
@@ -18,14 +20,20 @@ class BmSettingsTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// When set the whole row is tappable (button semantics, labelled with [title]).
+  final VoidCallback? onTap;
+
+  /// Screen-reader hint announced after the label (for example "Opens appearance options").
+  final String? semanticHint;
   final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final row = DecoratedBox(
       decoration: BoxDecoration(
         border: showDivider
-            ? const Border(bottom: BorderSide(color: AppColors.border))
+            ? Border(bottom: BorderSide(color: context.bm.border))
             : null,
       ),
       child: Padding(
@@ -40,7 +48,7 @@ class BmSettingsTile extends StatelessWidget {
               child: SizedBox(
                 width: 32,
                 height: 32,
-                child: Icon(icon, color: iconColor, size: 18),
+                child: Icon(icon, color: context.bm.glyphOn(iconColor), size: 18),
               ),
             ),
             const SizedBox(width: 12),
@@ -50,8 +58,8 @@ class BmSettingsTile extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -60,8 +68,8 @@ class BmSettingsTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
-                        color: AppColors.textTertiary,
+                      style: TextStyle(
+                        color: context.bm.textTertiary,
                         fontSize: 11,
                       ),
                     ),
@@ -70,13 +78,24 @@ class BmSettingsTile extends StatelessWidget {
               ),
             ),
             trailing ??
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textTertiary,
+                  color: context.bm.textTertiary,
                 ),
           ],
         ),
       ),
+    );
+    if (onTap == null) {
+      return row;
+    }
+    return Semantics(
+      button: true,
+      hint: semanticHint,
+      label: subtitle == null ? title : '$title, $subtitle',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(onTap: onTap, child: row),
     );
   }
 }

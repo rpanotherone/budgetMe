@@ -57,3 +57,27 @@ afterwards, so a web reload on `/#/register?mode=login` (the login form) or an a
 survives; targets the user may not open (e.g. a protected page while signed out) fall back to the normal entry point.
 If the server cannot be reached at startup while tokens are stored, the app shows the login form with a "Can't reach the
 server" banner and a Retry action; the stored session is left untouched.
+
+## Appearance (theme mode)
+
+The app follows the device (System default) until the user picks Light or Dark in Profile > Preferences > Appearance.
+The choice is stored with `shared_preferences` under `budgetme.themeMode` and read before the first frame; on web
+`index.html` pre-paints the page colour from `localStorage` (`flutter.budgetme.themeMode`) or `prefers-color-scheme`.
+
+## Tests
+
+Run as two separate commands (`flutter pub get` may exit non-zero on Windows without Developer Mode; that is harmless):
+
+```text
+flutter analyze
+flutter test
+```
+
+Widget/golden tests load the real Roboto and Material icon fonts from the Flutter SDK (`FLUTTER_ROOT`, set by the
+`flutter` tool). The dark goldens in `test/core/theme/goldens` must match; regenerate them only for an intended dark
+change: `flutter test --update-goldens test/core/theme/dark_goldens_test.dart`.
+
+## Previewing mock states
+
+In non-release builds `?mock=loading|empty|error|overBudget|data` on `/home` and `/transactions` shows that state, for
+example `http://localhost:8096/#/home?mock=overBudget`.
