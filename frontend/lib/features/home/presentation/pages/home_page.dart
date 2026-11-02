@@ -34,12 +34,29 @@ class HomePage extends ConsumerWidget {
       floatingActionButton: MergeSemantics(
         child: Semantics(
           label: 'Add expense',
-          child: FloatingActionButton(
-            onPressed: () => context.push('/add-expense'),
-            backgroundColor: context.bm.brand,
-            foregroundColor: context.bm.onBrand,
-            shape: const CircleBorder(),
-            child: const Icon(Icons.add_rounded),
+          child: DecoratedBox(
+            // Soft brand glow like the approved frames, instead of the default Material elevation ring.
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: context.bm.brand.withValues(alpha: 0.4),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: FloatingActionButton(
+              onPressed: () => context.push('/add-expense'),
+              backgroundColor: context.bm.brand,
+              foregroundColor: context.bm.onBrand,
+              elevation: 0,
+              focusElevation: 0,
+              hoverElevation: 0,
+              highlightElevation: 0,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add_rounded),
+            ),
           ),
         ),
       ),
@@ -66,8 +83,12 @@ class HomePage extends ConsumerWidget {
         child: Column(children: <Widget>[const _HomeHeader(), view]),
       );
     }
+    // Fixed header carries the summary card and the stat cards (UX-THEME-7 frame 1).
     return Column(
-      children: <Widget>[const _HomeHeader(), Expanded(child: view)],
+      children: <Widget>[
+        _HomeHeader(data: dashboard.valueOrNull),
+        Expanded(child: view),
+      ],
     );
   }
 }
@@ -82,56 +103,25 @@ class _HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
-    final stats = <Widget>[
-      _QuickStatCard(
-        label: 'Income',
-        value: formatInr(data.income),
-        color: context.bm.success,
-      ),
-      _QuickStatCard(
-        label: 'Expense',
-        value: formatInr(data.spent),
-        color: context.bm.danger,
-      ),
-      _QuickStatCard(
-        label: 'Savings',
-        value: formatInr(data.savings),
-        color: context.bm.accent,
-      ),
-    ];
     final content = Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _BudgetSummaryCard(data: data),
-          const SizedBox(height: 12),
-          // Stat cards stack at 1.5x text and above (UX-THEME-7 v1.1).
-          if (stack)
-            Column(
-              children: <Widget>[
-                for (var i = 0; i < stats.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(height: 8),
-                  SizedBox(width: double.infinity, child: stats[i]),
-                ],
-              ],
-            )
-          else
-            Row(
-              children: <Widget>[
-                for (var i = 0; i < stats.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: stats[i]),
-                ],
-              ],
-            ),
-          const SizedBox(height: 16),
+          // Scroll-everything layout: the summary lives in the body; otherwise it is in the fixed header.
+          if (!scrollable) ...<Widget>[
+            _SummaryBlock(data: data),
+            const SizedBox(height: 16),
+          ],
           if (data.insight != null) ...<Widget>[
             _AiInsightBanner(text: data.insight!),
             const SizedBox(height: 16),
           ],
-          const _SectionHeader(title: 'Top Categories'),
+          _SectionHeader(
+            title: 'Top Categories',
+            seeAllLabel: 'See all budget plans',
+            onSeeAll: () => context.go('/budget-plan'),
+          ),
           const SizedBox(height: 8),
           _TopCategoriesCard(categories: data.topCategories),
           const SizedBox(height: 16),
@@ -150,8 +140,65 @@ class _HomeContent extends StatelessWidget {
   }
 }
 
+/// Summary card + the three stat cards (UX-THEME-7): in the fixed header, or in the body when the page scrolls whole.
+class _SummaryBlock extends StatelessWidget {
+  const _SummaryBlock({required this.data});
+
+  final DashboardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
+    final stats = <Widget>[
+      _QuickStatCard(
+        label: 'Income',
+        value: formatInr(data.income),
+        color: context.bm.successText,
+      ),
+      _QuickStatCard(
+        label: 'Expense',
+        value: formatInr(data.spent),
+        color: context.bm.dangerText,
+      ),
+      _QuickStatCard(
+        label: 'Savings',
+        value: formatInr(data.savings),
+        color: context.bm.accentText,
+      ),
+    ];
+    return Column(
+      children: <Widget>[
+        _BudgetSummaryCard(data: data),
+        const SizedBox(height: 12),
+        // Stat cards stack at 1.5x text and above (UX-THEME-7 v1.1).
+        if (stack)
+          Column(
+            children: <Widget>[
+              for (var i = 0; i < stats.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: stats[i]),
+              ],
+            ],
+          )
+        else
+          Row(
+            children: <Widget>[
+              for (var i = 0; i < stats.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: stats[i]),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 class _HomeHeader extends ConsumerWidget {
-  const _HomeHeader();
+  const _HomeHeader({this.data});
+
+  /// When set, the summary card and stat cards sit in the (fixed) header under the greeting row.
+  final DashboardData? data;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -163,10 +210,10 @@ class _HomeHeader extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
-        20,
+        16,
         MediaQuery.paddingOf(context).top + bmHeaderTopGap,
-        12,
-        12,
+        16,
+        data == null ? 12 : 16,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -178,86 +225,96 @@ class _HomeHeader extends ConsumerWidget {
           ],
         ),
       ),
-      child: Row(
+      child: Column(
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('$greeting,', style: context.bmText.caption),
-                const SizedBox(height: 2),
-                Text(
-                  displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('$greeting,', style: context.bmText.caption),
+                    const SizedBox(height: 2),
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.bm.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          BmTap(
-            label: 'Notifications',
-            onTap: () => context.push('/notifications'),
-            borderRadius: BorderRadius.circular(24),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: context.bm.card,
-                  child: Icon(
-                    Icons.notifications_rounded,
-                    color: context.bm.textSecondary,
-                    size: 18,
-                  ),
+              ),
+              BmTap(
+                label: 'Notifications',
+                onTap: () => context.push('/notifications'),
+                borderRadius: BorderRadius.circular(24),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: context.bm.card,
+                      child: Icon(
+                        Icons.notifications_rounded,
+                        color: context.bm.textSecondary,
+                        size: 18,
+                      ),
+                    ),
+                    Positioned(
+                      top: 1,
+                      right: 2,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: context.bm.danger,
+                          border:
+                              Border.all(color: context.bm.surface, width: 1),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Positioned(
-                  top: 1,
-                  right: 2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: context.bm.danger,
-                      border: Border.all(color: context.bm.surface, width: 1),
-                      shape: BoxShape.circle,
+              ),
+              BmTap(
+                label: 'Open profile',
+                onTap: () => context.go('/profile'),
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: <Color>[context.bm.brand, context.bm.amber],
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    backgroundColor: context.bm.surface,
+                    child: Text(
+                      profile?.initials ?? '?',
+                      style: TextStyle(
+                        color: context.bm.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          BmTap(
-            label: 'Open profile',
-            onTap: () => context.go('/profile'),
-            borderRadius: BorderRadius.circular(24),
-            child: Container(
-              width: 38,
-              height: 38,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: <Color>[context.bm.brand, context.bm.amber],
-                ),
               ),
-              child: CircleAvatar(
-                backgroundColor: context.bm.surface,
-                child: Text(
-                  profile?.initials ?? '?',
-                  style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ),
+            ],
           ),
+          if (data != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
+              child: _SummaryBlock(data: data!),
+            ),
         ],
       ),
     );
@@ -306,10 +363,8 @@ class _BudgetSummaryCard extends StatelessWidget {
       label: '$percent% used',
       color: over
           ? context.bm.danger
-          : (data.budget <= 0 ? context.bm.accent : context.bm.amber),
-      icon: over
-          ? Icons.error_outline_rounded
-          : (data.budget <= 0 ? Icons.speed_rounded : Icons.speed_rounded),
+          : (data.spent <= 0 ? context.bm.accent : context.bm.amber),
+      icon: over ? Icons.error_outline_rounded : Icons.info_rounded,
     );
     final barColor = over ? context.bm.danger : context.bm.amber;
     return DecoratedBox(
@@ -348,23 +403,25 @@ class _BudgetSummaryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              runSpacing: 4,
-              children: <Widget>[
-                Text('Spent: ${formatInr(data.spent)}',
-                    style: context.bmText.caption),
-                const SizedBox(width: 12),
-                if (over)
-                  Text('Over by: ${formatInr(data.overBy)}',
-                      style: context.bmText.caption.copyWith(
-                          color: context.bm.dangerText,
-                          fontWeight: FontWeight.w700))
-                else
-                  Text('Left: ${formatInr(data.left)}',
-                      style: context.bmText.caption),
-              ],
-            ),
+            SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runSpacing: 4,
+                  spacing: 12,
+                  children: <Widget>[
+                    Text('Spent: ${formatInr(data.spent)}',
+                        style: context.bmText.caption),
+                    if (over)
+                      Text('Over by: ${formatInr(data.overBy)}',
+                          style: context.bmText.caption.copyWith(
+                              color: context.bm.dangerText,
+                              fontWeight: FontWeight.w700))
+                    else
+                      Text('Left: ${formatInr(data.left)}',
+                          style: context.bmText.caption),
+                  ],
+                )),
           ],
         ),
       ),
@@ -397,7 +454,7 @@ class _QuickStatCard extends StatelessWidget {
               value,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: context.bm.legible(color),
+                color: color,
                 fontSize: 14,
                 fontWeight: FontWeight.w900,
               ),
@@ -503,7 +560,7 @@ class _SectionHeader extends StatelessWidget {
               child: Text(
                 'See all',
                 style: TextStyle(
-                  color: context.bm.accent,
+                  color: context.bm.accentText,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -526,9 +583,9 @@ class _TopCategoriesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (categories.isEmpty) {
       return _EmptyCard(
-        icon: Icons.pie_chart_outline_rounded,
+        icon: Icons.receipt_long_rounded,
         title: 'No spending yet',
-        message: 'Your top spending categories will appear here.',
+        message: 'Your top categories appear here once you add expenses.',
       );
     }
     return BmCard(
@@ -655,22 +712,26 @@ class _RecentTransactionsList extends ConsumerWidget {
         onAction: () => context.push('/add-expense'),
       );
     }
-    return Column(
-      children: <Widget>[
-        for (var i = 0; i < entries.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(height: 8),
-          _TransactionRow(entry: entries[i], now: now),
+    return BmCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Column(
+        children: <Widget>[
+          for (var i = 0; i < entries.length; i++)
+            _TransactionRow(
+                entry: entries[i], now: now, last: i == entries.length - 1),
         ],
-      ],
+      ),
     );
   }
 }
 
 class _TransactionRow extends StatelessWidget {
-  const _TransactionRow({required this.entry, required this.now});
+  const _TransactionRow(
+      {required this.entry, required this.now, required this.last});
 
   final MoneyEntry entry;
   final DateTime now;
+  final bool last;
 
   @override
   Widget build(BuildContext context) {
@@ -678,52 +739,57 @@ class _TransactionRow extends StatelessWidget {
     final income = entry.type == MoneyEntryType.income;
     final day = relativeDayLabel(entry.date, now);
     final when = day == 'Today' ? 'Today ${timeOfDayLabel(entry.date)}' : day;
-    return BmCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Row(
-        children: <Widget>[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(AppRadius.xs),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border:
+            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          children: <Widget>[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
+              ),
+              child: SizedBox(
+                width: 34,
+                height: 34,
+                child: Icon(entry.category.icon,
+                    color: context.bm.glyph(entry.category.tone), size: 19),
+              ),
             ),
-            child: SizedBox(
-              width: 34,
-              height: 34,
-              child: Icon(entry.category.icon,
-                  color: context.bm.glyph(entry.category.tone), size: 19),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  entry.title,
-                  style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    entry.title,
+                    style: TextStyle(
+                      color: context.bm.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text('${entry.category.name} | $when',
-                    style: context.bmText.caption),
-              ],
+                  const SizedBox(height: 2),
+                  Text('${entry.category.name} | $when',
+                      style: context.bmText.caption),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            formatInr(entry.signedAmount, showPlus: income),
-            style: TextStyle(
-              color: context.bm
-                  .legible(income ? context.bm.success : context.bm.danger),
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
+            const SizedBox(width: 8),
+            Text(
+              formatInr(entry.signedAmount, showPlus: income),
+              style: TextStyle(
+                color: income ? context.bm.successText : context.bm.dangerText,
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

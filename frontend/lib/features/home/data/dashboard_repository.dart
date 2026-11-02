@@ -62,12 +62,13 @@ class MockDashboardRepository implements DashboardRepository {
       case MockScenario.empty:
         return DashboardData(
           monthLabel: monthYear(now),
-          budget: 0,
+          budget: 60000,
           spent: 0,
           income: 0,
           topCategories: const <MockCategory>[],
           recent: const <MoneyEntry>[],
-          insight: null,
+          insight:
+              'Add a few expenses and BudgetMe will start spotting patterns for you.',
         );
       case MockScenario.data:
       case MockScenario.overBudget:
