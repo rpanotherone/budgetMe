@@ -26,7 +26,6 @@ void main() {
           ),
         ),
       );
-      final text = tester.widget<Text>(find.text(message));
       // Taller than one line of 12 px text at this scale means it wrapped.
       expect(tester.getSize(find.text(message)).height, greaterThan(12 * 1.2 * scale));
       expect(tester.takeException(), isNull);

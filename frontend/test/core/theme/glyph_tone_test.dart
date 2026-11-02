@@ -11,10 +11,12 @@ void main() {
     final c = entry.value;
     group('glyph tone (${entry.key})', () {
       for (final t in BmTone.values) {
-        if (entry.key == 'light') test('${t.name} glyph on its 18% tint is >= 3:1 (non-text graphic)', () {
-          final tint = Color.alphaBlend(c.tone(t).withValues(alpha: 0.18), c.card);
-          expect(BmColors.contrastRatio(c.glyph(t), tint), greaterThanOrEqualTo(3.0));
-        });
+        if (entry.key == 'light') {
+          test('${t.name} glyph on its 18% tint is >= 3:1 (non-text graphic)', () {
+            final tint = Color.alphaBlend(c.tone(t).withValues(alpha: 0.18), c.card);
+            expect(BmColors.contrastRatio(c.glyph(t), tint), greaterThanOrEqualTo(3.0));
+          });
+        }
         test('${t.name} glyphOn(raw role) == glyph(tone)', () {
           expect(c.glyphOn(c.tone(t)), c.glyph(t));
         });

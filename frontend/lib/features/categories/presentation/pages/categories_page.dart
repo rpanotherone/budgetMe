@@ -106,7 +106,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
   ];
   int _tab = 0;
   bool _adding = false;
-  final List<_Cat> _cats = _seed();
+  final List<_Cat> _cats = List<_Cat>.of(_seed());
 
   List<_Cat> get _visible => _cats.where((c) {
         return switch (_tab) {
