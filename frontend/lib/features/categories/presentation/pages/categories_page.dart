@@ -145,7 +145,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
           _AddForm(
             parents: _cats.where((c) => !c.income).map((c) => c.name).toList(),
             onSave: _save,
-            onCancel: () => setState(() => _adding = false),
           )
         else if (_visible.isEmpty)
           Padding(
@@ -245,10 +244,9 @@ class _CatRowState extends State<_CatRow> {
 
 class _AddForm extends StatefulWidget {
   const _AddForm(
-      {required this.parents, required this.onSave, required this.onCancel});
+      {required this.parents, required this.onSave});
   final List<String> parents;
   final ValueChanged<_Cat> onSave;
-  final VoidCallback onCancel;
 
   @override
   State<_AddForm> createState() => _AddFormState();
@@ -307,6 +305,52 @@ class _AddFormState extends State<_AddForm> {
                   selectedIndex: _type,
                   onChanged: (i) => setState(() => _type = i)),
               const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: _SelectField<String>(
+                      label: 'Colour',
+                      value: _color,
+                      options: <_Opt<String>>[
+                        for (final (String, String, BmTone) p
+                            in categoryPalette)
+                          _Opt<String>(
+                            p.$1,
+                            p.$2,
+                            Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: context.bm.tone(p.$3),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _color = v),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _SelectField<String>(
+                      label: 'Icon',
+                      value: _icon,
+                      options: <_Opt<String>>[
+                        for (final (String, String, IconData) i in _icons)
+                          _Opt<String>(
+                            i.$1,
+                            i.$2,
+                            Icon(i.$3,
+                                size: 18, color: context.bm.textTertiary),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _icon = v),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Text('Colour', style: context.bmText.caption),
               Semantics(
                 container: true,
@@ -325,57 +369,92 @@ class _AddFormState extends State<_AddForm> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Icon', style: context.bmText.caption),
-              Semantics(
-                container: true,
-                label: 'Icon',
-                child: Wrap(
-                  spacing: 4,
-                  children: <Widget>[
-                    for (final (String, String, IconData) i in _icons)
-                      _IconChoice(
-                        label: i.$2,
-                        icon: i.$3,
-                        selected: _icon == i.$1,
-                        onTap: () => setState(() => _icon = i.$1),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('Parent category', style: context.bmText.caption),
-              const SizedBox(height: 4),
-              Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: context.bm.field,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: DropdownButton<String?>(
-                  value: _parent,
-                  isExpanded: true,
-                  underline: const SizedBox.shrink(),
-                  items: <DropdownMenuItem<String?>>[
-                    const DropdownMenuItem<String?>(
-                        value: null, child: Text('None (top level)')),
-                    for (final String p in widget.parents)
-                      DropdownMenuItem<String?>(value: p, child: Text(p)),
-                  ],
-                  onChanged: (v) => setState(() => _parent = v),
-                ),
+              _SelectField<String?>(
+                label: 'Parent category',
+                value: _parent,
+                options: <_Opt<String?>>[
+                  _Opt<String?>(null, 'None (top level)', _selIcon(context)),
+                  for (final String p in widget.parents)
+                    _Opt<String?>(p, p, _selIcon(context)),
+                ],
+                onChanged: (v) => setState(() => _parent = v),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        // Full-width controls; both buttons are 48 dp tall (FE-062).
+        // Full-width, 48 dp (FE-062). No Cancel: the design has none; Back or another tab leaves the form.
         BmButton(label: 'Save Category', onPressed: _submit),
-        const SizedBox(height: 8),
-        BmButton(
-            label: 'Cancel',
-            variant: BmButtonVariant.ghost,
-            onPressed: widget.onCancel),
+      ],
+    );
+  }
+
+  Widget _selIcon(BuildContext context) =>
+      Icon(Icons.category_rounded, size: 18, color: context.bm.textTertiary);
+}
+
+class _Opt<T> {
+  const _Opt(this.value, this.label, this.leading);
+  final T value;
+  final String label;
+  final Widget leading;
+}
+
+/// Select box as designed (UX-THEME-13): label above, 48 dp field with leading glyph, value and chevron.
+class _SelectField<T> extends StatelessWidget {
+  const _SelectField({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+  final String label;
+  final T value;
+  final List<_Opt<T>> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(label, style: context.bmText.caption),
+        const SizedBox(height: 6),
+        Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: context.bm.field,
+            border: Border.all(color: context.bm.borderStrong),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              isExpanded: true,
+              icon: Icon(Icons.keyboard_arrow_down_rounded,
+                  color: context.bm.textTertiary),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(color: context.bm.textPrimary, fontSize: 14),
+              dropdownColor: context.bm.cardHigh,
+              items: <DropdownMenuItem<T>>[
+                for (final _Opt<T> o in options)
+                  DropdownMenuItem<T>(
+                    value: o.value,
+                    child: Row(children: <Widget>[
+                      o.leading,
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Text(o.label, overflow: TextOverflow.ellipsis)),
+                    ]),
+                  ),
+              ],
+              onChanged: (v) => onChanged(v as T),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -419,53 +498,6 @@ class _Swatch extends StatelessWidget {
                   ? Icon(Icons.check_rounded,
                       size: 18, color: context.bm.background)
                   : null,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _IconChoice extends StatelessWidget {
-  const _IconChoice(
-      {required this.label,
-      required this.icon,
-      required this.selected,
-      required this.onTap});
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      child: BmTap(
-        label: label,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: selected ? context.bm.brandContainer : context.bm.field,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: selected
-                    ? Border.all(color: context.bm.accentText, width: 2)
-                    : null,
-              ),
-              child: Icon(icon,
-                  size: 22,
-                  color: selected
-                      ? context.bm.accentText
-                      : context.bm.textSecondary),
             ),
           ),
         ),
