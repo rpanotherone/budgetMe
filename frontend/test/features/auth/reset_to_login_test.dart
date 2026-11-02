@@ -65,6 +65,8 @@ void main() {
     await tester.tap(find.text('Send Reset Token'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'tok-1');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(2), 'NewPassword456!');
     await tester.tap(find.text('Reset Password'));
     await tester.pumpAndSettle();

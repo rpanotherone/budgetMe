@@ -30,7 +30,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _loading = false;
-  bool _resetRequested = false;
+  int _step = 0; // 0 identify, 1 token, 2 new password (UX-THEME-6)
+  bool get _resetRequested => _step >= 1;
   bool _resetDone = false;
   String? _passwordError;
   bool _passwordVisible = false;
@@ -58,6 +59,20 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     super.dispose();
   }
 
+  /// Back steps through the flow keeping every typed value; from step 1 it leaves for the login form.
+  void _back() {
+    if (_step == 0) {
+      context.go(loginPath);
+      return;
+    }
+    setState(() {
+      _step--;
+      _formError = null;
+      _tokenError = null;
+      _passwordError = null;
+    });
+  }
+
   Future<void> _requestReset() async {
     if (_lock.active) return;
     await _guard(() async {
@@ -65,7 +80,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           .read(authRepositoryProvider)
           .forgotPassword(_destinationController.text);
       setState(() {
-        _resetRequested = true;
+        _step = 1;
         _devResetToken = token;
         if (token != null) {
           _resetTokenController.text = token;
@@ -207,7 +222,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            BmBackButton(onPressed: () => context.go(loginPath)),
+            BmBackButton(onPressed: _back),
             const SizedBox(height: 22),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -236,11 +251,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             ),
             const SizedBox(height: 26),
             BmStepIndicator(
-              currentStep: !_resetRequested
-                  ? 0
-                  : _passwordController.text.isEmpty
-                      ? 1
-                      : 2,
+              currentStep: _step,
               labels: const <String>['Identify', 'Token', 'New password'],
             ),
             const SizedBox(height: 24),
@@ -250,26 +261,27 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
+              enabled: _step == 0,
             ),
             if (_formError != null && !_resetRequested) ...<Widget>[
               const SizedBox(height: 14),
               BmErrorBanner(message: _formError!),
             ],
-            if (_lockMessage != null) ...<Widget>[
+            if (_step == 0 && _lockMessage != null) ...<Widget>[
               const SizedBox(height: 14),
               BmWarningBanner(
                 message: 'Too many reset requests.',
                 body: 'Try again in ${spokenWait(_lock.remaining)}.',
               ),
             ],
-            const SizedBox(height: 18),
-            if (_lock.active)
+            if (_step == 0) const SizedBox(height: 18),
+            if (_step == 0 && _lock.active)
               BmCountdownButton(
                 remaining: _lock.remaining,
                 semanticsAction: 'Send reset token',
                 spokenStep: 60,
               )
-            else
+            else if (_step == 0)
               BmButton(
                 label: _loading ? 'Sending...' : 'Send Reset Token',
                 loading: _loading && !_resetRequested,
@@ -312,6 +324,17 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 errorText: _tokenError,
                 onChanged: (_) => setState(() => _tokenError = null),
               ),
+              if (_step == 1) ...<Widget>[
+                const SizedBox(height: 18),
+                // Continue stays disabled until a code is typed (UX-THEME-6)
+                BmButton(
+                  label: 'Continue',
+                  onPressed: _resetTokenController.text.trim().isEmpty
+                      ? null
+                      : () => setState(() => _step = 2),
+                ),
+              ],
+              if (_step == 2) ...<Widget>[
               const SizedBox(height: 14),
               BmTextField(
                 controller: _passwordController,
@@ -350,11 +373,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               BmButton(
                 label: _loading ? 'Saving...' : 'Reset Password',
                 loading: _loading,
-                // Continue stays disabled until a code is typed (UX-THEME-6)
-                onPressed: _loading || _resetTokenController.text.trim().isEmpty
-                    ? null
-                    : _resetPassword,
+                onPressed: _loading ? null : _resetPassword,
               ),
+            ],
             ],
             const SizedBox(height: 8),
             BmButton(

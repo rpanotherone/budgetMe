@@ -45,7 +45,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Development reset token'), findsNothing);
-      expect(find.text('Reset Password'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Reset Password'), findsNothing);
+      expect(find.text('Send Reset Token'), findsNothing);
     });
 
     testWidgets('dev reset token card when present', (tester) async {
