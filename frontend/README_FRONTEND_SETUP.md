@@ -81,3 +81,8 @@ change: `flutter test --update-goldens test/core/theme/dark_goldens_test.dart`.
 
 In non-release builds `?mock=loading|empty|error|overBudget|data` on `/home` and `/transactions` shows that state, for
 example `http://localhost:8096/#/home?mock=overBudget`.
+
+
+## Windows: stale web plugin registrant (FE-028 / FE-065)
+
+If `flutter pub get` exits non-zero (Windows without Developer Mode enabled), `flutter build web` can silently reuse an OLD generated plugin registrant and ship a web build without newly added plugins (symptom: `MissingPluginException` in the browser console, for example the Appearance choice never saves). Before building web after adding or upgrading any plugin dependency, run `rm -rf frontend/.dart_tool/flutter_build` (or `flutter clean`) and then build. Enabling Windows Developer Mode removes the root cause.
