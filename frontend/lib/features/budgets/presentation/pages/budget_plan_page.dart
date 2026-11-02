@@ -7,6 +7,7 @@ import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/display/bm_dashed_box.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
@@ -155,11 +156,18 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
   @override
   Widget build(BuildContext context) {
     final month = monthYear(ref.watch(clockProvider)());
-    return BmPage(
+    // Plans tab (CTO decision A): system back / Esc steps back from Review; on the first step it is a tab root.
+    return PopScope(
+      canPop: !_review,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _review) setState(() => _review = false);
+      },
+      child: BmPage(
       bottomNavigationBar: const BmBottomNav(),
       body: Column(
         children: <Widget>[
           BmPageHeader(
+            showBack: false,
             title: 'Budget Plan',
             actions: <Widget>[
               BmPill(label: 'Monthly', color: context.bm.accent),
@@ -175,6 +183,8 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
                   BmStepIndicator(
                     currentStep: _review ? 2 : 1,
                     labels: const <String>['Details', 'Allocate', 'Review'],
+                    tappableSteps: const <int>{1},
+                    onStepTap: (_) => setState(() => _review = false),
                   ),
                   const SizedBox(height: 18),
                   _EnvelopeCard(month: month),
@@ -191,6 +201,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -332,11 +343,10 @@ class _UnallocatedCard extends StatelessWidget {
         ? 'Over-allocated by ${formatInr(-unallocated)}'
         : (done ? 'Everything is allocated' : 'Unallocated');
     final color = over ? c.dangerText : (done ? c.successText : c.amberText);
-    final tint = over ? c.danger : (done ? c.success : c.amber);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.1),
-        border: Border.all(color: tint.withValues(alpha: 0.3)),
+        color: c.card,
+        border: Border.all(color: c.border),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Padding(
@@ -382,18 +392,17 @@ class _AllocationRow extends StatelessWidget {
     final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
     final pill = DecoratedBox(
       decoration: BoxDecoration(
-        color: c.tone(cat.tone).withValues(alpha: 0.16),
-        border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppRadius.xs),
+        color: c.tone(cat.tone).withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         child: Text(
           formatInr(allocation.amount),
           style: TextStyle(
             color: c.legible(c.tone(cat.tone)),
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -424,7 +433,9 @@ class _AllocationRow extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            child: Row(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 42),
+              child: Row(
               children: <Widget>[
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -432,8 +443,8 @@ class _AllocationRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: SizedBox(
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     child: Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
                   ),
                 ),
@@ -452,6 +463,7 @@ class _AllocationRow extends StatelessWidget {
                 ),
                 if (!stack) pill,
               ],
+            ),
             ),
           ),
         ),
@@ -485,12 +497,7 @@ class _EmptyAllocations extends StatelessWidget {
               style: context.bmText.caption,
             ),
             const SizedBox(height: 12),
-            BmButton(
-              label: 'Add category',
-              variant: BmButtonVariant.secondary,
-              fullWidth: false,
-              onPressed: onAdd,
-            ),
+            _AddCategoryButton(onTap: onAdd),
           ],
         ),
       ),
@@ -512,24 +519,23 @@ class _AddCategoryButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
         width: double.infinity,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: c.accentText.withValues(alpha: 0.6)),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
+        child: BmDashedBox(
+          color: c.borderStrong,
+          radius: AppRadius.md,
+          minHeight: 48,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 Icon(Icons.add_rounded, color: c.accentText, size: 18),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   'Add category',
                   style: TextStyle(
                     color: c.accentText,
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -546,20 +552,29 @@ class _ThresholdNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(Icons.info_outline_rounded,
-              color: context.bm.amberText, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Alert threshold triggers a notification when spending reaches that percent of your allocation.',
-              style: context.bmText.caption,
+    final c = context.bm;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.amber.withValues(alpha: 0.12),
+        border: Border.all(color: c.amber.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(Icons.info_outline_rounded, color: c.amberText, size: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Alert threshold triggers a notification when spending reaches that percent of your allocation.',
+                style: TextStyle(
+                    color: c.textSecondary, fontSize: 12, height: 1.45),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -587,7 +602,7 @@ class _ReviewRow extends StatelessWidget {
     final status = over
         ? 'Over by ${formatInr(spent - allocation.amount)}'
         : (atThreshold
-            ? '$percent% used  alert at ${allocation.threshold}% reached'
+            ? '$percent% used | alert at ${allocation.threshold}% reached'
             : '$percent% used');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,6 +649,7 @@ class _ReviewRow extends StatelessWidget {
                 return SizedBox(
                   height: 8,
                   child: Stack(
+                    clipBehavior: Clip.none,
                     children: <Widget>[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(99),
@@ -646,9 +662,15 @@ class _ReviewRow extends StatelessWidget {
                       ),
                       Positioned(
                         left: tickX - 1,
-                        top: 0,
-                        bottom: 0,
-                        child: Container(width: 2, color: c.textSecondary),
+                        top: -3,
+                        bottom: -3,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: c.textSecondary,
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                          child: const SizedBox(width: 2),
+                        ),
                       ),
                     ],
                   ),
