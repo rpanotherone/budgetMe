@@ -8,10 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../../support/page_harness.dart';
 
 void main() {
+  storeRegressionTests();
   setUpAll(loadRoboto);
 
   group('parse / serialize', () {
@@ -217,4 +220,43 @@ void main() {
 class _FailingStore implements ThemeModeStore {
   @override
   Future<bool> save(ThemeMode mode) async => false;
+}
+
+// FE-065 regression: the real shared_preferences store must report true and write the key, and report false (not
+// throw) only when the platform storage genuinely fails.
+void storeRegressionTests() {
+  group('SharedPreferencesThemeModeStore (FE-065)', () {
+    test('save writes the key and returns true for every mode', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      const store = SharedPreferencesThemeModeStore();
+      for (final m in ThemeMode.values) {
+        expect(await store.save(m), isTrue);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString(themeModePrefKey), themeModeToString(m));
+        expect(await loadSavedThemeMode(), m);
+      }
+    });
+
+    test('a failing disk returns false instead of throwing', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      SharedPreferencesStorePlatform.instance = _ThrowingStore();
+      SharedPreferences.resetStatic();
+      addTearDown(() {
+        SharedPreferences.resetStatic();
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+      });
+      expect(await const SharedPreferencesThemeModeStore().save(ThemeMode.dark),
+          isFalse);
+      // a fresh start (cache dropped) still reads System: nothing reached the disk
+      SharedPreferences.resetStatic();
+      expect(await loadSavedThemeMode(), ThemeMode.system);
+    });
+  });
+}
+
+class _ThrowingStore extends InMemorySharedPreferencesStore {
+  _ThrowingStore() : super.empty();
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) =>
+      throw StateError('storage unavailable');
 }
