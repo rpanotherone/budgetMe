@@ -1,3 +1,4 @@
+// DEV-ONLY screenshot helper (writes PNGs only when SCREENSHOT_DIR is set). Not part of the app or release builds.
 import 'dart:io';
 import 'dart:ui' as ui;
 

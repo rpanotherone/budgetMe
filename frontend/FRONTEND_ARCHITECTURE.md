@@ -66,7 +66,7 @@ shown as offline; typed input is kept.
   approved token table (`design/theme/tokens.md`). Widgets read `context.bm.<role>` and `context.bmText.<style>`; a guard
   test bans `AppColors.` and `Color(0x` outside `core/theme`. `AppColors` keeps only the owner's brand constants.
 - `buildDarkTheme()` / `buildLightTheme()` share `buildTheme()`. `themeModeProvider` (System default / Light / Dark)
-  is persisted with shared_preferences (`budgetme.themeMode`), read before the first frame (persistence on web release builds is unverified, see FE-065); `web/index.html` pre-paints
+  is persisted with shared_preferences (`budgetme.themeMode`), read before the first frame (persistence is covered by tests; web release re-check pending, see FE-065); `web/index.html` pre-paints
   the page colour. Appearance row + bottom sheet in Profile > Preferences. Sign-out does not reset it.
 - Contrast: `test/core/theme/contrast_test.dart` checks every text/boundary role pair for both themes (AA).
   `dark_goldens_test.dart` pins the dark renderings; regenerate only for an intended dark change.
@@ -126,4 +126,4 @@ These were raised by the UI testers and are accepted and documented rather than 
 - **FE-053, "two inputs per field".** The second input a tester sees per field is Flutter web's accessibility placeholder (the semantics tree), not a duplicate control. Autofill hints are set on the fields.
 - **FE-059, 32 px text buttons on desktop-density web.** Text buttons render at 32 px under Flutter's desktop visual density on web; accepted. Primary and icon actions keep the 48 dp target.
 - **FE-058, Roboto fetched at runtime.** The web build fetches Roboto from fonts.gstatic.com at runtime (CanvasKit default). Bundling the font is deferred to module 17.
-- **FE-065 (open, High): the Appearance choice persistence is unverified on the web release build (the UI Tester saw "Couldn't save your choice" and no localStorage key on a release build; mobile/debug persist). Theming works within a session; the root cause is not yet found.** This is an open bug, not an accepted limitation.
+- **FE-065 (NOT REPRODUCIBLE at the current tip, pending UI Tester re-check on the real login flow).** The UI Tester reported that the Appearance choice was not saved on a web release build (50b5c42). The developer could not reproduce it on the merged tip; storage failures are logged (debugPrint) and covered by tests against the real shared_preferences store. This is not an accepted limitation; it closes on the UI Tester's retest.
