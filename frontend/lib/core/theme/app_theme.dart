@@ -58,16 +58,25 @@ ThemeData buildTheme(BmColors c, ColorScheme scheme, Brightness brightness) {
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       titleTextStyle: TextStyle(
+        fontFamily: 'Roboto',
         color: c.textPrimary,
         fontSize: 24,
         fontWeight: FontWeight.w400,
       ),
-      contentTextStyle: TextStyle(color: c.textSecondary, fontSize: 14),
+      contentTextStyle: TextStyle(
+        fontFamily: 'Roboto',
+        color: c.textSecondary,
+        fontSize: 14,
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       // inverse colours: textPrimary fill, background text
       backgroundColor: c.textPrimary,
-      contentTextStyle: TextStyle(color: c.background, fontSize: 14),
+      contentTextStyle: TextStyle(
+        fontFamily: 'Roboto',
+        color: c.background,
+        fontSize: 14,
+      ),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),

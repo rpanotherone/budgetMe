@@ -51,9 +51,22 @@ class ProfilePage extends ConsumerWidget {
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: BmButton(
-                  label: 'Log In',
-                  onPressed: () => context.go(loginPath),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      'You are signed out.',
+                      style: context.bmText.pageTitle.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: context.bm.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    BmButton(
+                      label: 'Log In',
+                      onPressed: () => context.go(loginPath),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -145,7 +158,7 @@ class _ProfileContent extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${user.email}${user.phone == null ? '' : '  |  ${user.phone}'}',
+                  '${user.email}${user.phone == null ? '' : '  |  ${formatPhoneDisplay(user.phone)}'}',
                   style: context.bmText.caption,
                 ),
                 const SizedBox(height: 12),
@@ -213,6 +226,13 @@ class _ProfileContent extends ConsumerWidget {
                               themeModeLabel(ref.watch(themeModeProvider)),
                           semanticHint: 'Opens appearance options',
                           onTap: () => showAppearanceSheet(context),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.sync_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Sync status',
+                          subtitle: 'All changes synced',
+                          onTap: () => context.push('/sync-status'),
                           showDivider: false,
                         ),
                       ],
@@ -237,23 +257,6 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Fingerprint / Face ID',
                           showDivider: false,
                           trailing: _BiometricSwitch(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  const _SectionLabel('More'),
-                  BmCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: <Widget>[
-                        BmSettingsTile(
-                          icon: Icons.sync_rounded,
-                          iconColor: context.bm.accent,
-                          title: 'Sync status',
-                          subtitle: 'All changes synced',
-                          onTap: () => context.push('/sync-status'),
-                          showDivider: false,
                         ),
                       ],
                     ),
@@ -381,6 +384,20 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
     );
   }
 
+  // error message with an icon (UX-THEME-12: colour is never the only cue)
+  Widget _errorRow(BuildContext context, String message) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.error_rounded,
+                size: 14, color: context.bm.dangerText),
+          ),
+          const SizedBox(width: 6),
+          Flexible(child: Text(message)),
+        ],
+      );
+
   Widget _dialog(BuildContext context, TextStyle textStyle) {
     final c = context.bm;
     OutlineInputBorder border(Color color, double w) => OutlineInputBorder(
@@ -391,6 +408,12 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
     // UX-THEME-12: filled fields, inset label, 2 px focus ring (no notched outline).
     InputDecoration deco(String label) => InputDecoration(
           labelText: label,
+          errorMaxLines: 3,
+          errorStyle: TextStyle(
+            color: c.dangerText,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
           filled: true,
           fillColor: c.field,
           border: border(c.field, 0),
@@ -418,6 +441,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 controller: _name,
                 style: textStyle,
                 decoration: deco('Full name'),
+                errorBuilder: _errorRow,
                 validator: validateFullName,
               ),
               const SizedBox(height: 10),
@@ -426,6 +450,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 style: textStyle,
                 keyboardType: TextInputType.phone,
                 decoration: deco('Phone'),
+                errorBuilder: _errorRow,
                 validator: validatePhoneOptional,
               ),
               const SizedBox(height: 10),
@@ -433,6 +458,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 controller: _currency,
                 style: textStyle,
                 decoration: deco('Currency'),
+                errorBuilder: _errorRow,
                 validator: (v) => (v ?? '').trim().length == 3
                     ? null
                     : 'Use a 3-letter currency code (e.g. INR)',
@@ -442,6 +468,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                 controller: _locale,
                 style: textStyle,
                 decoration: deco('Locale'),
+                errorBuilder: _errorRow,
                 validator: (v) => (v ?? '').trim().length > 10
                     ? 'Locale must be at most 10 characters'
                     : null,
@@ -452,7 +479,7 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
                   liveRegion: true,
                   child: Text(
                     _serverError!,
-                    style: TextStyle(color: context.bm.danger),
+                    style: TextStyle(color: context.bm.dangerText),
                   ),
                 ),
               ],
@@ -583,7 +610,6 @@ class _BiometricSwitch extends ConsumerWidget {
         label: 'Biometric login',
         child: Switch(
           value: on,
-          activeThumbColor: context.bm.success,
           onChanged: (v) =>
               ref.read(localToggleProvider('biometric_login').notifier).set(v),
         ),

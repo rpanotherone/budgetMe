@@ -6,6 +6,7 @@ import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/brand/bm_logo.dart';
 import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
 import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
+import 'package:budgetme/core/widgets/feedback/bm_password_strength.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
@@ -47,6 +48,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   String? _nameError;
   String? _emailError;
   String? _phoneError;
+  String? _passwordError;
   String? _lockMessage;
   late final CooldownTimer _lock = CooldownTimer(
     onTick: () {
@@ -102,6 +104,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       _nameError = null;
       _emailError = null;
       _phoneError = null;
+      _passwordError = null;
     });
 
     if (!_loginMode) {
@@ -117,6 +120,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           _nameError = nameError;
           _emailError = emailError;
           _phoneError = phoneError;
+          _passwordError = passwordError;
           _formError = passwordError;
         });
         return;
@@ -180,77 +184,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   void _onPasswordChanged(String value) {
     _clearError();
+    if (_passwordError != null) setState(() => _passwordError = null);
     if (!_loginMode) {
       setState(() {});
     }
   }
 
-  _PasswordStrength get _passwordStrength {
-    final password = _passwordController.text;
-    if (password.isEmpty) {
-      return _PasswordStrength(
-        label: 'Required',
-        value: 0.05,
-        color: context.bm.textTertiary,
-      );
-    }
-
-    var score = 0;
-    if (password.length >= 8) {
-      score++;
-    }
-    if (password.length >= 12) {
-      score++;
-    }
-    if (RegExp(r'[A-Z]').hasMatch(password)) {
-      score++;
-    }
-    if (RegExp(r'[a-z]').hasMatch(password)) {
-      score++;
-    }
-    if (RegExp(r'\d').hasMatch(password)) {
-      score++;
-    }
-    if (RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
-      score++;
-    }
-
-    if (passwordByteLength(password) > maxPasswordBytes ||
-        password.runes.length > maxPasswordChars) {
-      return _PasswordStrength(
-        label: 'Too long',
-        value: 0.2,
-        color: context.bm.danger,
-      );
-    }
-    if (password.length < 8) {
-      return _PasswordStrength(
-        label: 'Too short',
-        value: 0.2,
-        color: context.bm.danger,
-      );
-    }
-    if (score <= 3) {
-      return _PasswordStrength(
-        label: 'Weak',
-        value: 0.4,
-        color: context.bm.danger,
-      );
-    }
-    if (score <= 5) {
-      return _PasswordStrength(
-        label: 'Good',
-        value: 0.7,
-        color: context.bm.amber,
-      );
-    }
-
-    return _PasswordStrength(
-      label: 'Strong',
-      value: 1,
-      color: context.bm.success,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +249,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               icon: Icons.mail_rounded,
               keyboardType: TextInputType.emailAddress,
               errorText: _emailError,
+              invalid: _loginMode && _formError != null,
               autofillHints: <String>[
                 _loginMode ? AutofillHints.username : AutofillHints.email,
               ],
@@ -324,6 +264,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               BmTextField(
                 controller: _phoneController,
                 label: 'Phone number',
+                icon: Icons.phone_rounded,
                 hint: '9876543210',
                 keyboardType: TextInputType.phone,
                 errorText: _phoneError,
@@ -343,6 +284,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               icon: Icons.lock_rounded,
               obscureText: !_passwordVisible,
               onChanged: _onPasswordChanged,
+              errorText: _passwordError,
+              invalid: _loginMode && _formError != null,
               autofillHints: <String>[
                 _loginMode ? AutofillHints.password : AutofillHints.newPassword,
               ],
@@ -357,8 +300,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 },
                 icon: Icon(
                   _passwordVisible
-                      ? Icons.visibility_rounded
-                      : Icons.visibility_off_rounded,
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
                   color: context.bm.textTertiary,
                   size: 18,
                 ),
@@ -366,34 +309,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             ),
             if (!_loginMode) ...<Widget>[
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(
-                    'Password strength',
-                    style: context.bmText.caption,
-                  ),
-                  Text(
-                    _passwordStrength.label,
-                    style: TextStyle(
-                      color: _passwordStrength.color,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: _passwordStrength.value,
-                  minHeight: 6,
-                  color: _passwordStrength.color,
-                  backgroundColor:
-                      context.bm.textPrimary.withValues(alpha: 0.1),
-                ),
-              ),
+              BmPasswordStrength(password: _passwordController.text),
             ],
             if (_formError != null) ...<Widget>[
               const SizedBox(height: 16),
@@ -415,6 +331,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               )
             else
               BmButton(
+                loading: loading,
                 label: loading
                     ? 'Please wait...'
                     : _loginMode
@@ -461,6 +378,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         final router = GoRouter.maybeOf(context);
                         setState(() {
                           _formError = null;
+                          _passwordError = null;
                           if (router == null) {
                             _loginMode =
                                 !_loginMode; // no router (isolated widget): local toggle
@@ -493,18 +411,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       ),
     );
   }
-}
-
-class _PasswordStrength {
-  const _PasswordStrength({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final double value;
-  final Color color;
 }
 
 class _OfflineBanner extends StatelessWidget {
@@ -542,6 +448,12 @@ class _OfflineBanner extends StatelessWidget {
               ),
               TextButton(
                 onPressed: retrying ? null : onRetry,
+                style: TextButton.styleFrom(
+                  foregroundColor: context.bm.amberText,
+                  disabledForegroundColor: context.bm.amberText,
+                  minimumSize: const Size(48, 48),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                ),
                 child: Text(retrying ? 'Retrying...' : 'Retry'),
               ),
             ],

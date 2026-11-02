@@ -144,6 +144,7 @@ test.describe('login', () => {
     const token = (await h.screenText(page)).match(/Development reset token: ([0-9a-f-]{36})/)[1];
     const newPw = 'BrandNew-Pass-456';
     await h.fillField(page, 'Reset token', token);
+    await h.button(page, 'Continue').click(); // UX-THEME-6: token (step 2) then new password (step 3)
     await h.fillField(page, 'New password', newPw);
     await h.button(page, 'Reset Password').click();
     await expect(h.logInButton(page)).toBeVisible();
