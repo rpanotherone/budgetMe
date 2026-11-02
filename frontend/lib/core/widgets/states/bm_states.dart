@@ -13,6 +13,8 @@ class BmEmptyState extends StatelessWidget {
     this.icon = Icons.inbox_rounded,
     this.actionLabel,
     this.onAction,
+    this.muted = false,
+    this.primaryAction = false,
     super.key,
   });
 
@@ -22,15 +24,22 @@ class BmEmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Neutral (textTertiary) icon instead of the accent one, as the Transactions empty / no-results frames show.
+  final bool muted;
+
+  /// Filled (primary) action button instead of the outlined one.
+  final bool primaryAction;
+
   @override
   Widget build(BuildContext context) {
     return _StateBody(
       icon: icon,
-      iconColor: context.bm.accent,
+      iconColor: muted ? context.bm.textTertiary : context.bm.accent,
       title: title,
       message: message,
       actionLabel: actionLabel,
       onAction: onAction,
+      primaryAction: primaryAction,
     );
   }
 }
@@ -71,6 +80,7 @@ class _StateBody extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.isError = false,
+    this.primaryAction = false,
   });
 
   final IconData icon;
@@ -80,6 +90,7 @@ class _StateBody extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool isError;
+  final bool primaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +123,9 @@ class _StateBody extends StatelessWidget {
                   label: actionLabel!,
                   onPressed: onAction,
                   fullWidth: false,
-                  variant: BmButtonVariant.secondary,
+                  variant: primaryAction
+                      ? BmButtonVariant.primary
+                      : BmButtonVariant.secondary,
                 ),
               ],
             ],

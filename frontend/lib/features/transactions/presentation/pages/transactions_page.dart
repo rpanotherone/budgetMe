@@ -6,6 +6,7 @@ import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
@@ -58,12 +59,29 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       floatingActionButton: MergeSemantics(
         child: Semantics(
           label: 'Add expense',
-          child: FloatingActionButton(
-            onPressed: () => context.push('/add-expense'),
-            backgroundColor: context.bm.brand,
-            foregroundColor: context.bm.onBrand,
-            shape: const CircleBorder(),
-            child: const Icon(Icons.add_rounded),
+          child: DecoratedBox(
+            // Soft brand glow like the approved frames, instead of the default Material elevation ring.
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: context.bm.brand.withValues(alpha: 0.4),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: FloatingActionButton(
+              onPressed: () => context.push('/add-expense'),
+              backgroundColor: context.bm.brand,
+              foregroundColor: context.bm.onBrand,
+              elevation: 0,
+              focusElevation: 0,
+              hoverElevation: 0,
+              highlightElevation: 0,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add_rounded),
+            ),
           ),
         ),
       ),
@@ -104,7 +122,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               empty: BmEmptyState(
                 icon: Icons.receipt_long_rounded,
                 title: 'No transactions yet',
-                message: 'Income and expenses you add will show up here.',
+                message: 'Add your first expense to see it here.',
+                muted: true,
+                primaryAction: true,
                 actionLabel: 'Add expense',
                 onAction: () => context.push('/add-expense'),
               ),
@@ -112,6 +132,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 data: d,
                 visible: _apply(d.entries),
                 filtering: _filter != null || _query.trim().isNotEmpty,
+                query: _query.trim(),
+                onClear: () => setState(() {
+                  _filter = null;
+                  _query = '';
+                  _search.clear();
+                }),
                 inScroll: bmScrollWholePage(context),
               ),
             ),
@@ -291,7 +317,12 @@ class _TransactionsBody extends ConsumerWidget {
     required this.visible,
     required this.filtering,
     required this.inScroll,
+    required this.query,
+    required this.onClear,
   });
+
+  final String query;
+  final VoidCallback onClear;
 
   final TransactionsData data;
   final List<MoneyEntry> visible;
@@ -304,25 +335,41 @@ class _TransactionsBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
     final children = <Widget>[];
-    String? lastLabel;
+    final groups = <String, List<MoneyEntry>>{};
     for (final e in visible) {
-      final label = relativeDayLabel(e.date, now);
-      if (label != lastLabel) {
-        children.add(_DateLabel(label));
-        lastLabel = label;
-      }
-      children.add(_TransactionListRow(entry: e));
+      groups
+          .putIfAbsent(relativeDayLabel(e.date, now), () => <MoneyEntry>[])
+          .add(e);
     }
+    for (final g in groups.entries) {
+      children.add(_DateLabel(g.key));
+      children.add(BmCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Column(
+          children: <Widget>[
+            for (var i = 0; i < g.value.length; i++)
+              _TransactionListRow(
+                  entry: g.value[i], last: i == g.value.length - 1),
+          ],
+        ),
+      ));
+    }
+    Widget noResults() => BmEmptyState(
+          icon: Icons.search_rounded,
+          muted: true,
+          title: query.isEmpty
+              ? 'No matching transactions'
+              : 'No matches for “$query”',
+          message: 'Try a different word or clear the filters.',
+          actionLabel: 'Clear filters',
+          onAction: onClear,
+        );
     return Column(
       children: <Widget>[
         _SummaryStrip(data: data),
         if (inScroll)
           visible.isEmpty
-              ? const BmEmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: 'No matching transactions',
-                  message: 'Try a different search or filter.',
-                )
+              ? noResults()
               : Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 84),
                   child: Column(
@@ -333,11 +380,7 @@ class _TransactionsBody extends ConsumerWidget {
         else
           Expanded(
             child: visible.isEmpty
-                ? const BmEmptyState(
-                    icon: Icons.search_off_rounded,
-                    title: 'No matching transactions',
-                    message: 'Try a different search or filter.',
-                  )
+                ? noResults()
                 : SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 84),
                     child: Column(
@@ -358,22 +401,48 @@ class _SummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        _SummaryCell(
-            label: 'Total out',
-            value: formatInr(data.totalOut),
-            color: context.bm.dangerText),
-        _SummaryCell(
-            label: 'Total in',
-            value: formatInr(data.totalIn),
-            color: context.bm.successText),
-        _SummaryCell(
-            label: 'Entries',
-            value: '${data.count}',
-            color: context.bm.textPrimary,
-            last: true),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: _summaryRow(context),
+    );
+  }
+
+  Widget _summaryRow(BuildContext context) {
+    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
+    final cells = <Widget>[
+      _SummaryCell(
+          label: 'Total out',
+          value: formatInr(data.totalOut),
+          color: context.bm.dangerText),
+      _SummaryCell(
+          label: 'Total in',
+          value: formatInr(data.totalIn),
+          color: context.bm.successText),
+      _SummaryCell(
+          label: 'Entries',
+          value: '${data.count}',
+          color: context.bm.textPrimary),
+    ];
+    if (stack) {
+      return Column(
+        children: <Widget>[
+          for (var i = 0; i < cells.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: cells[i]),
+          ],
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (var i = 0; i < cells.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: cells[i]),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -383,41 +452,28 @@ class _SummaryCell extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
-    this.last = false,
   });
 
   final String label;
   final String value;
   final Color color;
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.bm.surface,
-          border: Border(
-            right:
-                last ? BorderSide.none : BorderSide(color: context.bm.border),
-            bottom: BorderSide(color: context.bm.border),
+    return BmCard(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(label, style: context.bmText.caption),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value,
+                style: TextStyle(color: color, fontWeight: FontWeight.w900)),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          child: Column(
-            children: <Widget>[
-              Text(label, style: context.bmText.caption),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(value,
-                    style:
-                        TextStyle(color: color, fontWeight: FontWeight.w900)),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -447,10 +503,18 @@ class _DateLabel extends StatelessWidget {
   }
 }
 
+IconData _metaIcon(String meta) => switch (meta) {
+      'Receipt' => Icons.photo_camera_outlined,
+      'Recurring' => Icons.autorenew_rounded,
+      'Verified' => Icons.check_rounded,
+      _ => Icons.label_outline_rounded,
+    };
+
 class _TransactionListRow extends StatelessWidget {
-  const _TransactionListRow({required this.entry});
+  const _TransactionListRow({required this.entry, this.last = false});
 
   final MoneyEntry entry;
+  final bool last;
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +523,8 @@ class _TransactionListRow extends StatelessWidget {
     final amount = formatInr(entry.signedAmount, showPlus: positive);
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.bm.border)),
+        border:
+            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -513,7 +578,21 @@ class _TransactionListRow extends StatelessWidget {
                   ),
                 ),
                 if (entry.meta != null)
-                  Text(entry.meta!, style: context.bmText.caption),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        // Decorative 12 px glyph (UX-THEME-8 question 2); the text carries the meaning.
+                        ExcludeSemantics(
+                          child: Icon(_metaIcon(entry.meta!),
+                              size: 12, color: context.bm.textTertiary),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(entry.meta!, style: context.bmText.caption),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ],

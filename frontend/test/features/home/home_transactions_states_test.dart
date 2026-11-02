@@ -169,7 +169,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'zzz');
       await tester.pumpAndSettle();
-      expect(find.text('No matching transactions'), findsOneWidget);
+      expect(find.text('No matches for “zzz”'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('More filters filter'));
       await tester.pump();
