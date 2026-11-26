@@ -1,3 +1,4 @@
+import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,5 +23,28 @@ void main() {
     expect(find.text('SIPs this month'), findsOneWidget);
     expect(find.text('XIRR overall'), findsOneWidget); // kept
     expect(find.text('Reliance Ind.'), findsNothing); // hard-coded rows gone
+  });
+
+  testWidgets('Export (v2): ranges, three formats, include list, summary, Download',
+      (tester) async {
+    await pumpAppPage(tester, '/export', const ExportPage(),
+        size: const Size(430, 2400));
+    drainOverflow(tester);
+    for (final t in <String>['This month', 'Last 3 months', 'Custom…']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    for (final t in <String>['Expenses', 'Group splits', 'Receipt links']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text('142 transactions · about 48 KB'), findsOneWidget);
+    expect(find.text('Download Excel'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('This month'));
+    await tester.pumpAndSettle();
+    expect(find.text('48 transactions · about 16 KB'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('PDF format'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download PDF'));
+    await tester.pump();
+    expect(find.text('PDF export prepared (preview only)'), findsOneWidget);
   });
 }

@@ -108,22 +108,19 @@ void main() {
 
     await pumpAppPage(tester, '/export', const ExportPage(),
         size: const Size(430, 2400));
-    await expectSoon(tester, find.bySemanticsLabel('PDF Report format'),
-        'PDF Report format');
+    // v2: format cards are selectable and Download is a confirmation stub (batch3_test.dart).
     await expectSoon(
         tester, find.bySemanticsLabel('Share via Email'), 'Share via Email');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Generate Export'), 'Generate Export');
   });
 
   testWidgets('Export include switches are real local state', (tester) async {
     await pumpAppPage(tester, '/export', const ExportPage(),
         size: const Size(430, 2400));
-    final sw = find.byType(Switch).at(2); // "Investment portfolio" starts off
+    final sw = find.byType(Switch).at(3); // "Receipt links" starts off
     expect(tester.widget<Switch>(sw).value, isFalse);
     await tester.tap(sw);
     await tester.pump();
-    expect(tester.widget<Switch>(find.byType(Switch).at(2)).value, isTrue);
+    expect(tester.widget<Switch>(find.byType(Switch).at(3)).value, isTrue);
   });
 
   testWidgets('Icon manager: icon and colour selection is real',
