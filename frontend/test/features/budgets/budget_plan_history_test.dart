@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Category allocations'), findsOneWidget);
     expect(find.text('Save Plan'), findsNothing);
-    expect(find.text('₹12,345'), findsOneWidget);
+    expect(find.textContaining('/ ₹12,345'), findsOneWidget);
     expect(find.text('Alert at 90%'), findsOneWidget);
   });
 
@@ -85,7 +85,7 @@ void main() {
     await tester.tap(find.text('Back to allocation'));
     await tester.pumpAndSettle();
     expect(loc(r), '/budget-plan');
-    expect(find.text('₹12,345'), findsOneWidget);
+    expect(find.textContaining('/ ₹12,345'), findsOneWidget);
   });
 
   testWidgets('reload on ?step=review restores Review; nav stays',

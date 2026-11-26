@@ -109,7 +109,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('₹12,500'), findsOneWidget);
+      expect(find.textContaining('/ ₹12,500'), findsOneWidget);
       expect(find.text('₹19,000'),
           findsOneWidget); // 60,000 - 41,000 (21,500 - 2,500)
       expect(find.text('Alert at 90%'), findsNWidgets(2)); // Dining + Utilities
@@ -143,7 +143,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '5000');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('₹5,000'), findsOneWidget);
+      expect(find.textContaining('/ ₹5,000'), findsOneWidget);
       expect(find.text('₹16,500'), findsOneWidget);
     });
   });
@@ -229,14 +229,14 @@ void main() {
       await tester.tap(find.text('Back to allocation'));
       await tester.pumpAndSettle();
       expect(find.text('Category allocations'), findsOneWidget);
-      expect(find.text('₹12,345'), findsOneWidget);
+      expect(find.textContaining('/ ₹12,345'), findsOneWidget);
       expect(find.text('Alert at 90%'), findsOneWidget);
       await tester.tap(find.text('Continue to Review'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Step 2, Allocate'));
       await tester.pumpAndSettle();
       expect(find.text('Category allocations'), findsOneWidget);
-      expect(find.text('₹12,345'), findsOneWidget);
+      expect(find.textContaining('/ ₹12,345'), findsOneWidget);
     });
 
     testWidgets('system back on Review returns to Allocate', (tester) async {
@@ -246,7 +246,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Category allocations'), findsOneWidget);
-      expect(find.text('₹12,345'), findsOneWidget);
+      expect(find.textContaining('/ ₹12,345'), findsOneWidget);
       handle.dispose();
     });
 

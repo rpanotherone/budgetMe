@@ -1,3 +1,4 @@
+import 'package:budgetme/core/widgets/v2/bm_rows.dart';
 import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
@@ -208,7 +209,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
                       onStepTap: (_) => _setReview(false),
                     ),
                     const SizedBox(height: 18),
-                    _EnvelopeCard(month: month),
+                    _EnvelopeCard(month: month, allocated: _allocated),
                     const SizedBox(height: 12),
                     _UnallocatedCard(unallocated: _unallocated),
                     const SizedBox(height: 18),
@@ -309,39 +310,70 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
 }
 
 class _EnvelopeCard extends StatelessWidget {
-  const _EnvelopeCard({required this.month});
+  const _EnvelopeCard({required this.month, required this.allocated});
 
   final String month;
+  final double allocated;
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      child: Row(
+    final c = context.bm;
+    final fraction = mockEnvelope <= 0 ? 0.0 : allocated / mockEnvelope;
+    final pct = (fraction * 100).round();
+    final over = fraction > 1;
+    // v2 (design/v2/Budget): "88% allocated" headline, bar, income + not-yet-allocated line.
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.brandContainer,
+        border: Border.all(color: c.brandContainerBorder),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
                   '$month | Monthly Budget',
                   style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontSize: 13,
+                    color: c.textSecondary,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text('Total envelope: ${formatInr(mockEnvelope)}',
-                    style: context.bmText.caption),
-              ],
+              ),
+              BmIconAction(
+                icon: Icons.edit_rounded,
+                tooltip: 'Edit envelope',
+                color: c.accentText,
+                onPressed: comingSoon(context, 'Edit envelope'),
+              ),
+            ],
+          ),
+          Text(
+            '$pct% allocated',
+            style: TextStyle(
+              color: over ? c.dangerText : c.textPrimary,
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
             ),
           ),
-          BmIconAction(
-            icon: Icons.edit_rounded,
-            tooltip: 'Edit envelope',
-            color: context.bm.accentText,
-            onPressed: comingSoon(context, 'Edit envelope'),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: fraction.clamp(0, 1).toDouble(),
+              minHeight: 8,
+              color: over ? c.danger : c.brand,
+              backgroundColor: c.field,
+              semanticsLabel: '$pct percent allocated',
+            ),
           ),
+          const SizedBox(height: 10),
+          Text('Total envelope: ${formatInr(mockEnvelope)}',
+              style: TextStyle(color: c.textSecondary, fontSize: 12)),
         ],
       ),
     );
@@ -409,37 +441,8 @@ class _AllocationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.bm;
     final cat = allocation.category;
-    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
-    final pill = DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.tone(cat.tone).withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        child: Text(
-          formatInr(allocation.amount),
-          style: TextStyle(
-            color: c.legible(c.tone(cat.tone)),
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-    final name = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(cat.name,
-            style: TextStyle(
-              color: c.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            )),
-        Text('Alert at ${allocation.threshold}%',
-            style: context.bmText.caption),
-      ],
-    );
+    final spent = _mockSpent[cat.id] ?? 0;
+    final progress = allocation.amount <= 0 ? 0.0 : spent / allocation.amount;
     return BmTap(
       label:
           'Edit ${cat.name} allocation, ${formatInr(allocation.amount)}, alert at ${allocation.threshold}%',
@@ -452,38 +455,31 @@ class _AllocationRow extends StatelessWidget {
             border: last ? null : Border(bottom: BorderSide(color: c.border)),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 42),
-              child: Row(
-                children: <Widget>[
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: c.tone(cat.tone).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                    ),
-                    child: SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
-                    ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: <Widget>[
+                BmInitialAvatar(
+                    text: '', icon: cat.icon, tone: cat.tone, size: 36),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      BmEnvelopeRow(
+                        name: cat.name,
+                        spentLabel: formatInr(spent),
+                        limitLabel: formatInr(allocation.amount),
+                        progress: progress,
+                        tone: cat.tone,
+                      ),
+                      Text('Alert at ${allocation.threshold}%',
+                          style:
+                              TextStyle(color: c.textSecondary, fontSize: 11)),
+                      const SizedBox(height: 4),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: stack
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              name,
-                              const SizedBox(height: 6),
-                              pill,
-                            ],
-                          )
-                        : name,
-                  ),
-                  if (!stack) pill,
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
