@@ -112,16 +112,16 @@ void main() {
       expect(find.text('Receipt'), findsOneWidget);
       expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
       expect(find.byIcon(Icons.autorenew_rounded), findsOneWidget);
-      expect(find.text('TODAY'), findsOneWidget);
-      expect(find.text('YESTERDAY'), findsOneWidget);
+      expect(find.textContaining('TODAY · '), findsOneWidget);
+      expect(find.textContaining('YESTERDAY · '), findsOneWidget);
     });
 
     testWidgets('totals stack at 1.5x text', (tester) async {
       await pumpAppPage(tester, '/transactions', const TransactionsPage(),
           size: const Size(430, 1600), textScale: 1.5, overrides: overrides);
       drainOverflow(tester);
-      expect(tester.getTopLeft(find.text('Total in')).dy,
-          greaterThan(tester.getTopLeft(find.text('Total out')).dy + 20));
+      expect(tester.getTopLeft(find.text('Received')).dy,
+          greaterThan(tester.getTopLeft(find.text('Spent')).dy + 20));
     });
   });
 }

@@ -314,7 +314,10 @@ class _TransactionsBody extends ConsumerWidget {
           .add(e);
     }
     for (final g in groups.entries) {
-      children.add(_DateLabel(g.key));
+      // v2 (design/v2/Transactions): "TODAY · −₹1,690" — the day's net next to its label.
+      final net = g.value.fold<double>(0, (s, e) => s + e.signedAmount);
+      children
+          .add(_DateLabel('${g.key} · ${formatInr(net, showPlus: net > 0)}'));
       children.add(BmCard(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         child: Column(
@@ -383,17 +386,13 @@ class _SummaryStrip extends StatelessWidget {
     final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
     final cells = <Widget>[
       _SummaryCell(
-          label: 'Total out',
+          label: 'Spent',
           value: formatInr(data.totalOut),
           color: context.bm.dangerText),
       _SummaryCell(
-          label: 'Total in',
+          label: 'Received',
           value: formatInr(data.totalIn),
           color: context.bm.successText),
-      _SummaryCell(
-          label: 'Entries',
-          value: '${data.count}',
-          color: context.bm.textPrimary),
     ];
     if (stack) {
       return Column(
@@ -465,7 +464,7 @@ class _DateLabel extends StatelessWidget {
         child: Text(
           label.toUpperCase(),
           style: TextStyle(
-            color: context.bm.textTertiary,
+            color: context.bm.textSecondary,
             fontSize: 11,
             fontWeight: FontWeight.w800,
           ),

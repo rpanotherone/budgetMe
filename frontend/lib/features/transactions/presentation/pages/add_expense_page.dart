@@ -495,7 +495,8 @@ class _AmountCard extends StatelessWidget {
         child: Column(
           children: <Widget>[
             Text('Amount',
-                style: TextStyle(color: c.accentText, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: c.accentText, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Semantics(
               label: 'Amount in rupees',
@@ -505,38 +506,38 @@ class _AmountCard extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minWidth: 90),
                     child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              onChanged: onChanged,
-              textAlign: TextAlign.center,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                LengthLimitingTextInputFormatter(16),
-              ],
-              style: TextStyle(
-                color: c.textPrimary,
-                fontSize: 36,
-                fontWeight: FontWeight.w900,
-              ),
-              decoration: InputDecoration(
-                floatingLabelBehavior: FloatingLabelBehavior.always,
-                hintText: '0',
-                prefixText: '$rupeeSymbol ',
-                prefixStyle: TextStyle(
-                  color: c.textPrimary,
-                  fontSize: 36,
-                  fontWeight: FontWeight.w900,
-                ),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-              ),
-            ),
+                      controller: controller,
+                      focusNode: focusNode,
+                      onChanged: onChanged,
+                      textAlign: TextAlign.center,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: <TextInputFormatter>[
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                        LengthLimitingTextInputFormatter(16),
+                      ],
+                      style: TextStyle(
+                        color: c.textPrimary,
+                        fontSize: 36,
+                        fontWeight: FontWeight.w900,
+                      ),
+                      decoration: InputDecoration(
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                        hintText: '0',
+                        prefixText: '$rupeeSymbol ',
+                        prefixStyle: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -658,21 +659,21 @@ class _NoteField extends StatelessWidget {
         Semantics(
           label: 'Description',
           child: TextField(
-          controller: controller,
-          onChanged: onChanged,
-          maxLines: 2,
-          minLines: 1,
-          textCapitalization: TextCapitalization.sentences,
-          style: context.bmText.body.copyWith(color: context.bm.textPrimary),
-          decoration: InputDecoration(
-            hintText: 'What was it for? (optional)',
-            prefixIcon: Icon(Icons.edit_rounded,
-                color: context.bm.textTertiary, size: 18),
-            counterText: '${controller.text.length}/$maxNoteLength',
-            counterStyle: context.bmText.caption,
-            errorText: errorText,
+            controller: controller,
+            onChanged: onChanged,
+            maxLines: 2,
+            minLines: 1,
+            textCapitalization: TextCapitalization.sentences,
+            style: context.bmText.body.copyWith(color: context.bm.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'What was it for? (optional)',
+              prefixIcon: Icon(Icons.edit_rounded,
+                  color: context.bm.textTertiary, size: 18),
+              counterText: '${controller.text.length}/$maxNoteLength',
+              counterStyle: context.bmText.caption,
+              errorText: errorText,
+            ),
           ),
-        ),
         ),
       ],
     );
@@ -1140,7 +1141,9 @@ class _CategoryTiles extends StatelessWidget {
               ),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                    color: c.shadow, blurRadius: 12, offset: const Offset(0, 2)),
+                    color: c.shadow,
+                    blurRadius: 12,
+                    offset: const Offset(0, 2)),
               ],
             ),
             child: Column(

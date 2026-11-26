@@ -135,15 +135,15 @@ void main() {
       await pumpAppPage(tester, '/transactions', const TransactionsPage(),
           size: const Size(430, 1600), overrides: [_clock()]);
       drainOverflow(tester);
-      expect(find.text('TODAY'), findsOneWidget);
-      expect(find.text('YESTERDAY'), findsOneWidget);
+      expect(find.textContaining('TODAY · '), findsOneWidget);
+      expect(find.textContaining('YESTERDAY · '), findsOneWidget);
       expect(
-          find.text('3 MAR 2026'), findsOneWidget); // 12 days before the 15th
+          find.textContaining('3 MAR 2026 · '), findsOneWidget); // 12 days before the 15th
       expect(find.text('−₹680'), findsOneWidget);
       expect(find.text('−₹2,340'), findsOneWidget);
       expect(find.text('+₹85,000'), findsOneWidget);
       expect(find.text('₹42,800'), findsOneWidget); // total out
-      expect(find.text('42'), findsOneWidget);
+      // v2: the Entries cell is gone (design shows Spent / Received only).
     });
 
     testWidgets('filters and search', (tester) async {
@@ -220,7 +220,7 @@ void main() {
       expect(find.text('Chai'), findsOneWidget);
       expect(find.text('−₹100'), findsOneWidget);
       expect(find.text('₹42,900'), findsOneWidget);
-      expect(find.text('43'), findsOneWidget);
+      // v2: no Entries cell; totals are asserted above.
     });
   });
 }
