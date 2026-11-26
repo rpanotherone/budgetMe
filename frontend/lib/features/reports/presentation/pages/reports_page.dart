@@ -1,3 +1,6 @@
+import 'package:budgetme/core/formatting/money.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:budgetme/features/reports/data/reports_repository.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -61,10 +64,14 @@ class ReportsPage extends ConsumerWidget {
                 label: 'Variance', value: '+₹17.2k', color: context.bm.success),
           ],
         ),
+        const SizedBox(height: 12),
+        const _SixMonthCard(),
+        const _WhereItWent(),
         const MasterSectionLabel('Category breakdown'),
         const _ReportBars(),
         const MasterSectionLabel('Monthly trend'),
         const _TrendCard(),
+        const _ReportTip(),
       ],
     );
   }
@@ -213,4 +220,160 @@ class _TrendPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TrendPainter old) =>
       old.budgetLine != budgetLine || old.actualLine != actualLine;
+}
+
+/// v2 (design/v2/Reports): "Spent, last 6 months" total, change, and six bars with the current month highlighted.
+class _SixMonthCard extends ConsumerWidget {
+  const _SixMonthCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final r = ref.watch(reportsSummaryProvider).valueOrNull;
+    if (r == null) return const SizedBox.shrink();
+    final bm = context.bm;
+    final max = r.months.fold<double>(0, (m, e) => e.amount > m ? e.amount : m);
+    final less = r.changePercent < 0;
+    return BmCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('Spent, last 6 months',
+              style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+          const SizedBox(height: 2),
+          Text(formatInr(r.sixMonthTotal),
+              style: TextStyle(
+                  color: bm.textPrimary,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900)),
+          Text(
+              '${r.changePercent.abs()}% ${less ? 'less' : 'more'} than before',
+              style: TextStyle(
+                  color: less ? bm.successText : bm.dangerText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700)),
+          const SizedBox(height: 14),
+          Semantics(
+            label: 'Monthly spend: ${r.months.map((m) => '${m.month} ${formatInr(m.amount)}').join(', ')}',
+            excludeSemantics: true,
+            child: SizedBox(
+              height: 120,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  for (var i = 0; i < r.months.length; i++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: <Widget>[
+                            Flexible(
+                              child: FractionallySizedBox(
+                                heightFactor:
+                                    max == 0 ? 0 : r.months[i].amount / max,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: i == r.months.length - 1
+                                        ? bm.accent
+                                        : bm.accent.withValues(alpha: 0.35),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(r.months[i].month,
+                                style: TextStyle(
+                                    color: bm.textSecondary, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// v2 "Where it went in (month)": category, share of the month and amount.
+class _WhereItWent extends ConsumerWidget {
+  const _WhereItWent();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final r = ref.watch(reportsSummaryProvider).valueOrNull;
+    if (r == null) return const SizedBox.shrink();
+    final bm = context.bm;
+    final now = ref.watch(clockProvider)();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        MasterSectionLabel('Where it went in ${DateFormat('MMMM').format(now)}'),
+        BmCard(
+          child: Column(
+            children: <Widget>[
+              for (final c in r.categories)
+                MergeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                              color: bm.tone(c.tone), shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(c.name,
+                              style: TextStyle(
+                                  color: bm.textPrimary,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                        Text(
+                            '${r.monthSpent == 0 ? 0 : (c.amount / r.monthSpent * 100).round()}%',
+                            style: TextStyle(
+                                color: bm.textSecondary, fontSize: 12)),
+                        const SizedBox(width: 12),
+                        Text(formatInr(c.amount),
+                            style: TextStyle(
+                                color: bm.textPrimary,
+                                fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportTip extends ConsumerWidget {
+  const _ReportTip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final r = ref.watch(reportsSummaryProvider).valueOrNull;
+    if (r == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: context.bm.brandContainer,
+          border: Border.all(color: context.bm.brandContainerBorder),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(r.tip, style: context.bmText.body),
+      ),
+    );
+  }
 }
