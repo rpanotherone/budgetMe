@@ -18,8 +18,8 @@ class LoansPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MasterPageShell(
-      title: 'Owe ₹2,22,500',
-      subtitle: 'Net position',
+      title: 'Loans & EMIs',
+      subtitle: 'You owe ₹2,22,500',
       trailing: BmIconAction(
         icon: Icons.add_rounded,
         tooltip: 'Add loan',

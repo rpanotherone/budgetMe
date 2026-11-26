@@ -20,7 +20,8 @@ class ReportsPage extends ConsumerWidget {
         DateFormat('MMM yyyy').format(DateTime(now.year, now.month - 1));
     final quarter = 'Q${(now.month - 1) ~/ 3 + 1} ${now.year}';
     return MasterPageShell(
-      title: 'Budget vs Actual',
+      title: 'Reports',
+      subtitle: 'Budget vs actual',
       trailing: BmIconAction(
         icon: Icons.download_rounded,
         tooltip: 'Export report',

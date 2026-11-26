@@ -13,8 +13,8 @@ class InvestmentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MasterPageShell(
-      title: '₹4,82,300',
-      subtitle: 'Portfolio value',
+      title: 'Investments',
+      subtitle: 'Current value ₹4,82,300',
       trailing: Row(
         children: <Widget>[
           BmPill(label: '+12.4%', color: context.bm.success),

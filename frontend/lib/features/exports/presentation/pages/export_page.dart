@@ -16,7 +16,7 @@ class ExportPage extends ConsumerWidget {
     final first = DateTime(now.year, now.month);
     final last = DateTime(now.year, now.month + 1, 0);
     return MasterPageShell(
-      title: 'Export & Share',
+      title: 'Export transactions',
       children: <Widget>[
         const MasterSectionLabel('Format'),
         Row(

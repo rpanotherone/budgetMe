@@ -19,7 +19,7 @@ class SyncStatusPage extends StatelessWidget {
       child: Column(
         children: <Widget>[
           const _OfflineBanner(),
-          const BmPageHeader(title: 'Sync Status', showBack: true),
+          const BmPageHeader(title: 'Sync & backup', showBack: true),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),

@@ -37,7 +37,8 @@ class _IconManagerPageState extends State<IconManagerPage> {
     final colors = context.bm.chartPalette;
 
     return MasterPageShell(
-      title: 'Icon & Color Picker',
+      title: 'Edit category',
+      subtitle: 'Icon and colour',
       children: <Widget>[
         _PreviewCard(icon: icons[_icon], color: colors[_color]),
         const SizedBox(height: 12),
