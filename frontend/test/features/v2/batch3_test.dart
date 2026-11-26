@@ -1,3 +1,4 @@
+import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
@@ -66,5 +67,18 @@ void main() {
     await tester.pump();
     expect(find.text('Still offline. Changes stay on this phone.'),
         findsOneWidget);
+  });
+
+  testWidgets('Categories (v2): Default tags, edit entry, footnote', (tester) async {
+    final router = await pumpAppPage(tester, '/categories', const CategoriesPage(),
+        size: const Size(430, 2400));
+    drainOverflow(tester);
+    expect(find.text('Default'), findsNWidgets(3));
+    expect(find.textContaining('can be renamed or hidden, not deleted'),
+        findsOneWidget);
+    await tester.tap(find.byTooltip('Edit Transport'));
+    await tester.pumpAndSettle();
+    expect(find.text('ROUTE:/icon-manager'), findsOneWidget);
+    expect(router.canPop(), isTrue);
   });
 }

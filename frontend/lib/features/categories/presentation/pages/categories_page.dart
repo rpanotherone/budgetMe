@@ -10,6 +10,7 @@ import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:budgetme/core/widgets/states/bm_states.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 /// Maximum category name length, in Unicode code points.
 const int maxCategoryNameCodePoints = 100;
@@ -162,6 +163,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
             MasterSectionLabel(c.income ? 'Income' : c.name),
             _CategoryGroup(cat: c),
           ],
+          const SizedBox(height: 12),
+          Text(
+            'Default categories can be renamed or hidden, not deleted. Colours follow the chart palette.',
+            style: TextStyle(color: context.bm.textSecondary, fontSize: 12),
+          ),
           const SizedBox(height: 16),
           BmButton(
             label: 'Add category',
@@ -184,7 +190,24 @@ class _CategoryGroup extends StatelessWidget {
     return BmCard(
       child: Column(
         children: <Widget>[
-          _CatRow(cat: cat, last: cat.children.isEmpty),
+          // v2 (design/v2/Categories): Default tag and a ⋯ edit entry on top-level rows.
+          Row(
+            children: <Widget>[
+              Expanded(
+                  child: _CatRow(cat: cat, last: cat.children.isEmpty)),
+              if (!cat.custom)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: BmPill(
+                      label: 'Default', color: context.bm.textSecondary),
+                ),
+              BmIconAction(
+                icon: Icons.more_horiz_rounded,
+                tooltip: 'Edit ${cat.name}',
+                onPressed: () => context.push('/icon-manager'),
+              ),
+            ],
+          ),
           for (int i = 0; i < cat.children.length; i++)
             Padding(
               padding: const EdgeInsets.only(left: 24),
