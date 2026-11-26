@@ -11,6 +11,8 @@ class Loan {
     required this.meta,
     required this.icon,
     required this.tone,
+    this.progress,
+    this.progressLabel,
   });
 
   final String name;
@@ -19,10 +21,31 @@ class Loan {
   final String meta;
   final IconData icon;
   final BmTone tone;
+
+  /// Share repaid (0..1) for the v2 per-loan progress bar; null when not applicable.
+  final double? progress;
+
+  /// e.g. "Paid 38 of 240".
+  final String? progressLabel;
+}
+
+/// v2 total-outstanding card (design/v2/Loans).
+class LoansOutstanding {
+  const LoansOutstanding({
+    required this.total,
+    required this.emisThisMonth,
+    required this.incomeSharePercent,
+  });
+
+  final double total;
+  final double emisThisMonth;
+  final int incomeSharePercent;
 }
 
 abstract class LoansRepository {
   Future<List<Loan>> activeLoans();
+
+  Future<LoansOutstanding> outstanding();
 }
 
 class MockLoansRepository implements LoansRepository {
@@ -36,7 +59,9 @@ class MockLoansRepository implements LoansRepository {
             amount: '₹42L',
             meta: '₹22,500/mo',
             icon: Icons.account_balance_rounded,
-            tone: BmTone.danger),
+            tone: BmTone.danger,
+            progress: 0.30,
+            progressLabel: 'Paid ₹18L of ₹60L'),
         Loan(
             name: 'Ramesh friend',
             detail: '0% | Due 30 Jun',
@@ -52,10 +77,18 @@ class MockLoansRepository implements LoansRepository {
             icon: Icons.credit_card_rounded,
             tone: BmTone.danger),
       ];
+
+  @override
+  Future<LoansOutstanding> outstanding() async => const LoansOutstanding(
+      total: 222500, emisThisMonth: 35000, incomeSharePercent: 41);
 }
 
 final Provider<LoansRepository> loansRepositoryProvider =
     Provider<LoansRepository>((ref) => const MockLoansRepository());
+
+final FutureProvider<LoansOutstanding> loansOutstandingProvider =
+    FutureProvider<LoansOutstanding>(
+        (ref) => ref.watch(loansRepositoryProvider).outstanding());
 
 final FutureProvider<List<Loan>> activeLoansProvider =
     FutureProvider<List<Loan>>(

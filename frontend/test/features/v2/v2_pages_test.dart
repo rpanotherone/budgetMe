@@ -114,6 +114,21 @@ void main() {
     drainOverflow(tester);
     expect(find.text('Test Loan'), findsOneWidget);
     expect(find.text('Ramesh friend'), findsNothing);
+    expect(find.text('₹1,000'), findsWidgets); // outstanding card total
+  });
+
+  testWidgets('loans (v2): total outstanding card and per-loan progress',
+      (tester) async {
+    await pumpAppPage(tester, '/loans', const LoansPage(),
+        size: const Size(430, 2400));
+    drainOverflow(tester);
+    expect(find.text('Total outstanding'), findsOneWidget);
+    expect(find.text('₹2,22,500'), findsWidgets);
+    expect(find.textContaining('EMIs this month ₹35,000 · 41% of income'),
+        findsOneWidget);
+    expect(find.text('Paid ₹18L of ₹60L'), findsOneWidget);
+    expect(find.text('Next EMIs'.toUpperCase()), findsOneWidget); // EMI card kept
+    expect(find.text('Record Repayment'), findsOneWidget);
   });
 
   testWidgets('receipt: Use details on a deep link (empty stack) goes Home',
@@ -186,6 +201,10 @@ void main() {
 }
 
 class _OneLoan implements LoansRepository {
+  @override
+  Future<LoansOutstanding> outstanding() async => const LoansOutstanding(
+      total: 1000, emisThisMonth: 500, incomeSharePercent: 1);
+
   @override
   Future<List<Loan>> activeLoans() async => const <Loan>[
         Loan(

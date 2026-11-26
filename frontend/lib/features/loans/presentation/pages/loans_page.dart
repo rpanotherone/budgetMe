@@ -1,3 +1,4 @@
+import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/widgets/states/bm_states.dart';
 import 'package:budgetme/features/loans/data/loans_repository.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
@@ -26,6 +27,8 @@ class LoansPage extends StatelessWidget {
         onPressed: comingSoon(context, 'Add loan'),
       ),
       children: <Widget>[
+        const _OutstandingCard(),
+        SizedBox(height: 12),
         MasterToggle(items: <String>['Borrowed', 'Lent', 'EMI']),
         SizedBox(height: 12),
         MasterStatGrid(
@@ -40,6 +43,7 @@ class LoansPage extends StatelessWidget {
         ),
         MasterSectionLabel('Active loans'),
         _LoanList(),
+        const _LoanProgressList(),
         MasterSectionLabel('Next EMIs'),
         _EmiCard(),
         SizedBox(height: 12),
@@ -212,6 +216,113 @@ class _AmountTrail extends StatelessWidget {
                 color: context.bm.legible(color), fontWeight: FontWeight.w900)),
         Text(meta, style: context.bmText.caption),
       ],
+    );
+  }
+}
+
+/// v2 total-outstanding card (design/v2/Loans).
+class _OutstandingCard extends ConsumerWidget {
+  const _OutstandingCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = ref.watch(loansOutstandingProvider).valueOrNull;
+    if (o == null) return const SizedBox.shrink();
+    final bm = context.bm;
+    return MergeSemantics(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bm.brandContainer,
+          border: Border.all(color: bm.brandContainerBorder),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Total outstanding',
+                style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text(formatInr(o.total),
+                style: TextStyle(
+                    color: bm.textPrimary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(
+                'EMIs this month ${formatInr(o.emisThisMonth)} · ${o.incomeSharePercent}% of income',
+                style: TextStyle(color: bm.textSecondary, fontSize: 13)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// v2 per-loan repayment progress for loans that carry one.
+class _LoanProgressList extends ConsumerWidget {
+  const _LoanProgressList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
+        .where((l) => l.progress != null)
+        .toList();
+    if (loans.isEmpty) return const SizedBox.shrink();
+    final bm = context.bm;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: BmCard(
+        child: Column(
+          children: <Widget>[
+            for (final l in loans)
+              Semantics(
+                label:
+                    '${l.name} repayment, ${(l.progress! * 100).round()} percent',
+                excludeSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(l.name,
+                                style: TextStyle(
+                                    color: bm.textPrimary,
+                                    fontWeight: FontWeight.w700)),
+                          ),
+                          Text('${(l.progress! * 100).round()}%',
+                              style: TextStyle(
+                                  color: bm.successText,
+                                  fontWeight: FontWeight.w800)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: l.progress,
+                          minHeight: 7,
+                          color: bm.success,
+                          backgroundColor: bm.field,
+                        ),
+                      ),
+                      if (l.progressLabel != null) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Text(l.progressLabel!,
+                            style: TextStyle(
+                                color: bm.textSecondary, fontSize: 12)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
