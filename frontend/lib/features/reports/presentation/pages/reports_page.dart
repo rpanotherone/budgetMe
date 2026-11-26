@@ -144,8 +144,11 @@ class _ReportBar extends StatelessWidget {
                           color: context.bm.textPrimary,
                           fontWeight: FontWeight.w800))),
               Text(amount,
+                  // R3-4: text uses the legible variant of the bar colour.
                   style: TextStyle(
-                      color: color, fontSize: 12, fontWeight: FontWeight.w800)),
+                      color: context.bm.legible(color),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800)),
             ],
           ),
           const SizedBox(height: 6),
@@ -162,7 +165,11 @@ class _ReportBar extends StatelessWidget {
           Align(
               alignment: Alignment.centerLeft,
               child:
-                  Text(status, style: TextStyle(color: color, fontSize: 11))),
+                  Text(status,
+                      style: TextStyle(
+                          color: context.bm.legible(color),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700))),
         ],
       ),
     );
@@ -238,7 +245,10 @@ class _SixMonthCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text('Spent, last 6 months',
-              style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+              style: TextStyle(
+                  color: bm.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           Text(formatInr(r.sixMonthTotal),
               style: TextStyle(

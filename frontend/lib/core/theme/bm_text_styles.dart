@@ -35,9 +35,11 @@ class BmTextStyles {
         height: 1.5,
       );
 
+  // R3-4: semi-bold so 12 px captions keep 4.5:1 once anti-aliased.
   TextStyle get caption => TextStyle(
         color: colors.textTertiary,
         fontSize: 12,
+        fontWeight: FontWeight.w600,
         height: 1.4,
       );
 

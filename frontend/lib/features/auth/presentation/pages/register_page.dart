@@ -354,12 +354,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     children: <InlineSpan>[
                       TextSpan(
                         text: 'Terms',
-                        style: TextStyle(color: context.bm.accent),
+                        style: TextStyle(color: context.bm.accentText),
                       ),
                       TextSpan(text: ' & '),
                       TextSpan(
                         text: 'Privacy Policy',
-                        style: TextStyle(color: context.bm.accent),
+                        style: TextStyle(color: context.bm.accentText),
                       ),
                     ],
                   ),
@@ -391,7 +391,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       ? 'Need an account? Register'
                       : 'Already have an account? Log in',
                   style: TextStyle(
-                    color: context.bm.accent,
+                    color: context.bm.accentText,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -407,7 +407,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text('or',
                         style: TextStyle(
-                            color: context.bm.textSecondary, fontSize: 12)),
+                            color: context.bm.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                   ),
                   Expanded(child: Divider(color: context.bm.border)),
                 ],

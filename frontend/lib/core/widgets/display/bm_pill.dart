@@ -32,7 +32,8 @@ class BmPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
+        // R3-4: lighter tint (was 18%) so the *Text label keeps 4.5:1 on tinted cards too.
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
@@ -59,7 +60,7 @@ class BmPill extends StatelessWidget {
                 style: TextStyle(
                   color: _labelColor(context),
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),

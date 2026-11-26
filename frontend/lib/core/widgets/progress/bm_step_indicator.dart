@@ -41,7 +41,9 @@ class BmStepIndicator extends StatelessWidget {
               backgroundColor: isActive
                   ? context.bm.brand
                   : context.bm.textPrimary.withValues(alpha: 0.1),
-              child: Text(
+              // The step labels below carry the meaning; the digit is decorative for screen readers.
+              child: ExcludeSemantics(
+                  child: Text(
                 '${stepIndex + 1}',
                 style: TextStyle(
                   color:
@@ -49,7 +51,7 @@ class BmStepIndicator extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
-              ),
+              )),
             );
             if (onStepTap == null ||
                 !tappableSteps.contains(stepIndex) ||
@@ -80,10 +82,11 @@ class BmStepIndicator extends StatelessWidget {
                   entry.value,
                   style: TextStyle(
                     color: entry.key == currentStep
-                        ? context.bm.accent
-                        : context.bm.textTertiary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                        ? context.bm.accentText
+                        : context.bm.textSecondary,
+                    // R3-4: 11 px bold for 4.5:1 once anti-aliased.
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               )

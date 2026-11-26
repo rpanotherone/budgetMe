@@ -71,6 +71,7 @@ class BmSettingsTile extends StatelessWidget {
                       style: TextStyle(
                         color: context.bm.textSecondary,
                         fontSize: 11,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

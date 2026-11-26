@@ -176,7 +176,7 @@ class _MemberList extends StatelessWidget {
                 Expanded(
                     child: Text('Invite member',
                         style: TextStyle(
-                            color: context.bm.accent,
+                            color: context.bm.accentText,
                             fontWeight: FontWeight.w800))),
                 Icon(Icons.chevron_right_rounded,
                     color: context.bm.textTertiary),
@@ -210,8 +210,9 @@ class _MemberRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: <Widget>[
+          // R3-4: tinted avatar with the legible glyph tone (white/primary on a solid fill failed 4.5:1).
           CircleAvatar(
-              backgroundColor: color,
+              backgroundColor: color.withValues(alpha: 0.18),
               child: Text(initials,
                   style: TextStyle(
                       color: context.bm.textPrimary,
@@ -289,7 +290,11 @@ class _SplitRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: <Widget>[
-          Expanded(child: Text(name, style: context.bmText.body)),
+          Expanded(
+              child: Text(name,
+                  style: context.bmText.body.copyWith(
+                      color: context.bm.textPrimary,
+                      fontWeight: FontWeight.w600))),
           BmPill(label: status, color: color),
         ],
       ),

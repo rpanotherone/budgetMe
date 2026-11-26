@@ -132,7 +132,7 @@ class _NotificationsHeader extends StatelessWidget {
                 onPressed: onMarkAllRead,
                 child: Text('Mark all read',
                     style: TextStyle(
-                        color: context.bm.accent,
+                        color: context.bm.accentText,
                         fontWeight: FontWeight.w800,
                         fontSize: 12)),
               ),

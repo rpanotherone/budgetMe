@@ -69,7 +69,7 @@ class MasterSectionLabel extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
-          color: context.bm.textTertiary,
+          color: context.bm.textSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w900,
         ),
@@ -127,7 +127,10 @@ class MasterToggle extends StatelessWidget {
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      child: BmTap(
+      // R3-4: the 4 px gap sits outside the tap node so the node rect is just the chip (contrast checks).
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: BmTap(
         label: label,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         onTap: () {
@@ -140,7 +143,8 @@ class MasterToggle extends StatelessWidget {
         },
         child: Container(
           width: double.infinity,
-          margin: const EdgeInsets.all(4),
+          constraints: const BoxConstraints(minHeight: bmMinTapTarget),
+          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: selected ? context.bm.brand : Colors.transparent,
@@ -150,12 +154,13 @@ class MasterToggle extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected ? context.bm.onBrand : context.bm.textTertiary,
+              color: selected ? context.bm.onBrand : context.bm.textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
+      ),
       ),
     );
   }

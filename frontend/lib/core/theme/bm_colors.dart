@@ -187,9 +187,9 @@ class BmColors extends ThemeExtension<BmColors> {
     // Dark a11y v1.1 (D-1): control boundaries white 38% (3:1+); was 12% (1.4:1).
     borderStrong: Color(0x61FFFFFF),
     textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xB3FFFFFF),
-    // Dark a11y v1.1 (D-5): white 58% (4.83:1 worst case); was 60% from the earlier A7 fix, 45% originally.
-    textTertiary: Color(0x94FFFFFF),
+    textSecondary: Color(0xC7FFFFFF),
+    // R3-4: white 70% (was 58%) so small text keeps 4.5:1 on cards and tints.
+    textTertiary: Color(0xB3FFFFFF),
     onBrand: Color(0xFFFFFFFF),
     brand: Color(0xFF6C2EFA),
     brandDeep: Color(0xFF4F46E5),
@@ -228,8 +228,8 @@ class BmColors extends ThemeExtension<BmColors> {
     border: Color(0xFFE2DBF3),
     borderStrong: Color(0xFF837CA0),
     textPrimary: Color(0xFF0F0A1E),
-    textSecondary: Color(0xFF4A4466),
-    textTertiary: Color(0xFF59527A),
+    textSecondary: Color(0xFF34304D),
+    textTertiary: Color(0xFF443F60),
     onBrand: Color(0xFFFFFFFF),
     brand: Color(0xFF6C2EFA),
     brandDeep: Color(0xFF4F46E5),

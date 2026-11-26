@@ -75,8 +75,10 @@ class BmButton extends StatelessWidget {
         style: TextButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          disabledBackgroundColor: loading ? background : null,
-          disabledForegroundColor: loading ? foreground : null,
+          // R3-4: disabled buttons keep readable text (field fill + textSecondary) instead of the faded default.
+          disabledBackgroundColor: loading ? background : context.bm.field,
+          disabledForegroundColor:
+              loading ? foreground : context.bm.textSecondary,
           minimumSize: const Size(44, 44),
           tapTargetSize: MaterialTapTargetSize.padded,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
