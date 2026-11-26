@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Loans</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:16px;padding:20px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Profile.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Loans &amp; EMIs</h1>
+    <button style="height:40px;padding:0 14px;border-radius:12px;border:none;background:#6C2EFA;color:#fff;font-size:13px;font-weight:600">+ Add loan</button>
+  </div>
+  <div style="background:rgba(108,46,250,.28);border:1px solid rgba(108,46,250,.45);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:13px;color:#DDD6FE">Total outstanding</span>
+    <span style="font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700">₹18,42,000</span>
+    <span style="font-size:13px;color:#DDD6FE">EMIs this month ₹22,400 · 33% of income</span>
+  </div>
+  <sc-for list="{{loans}}" as="l" hint-placeholder-count="2">
+    <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">{{l.name}}</span><span style="font-size:12px;color:#A99FC4">{{l.meta}}</span></div><span style="font-size:11px;padding:4px 8px;border-radius:999px;background:{{l.pt}};color:{{l.pc}};font-weight:600">{{l.due}}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#C9C2DE">Paid {{l.paid}}</span><span style="font-weight:600">{{l.left}} left</span></div>
+      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12)"><div style="height:100%;border-radius:4px;width:{{l.pct}};background:#A78BFA"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px"><div><span style="display:block;color:#A99FC4">EMI</span><strong>{{l.emi}}</strong></div><div><span style="display:block;color:#A99FC4">Rate</span><strong>{{l.rate}}</strong></div><div><span style="display:block;color:#A99FC4">Ends</span><strong>{{l.ends}}</strong></div></div>
+    </div>
+  </sc-for>
+  <div style="background:rgba(16,185,129,.10);border:1px solid rgba(110,231,183,.35);border-radius:16px;padding:12px 14px;font-size:13px;color:#D1FAE5;line-height:1.45">Prepaying ₹50,000 on the car loan saves about ₹9,800 in interest.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { loans: [
+{name:'HDFC home loan',meta:'Borrowed ₹25,00,000',due:'Due tomorrow',pt:'rgba(239,68,68,.18)',pc:'#FCA5A5',paid:'38 of 240',left:'₹16,10,000',pct:'16%',emi:'₹15,000',rate:'8.5%',ends:'Sep 2043'},
+{name:'Car loan · SBI',meta:'Borrowed ₹4,00,000',due:'Due 5 Dec',pt:'rgba(245,158,11,.18)',pc:'#FCD34D',paid:'22 of 60',left:'₹2,32,000',pct:'37%',emi:'₹7,400',rate:'9.1%',ends:'Jan 2030'}
+] };
+}
+}
+</script>
+</body>
+</html>

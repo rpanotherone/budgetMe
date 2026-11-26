@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}input,button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0F0A1E;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:24px;padding:40px 24px 32px">
+  <span style="width:48px;height:48px;border-radius:16px;background:#6C2EFA;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700">₹</span>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700">Welcome back</h1>
+    <p style="margin:0;font-size:15px;color:#C9C2DE">Sign in to see your budget.</p>
+  </div>
+  <div role="tablist" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;border-radius:14px;background:rgba(255,255,255,.08)">
+    <button role="tab" aria-selected="true" style="height:40px;border:none;border-radius:10px;background:#6C2EFA;color:#fff;font-weight:600;font-size:14px">Sign in</button>
+    <button role="tab" aria-selected="false" style="height:40px;border:none;border-radius:10px;background:transparent;color:#C9C2DE;font-weight:500;font-size:14px">Create account</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <label style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#C9C2DE">Email or phone<input type="text" value="aarav@example.com" style="height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.10);color:#fff;padding:0 16px;font-size:15px;outline:none"></label>
+    <label style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#C9C2DE">Password<input type="password" value="password12" style="height:52px;border-radius:14px;border:2px solid #A78BFA;background:rgba(255,255,255,.10);color:#fff;padding:0 16px;font-size:15px;outline:none"></label>
+    <a href="#" style="align-self:flex-end;color:#C4B5FD;font-size:13px;text-decoration:none;padding:6px 0">Forgot password?</a>
+  </div>
+  <a href="Main.dc.html" style="height:54px;border-radius:16px;background:#6C2EFA;color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none">Sign in</a>
+  <div style="display:flex;align-items:center;gap:12px;color:#A99FC4;font-size:12px"><span style="flex:1;height:1px;background:rgba(255,255,255,.12)"></span>or<span style="flex:1;height:1px;background:rgba(255,255,255,.12)"></span></div>
+  <button style="height:54px;border-radius:16px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#fff;font-weight:500;font-size:15px">Sign in with OTP</button>
+  <p style="margin:auto 0 0;text-align:center;font-size:12px;color:#A99FC4;line-height:1.5">Your data is encrypted and never sold.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

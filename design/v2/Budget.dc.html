@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Budget plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:24px 20px 0;display:flex;flex-direction:column;gap:16px;flex:1;overflow:hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700">Budget plan</h1>
+      <a href="Reports.dc.html" style="color:#C4B5FD;font-size:13px;text-decoration:none;padding:12px 0">Reports</a>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center" aria-label="Step 2 of 3">
+      <span style="font-size:12px;color:#6EE7B7">Details ✓</span><span style="flex:1;height:2px;background:#6C2EFA"></span><span style="font-size:12px;color:#C4B5FD;font-weight:600">Allocate</span><span style="flex:1;height:2px;background:rgba(255,255,255,.2)"></span><span style="font-size:12px;color:#A99FC4">Review</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.08);border-radius:20px;padding:16px">
+      <div style="width:96px;height:96px;border-radius:48px;background:conic-gradient(#F59E0B 0 24%,#F472B6 24% 38%,#60A5FA 38% 50%,#A78BFA 50% 72%,#34D399 72% 88%,rgba(255,255,255,.14) 88% 100%);display:flex;align-items:center;justify-content:center"><div style="width:66px;height:66px;border-radius:33px;background:#2A1F44;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-weight:700;font-size:16px">88%</span><span style="font-size:10px;color:#A99FC4">allocated</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#A99FC4">Monthly income</span><span style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700">₹68,000</span><span style="font-size:13px;color:#FCD34D">₹8,160 not yet allocated</span></div>
+    </div>
+    <h2 style="margin:4px 0 0;font-size:15px;font-weight:600">Category allocations</h2>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="width:10px;height:10px;border-radius:5px;background:{{r.dot}}"></span>{{r.name}}</span><span style="font-size:13px"><span style="color:{{r.tc}};font-weight:600">{{r.spent}}</span><span style="color:#A99FC4"> / {{r.cap}}</span></span></div>
+          <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12)"><div style="height:100%;border-radius:4px;width:{{r.pct}};background:{{r.bar}}"></div></div>
+        </div>
+      </sc-for>
+    </div>
+    <button style="height:48px;border-radius:14px;border:1px dashed rgba(255,255,255,.38);background:transparent;color:#C4B5FD;font-size:14px">+ Add category</button>
+  </div>
+  <nav aria-label="Main" style="height:84px;background:#251840;border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 8px 10px;box-sizing:border-box">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</a>
+    <a href="Transactions.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <a href="AddExpense.dc.html" aria-label="Add expense" style="justify-self:center;width:56px;height:56px;border-radius:20px;background:#6C2EFA;color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-24px;box-shadow:0 8px 24px rgba(108,46,250,.5)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+    <a href="Budget.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A78BFA;font-size:11px;text-decoration:none;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg>Budget</a>
+    <a href="Profile.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const raw = [['Rent','#A78BFA',15000,15000],['Groceries','#F59E0B',8600,10000],['Food','#F472B6',4600,5000],['Transport','#60A5FA',2100,4000],['Savings','#34D399',0,11000]];
+const f = (n)=>'₹'+n.toLocaleString('en-IN');
+return { rows: raw.map(([name,dot,s,c])=>{ const p=Math.round(s/c*100); return { name, dot, spent:f(s), cap:f(c), pct:p+'%', bar: p>=90?'#F87171':p>=80?'#F59E0B':dot, tc: p>=90?'#FCA5A5':p>=80?'#FCD34D':'#FFFFFF' }; }) };
+}
+}
+</script>
+</body>
+</html>

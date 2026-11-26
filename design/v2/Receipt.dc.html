@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Receipt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:16px;padding:20px 20px 28px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="AddExpense.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Receipt</h1>
+    <button aria-label="Remove receipt" style="height:40px;padding:0 12px;border:none;background:transparent;color:#FCA5A5;font-size:13px">Remove</button>
+  </div>
+  <div style="height:300px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;position:relative">
+    <div style="width:170px;height:250px;background:#F5F3EE;border-radius:6px;transform:rotate(-3deg);padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px">
+      <span style="height:8px;width:70%;background:#C9C3B6;border-radius:2px"></span><span style="height:6px;width:50%;background:#DDD8CC;border-radius:2px"></span><span style="height:6px;width:90%;background:#DDD8CC;border-radius:2px;margin-top:10px"></span><span style="height:6px;width:80%;background:#DDD8CC;border-radius:2px"></span><span style="height:6px;width:85%;background:#DDD8CC;border-radius:2px"></span><span style="height:6px;width:60%;background:#DDD8CC;border-radius:2px"></span><span style="height:10px;width:55%;background:#6C2EFA;opacity:.55;border-radius:2px;margin-top:auto;align-self:flex-end"></span>
+    </div>
+    <span style="position:absolute;top:12px;left:12px;font-size:11px;padding:4px 8px;border-radius:999px;background:rgba(16,185,129,.2);color:#6EE7B7;font-weight:600">Read automatically</span>
+  </div>
+  <span style="font-size:12px;font-weight:600;color:#A99FC4;letter-spacing:.6px">WE FOUND · CHECK BEFORE SAVING</span>
+  <div style="display:flex;flex-direction:column;background:rgba(255,255,255,.06);border-radius:16px;overflow:hidden">
+    <sc-for list="{{fields}}" as="f" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.08)"><span style="font-size:13px;color:#C9C2DE">{{f.k}}</span><span style="font-size:14px;font-weight:600">{{f.v}}</span></div></sc-for>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto">
+    <button style="height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#fff;font-size:15px">Retake</button>
+    <button style="height:52px;border-radius:16px;border:none;background:#6C2EFA;color:#fff;font-weight:600;font-size:15px">Use details</button>
+  </div>
+  <p style="margin:0;text-align:center;font-size:12px;color:#A99FC4">JPG, PNG or PDF up to 5 MB</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { fields: [{k:'Merchant',v:'Big Basket'},{k:'Amount',v:'₹1,240'},{k:'Date',v:'26 Nov 2026'},{k:'Category',v:'Groceries'}] }; }
+}
+</script>
+</body>
+</html>

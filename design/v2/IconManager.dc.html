@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Icon manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button,input{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <div style="padding:20px;display:flex;flex-direction:column;gap:14px;opacity:.5">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Edit category</h1>
+    <div style="height:52px;border-radius:14px;background:rgba(255,255,255,.10)"></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.54)"></div>
+  <div role="dialog" aria-label="Choose icon and colour" style="position:absolute;left:0;right:0;bottom:0;height:640px;box-sizing:border-box;background:#251840;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:16px">
+    <span style="align-self:center;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)"></span>
+    <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;height:56px;border-radius:18px;background:rgba(244,114,182,.2);display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F9A8D4" stroke-width="2" aria-hidden="true"><path d="M3 11h18M5 11l1 9h12l1-9M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:16px">Takeaway</span><span style="font-size:12px;color:#A99FC4">Preview</span></div></div>
+    <label style="display:flex;align-items:center;gap:10px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.10);padding:0 14px"><span style="font-size:13px;color:#A99FC4">Search</span><input placeholder="food, travel, bill..." style="flex:1;border:none;background:transparent;color:#fff;font-size:14px;outline:none"></label>
+    <span style="font-size:12px;font-weight:600;color:#A99FC4;letter-spacing:.6px">COLOUR</span>
+    <div style="display:flex;gap:10px" role="radiogroup">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="8"><button role="radio" aria-label="{{c.name}}" aria-checked="{{c.sel}}" style="width:34px;height:34px;border-radius:17px;background:{{c.hex}};border:{{c.ring}};box-sizing:border-box"></button></sc-for>
+    </div>
+    <span style="font-size:12px;font-weight:600;color:#A99FC4;letter-spacing:.6px">ICON</span>
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
+      <sc-for list="{{icons}}" as="i" hint-placeholder-count="18"><button aria-label="Icon {{i.n}}" style="height:46px;border-radius:12px;border:{{i.b}};background:{{i.bg}};color:#E9E5F5;font-size:15px;font-weight:600">{{i.g}}</button></sc-for>
+    </div>
+    <button style="margin-top:auto;height:52px;border-radius:16px;border:none;background:#6C2EFA;color:#fff;font-weight:600;font-size:16px">Use this icon</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const c=[['Pink','#F472B6'],['Amber','#F59E0B'],['Blue','#60A5FA'],['Lavender','#A78BFA'],['Green','#34D399'],['Red','#F87171'],['Yellow','#FCD34D'],['Grey','#A99FC4']];
+const g='₹ ⌂ ✈ ☕ ♥ ♫ ⚡ ✚ ☎ ✂ ⚙ ★ ☀ ✎ ⛽ ⚽ ☂ ✉'.split(' ');
+return { colors: c.map(([name,hex],i)=>({name,hex,sel:i===0?'true':'false',ring:i===0?'3px solid #FFFFFF':'none'})),
+icons: g.map((x,i)=>({g:x,n:i+1,bg:i===3?'rgba(108,46,250,.35)':'rgba(255,255,255,.06)',b:i===3?'2px solid #A78BFA':'1px solid rgba(255,255,255,.10)'})) };
+}
+}
+</script>
+</body>
+</html>

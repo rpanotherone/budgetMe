@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Transactions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}input,button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:24px 20px 0;display:flex;flex-direction:column;gap:16px;flex:1;overflow:hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700">Activity</h1>
+      <button aria-label="Export transactions" style="width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></button>
+    </div>
+    <label style="display:flex;align-items:center;gap:10px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.10);padding:0 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A99FC4" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden">Search transactions</span><input placeholder="Search transactions..." style="flex:1;border:none;background:transparent;color:#fff;font-size:15px;outline:none"></label>
+    <div style="display:flex;gap:8px;overflow:hidden">
+      <button style="height:36px;padding:0 14px;border-radius:999px;border:none;background:#6C2EFA;color:#fff;font-size:13px;font-weight:600">All</button>
+      <button style="height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#E9E5F5;font-size:13px">Expense</button>
+      <button style="height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#E9E5F5;font-size:13px">Income</button>
+      <button style="height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#E9E5F5;font-size:13px;white-space:nowrap">November ▾</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:12px"><span style="display:block;font-size:12px;color:#A99FC4">Spent</span><span style="font-weight:700;font-size:18px;color:#FCA5A5">₹32,550</span></div>
+      <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:12px"><span style="display:block;font-size:12px;color:#A99FC4">Received</span><span style="font-weight:700;font-size:18px;color:#6EE7B7">₹68,000</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-size:12px;font-weight:600;color:#A99FC4;letter-spacing:.6px;padding:6px 0">TODAY · −₹1,690</span>
+      <sc-for list="{{today}}" as="t" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span style="width:40px;height:40px;border-radius:12px;background:rgba(167,139,250,.18);display:flex;align-items:center;justify-content:center;color:#C4B5FD;font-weight:700;font-size:14px">{{t.i}}</span><div style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">{{t.name}}</span><span style="font-size:12px;color:#A99FC4">{{t.cat}}</span></div><span style="font-weight:600;color:{{t.color}}">{{t.amt}}</span></div>
+      </sc-for>
+      <span style="font-size:12px;font-weight:600;color:#A99FC4;letter-spacing:.6px;padding:12px 0 6px">YESTERDAY · −₹2,980</span>
+      <sc-for list="{{yday}}" as="t" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span style="width:40px;height:40px;border-radius:12px;background:rgba(167,139,250,.18);display:flex;align-items:center;justify-content:center;color:#C4B5FD;font-weight:700;font-size:14px">{{t.i}}</span><div style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">{{t.name}}</span><span style="font-size:12px;color:#A99FC4">{{t.cat}}</span></div><span style="font-weight:600;color:{{t.color}}">{{t.amt}}</span></div>
+      </sc-for>
+    </div>
+  </div>
+  <nav aria-label="Main" style="height:84px;background:#251840;border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 8px 10px;box-sizing:border-box">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</a>
+    <a href="Transactions.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A78BFA;font-size:11px;text-decoration:none;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <a href="AddExpense.dc.html" aria-label="Add expense" style="justify-self:center;width:56px;height:56px;border-radius:20px;background:#6C2EFA;color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-24px;box-shadow:0 8px 24px rgba(108,46,250,.5)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+    <a href="Budget.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg>Budget</a>
+    <a href="Profile.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const out = '#FCA5A5';
+return {
+today: [{i:'B',name:'Big Basket',cat:'Groceries · UPI',amt:'−₹1,240',color:out},{i:'U',name:'Uber',cat:'Transport · Card',amt:'−₹450',color:out}],
+yday: [{i:'P',name:'Pizza Palace',cat:'Food · UPI',amt:'−₹780',color:out},{i:'B',name:'BESCOM Bill',cat:'Utilities · Recurring',amt:'−₹1,850',color:out},{i:'R',name:'Reliance Fresh',cat:'Groceries · Cash',amt:'−₹350',color:out}]
+};
+}
+}
+</script>
+</body>
+</html>

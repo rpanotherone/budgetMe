@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Split expense</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button,input{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:18px;padding:20px 20px 28px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Groups.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="display:flex;flex-direction:column"><h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Split expense</h1><span style="font-size:12px;color:#A99FC4">Goa trip</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0"><span style="font-size:13px;color:#A99FC4">Dinner at Fisherman's Wharf</span><span style="font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700">₹3,600</span><span style="font-size:13px;color:#C9C2DE">Paid by <strong style="color:#fff">you</strong></span></div>
+  <div role="tablist" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:14px;background:rgba(255,255,255,.08)">
+    <button role="tab" aria-selected="true" style="height:38px;border:none;border-radius:10px;background:#6C2EFA;color:#fff;font-weight:600;font-size:13px">Equally</button>
+    <button role="tab" aria-selected="false" style="height:38px;border:none;border-radius:10px;background:transparent;color:#C9C2DE;font-size:13px">By amount</button>
+    <button role="tab" aria-selected="false" style="height:38px;border:none;border-radius:10px;background:transparent;color:#C9C2DE;font-size:13px">By %</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.06);border-radius:16px;padding:4px 14px">
+    <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+      <label style="display:flex;align-items:center;gap:12px;height:54px;border-bottom:1px solid rgba(255,255,255,.08)"><input type="checkbox" checked="{{p.on}}" style="width:20px;height:20px;accent-color:#6C2EFA"><span style="width:32px;height:32px;border-radius:16px;background:#3B2A66;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">{{p.i}}</span><span style="flex:1;font-size:14px">{{p.name}}</span><span style="font-size:14px;font-weight:600;color:{{p.c}}">{{p.share}}</span></label>
+    </sc-for>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:13px;color:#C9C2DE"><span>4 of 5 people</span><span>₹900 each · <span style="color:#6EE7B7">balanced</span></span></div>
+  <button style="margin-top:auto;height:54px;border-radius:16px;border:none;background:#6C2EFA;color:#fff;font-weight:600;font-size:16px">Save split</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const d=[['A','You',1],['R','Riya',1],['S','Sahil',1],['V','Vikram',1],['M','Meera',0]];
+return { people: d.map(([i,name,on])=>({i,name,on:!!on,share:on?'₹900':'—',c:on?'#FFFFFF':'#A99FC4'})) };
+}
+}
+</script>
+</body>
+</html>

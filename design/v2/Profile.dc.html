@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:linear-gradient(180deg,#2A0F6E 0%,#1A1030 30%);color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:28px 20px 0;display:flex;flex-direction:column;gap:18px;flex:1;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="width:64px;height:64px;border-radius:32px;background:#6C2EFA;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700">A</span>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px"><span style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Aarav Sharma</span><span style="font-size:13px;color:#C9C2DE">aarav@example.com</span><span style="align-self:flex-start;font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(16,185,129,.18);color:#6EE7B7;font-weight:600">Verified</span></div>
+      <button style="height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#fff;font-size:13px">Edit</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:rgba(255,255,255,.08);border-radius:16px;padding:14px 0">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-weight:700;font-size:17px">142</span><span style="font-size:11px;color:#A99FC4">Entries</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px;border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12)"><span style="font-weight:700;font-size:17px">5</span><span style="font-size:11px;color:#A99FC4">Months on plan</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-weight:700;font-size:17px;color:#6EE7B7">₹24k</span><span style="font-size:11px;color:#A99FC4">Saved</span></div>
+    </div>
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#A99FC4">{{g.title}}</span>
+        <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:16px;overflow:hidden">
+          <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+            <button style="width:100%;height:50px;border:none;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:14px;text-align:left"><span style="width:8px;height:8px;border-radius:4px;background:{{it.dot}}"></span><span style="flex:1">{{it.label}}</span><span style="font-size:13px;color:#A99FC4">{{it.value}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A99FC4" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <button style="height:48px;border-radius:14px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.10);color:#FCA5A5;font-size:14px;font-weight:600">Sign Out</button>
+  </div>
+  <nav aria-label="Main" style="height:84px;background:#251840;border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 8px 10px;box-sizing:border-box">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</a>
+    <a href="Transactions.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <a href="AddExpense.dc.html" aria-label="Add expense" style="justify-self:center;width:56px;height:56px;border-radius:20px;background:#6C2EFA;color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-24px;box-shadow:0 8px 24px rgba(108,46,250,.5)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+    <a href="Budget.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A99FC4;font-size:11px;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg>Budget</a>
+    <a href="Profile.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#A78BFA;font-size:11px;text-decoration:none;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { groups: [
+{title:'MONEY', items:[{label:'Categories',value:'12',dot:'#F59E0B'},{label:'Loans & EMIs',value:'2 active',dot:'#60A5FA'},{label:'Investments',value:'₹1.2L',dot:'#34D399'},{label:'Groups & splits',value:'3',dot:'#F472B6'}]},
+{title:'APP', items:[{label:'Appearance',value:'Dark',dot:'#A78BFA'},{label:'Notifications',value:'On',dot:'#FCD34D'},{label:'Sync & backup',value:'Synced',dot:'#6EE7B7'}]}
+] };
+}
+}
+</script>
+</body>
+</html>

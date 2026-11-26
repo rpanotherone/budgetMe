@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe OTP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}input,button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0F0A1E;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:24px;padding:20px 24px 32px">
+  <a href="Login.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700">Enter the code</h1>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#C9C2DE">We sent a 6-digit code to +91 98•••• 3210.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px" role="group" aria-label="One-time code">
+    <sc-for list="{{boxes}}" as="b" hint-placeholder-count="6">
+      <input aria-label="Digit {{b.n}}" value="{{b.v}}" maxlength="1" style="height:56px;border-radius:14px;border:{{b.border}};background:rgba(255,255,255,.10);color:#fff;text-align:center;font-size:22px;font-weight:700;outline:none;min-width:0">
+    </sc-for>
+  </div>
+  <p style="margin:0;font-size:14px;color:#C9C2DE">Resend code in <strong style="color:#FCD34D">0:42</strong></p>
+  <div style="display:flex;gap:10px;background:#3B2F0B;border:1px solid #FCD34D;border-radius:14px;padding:12px 14px;font-size:13px;color:#FDE68A;line-height:1.45">3 attempts left. After that, wait 15 minutes before trying again.</div>
+  <a href="Main.dc.html" style="margin-top:auto;height:54px;border-radius:16px;background:#6C2EFA;color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none">Verify</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { const v=['4','8','2','','','']; return { boxes: v.map((x,i)=>({n:i+1,v:x,border:i===3?'2px solid #F59E0B':'1px solid rgba(255,255,255,.38)'})) }; }
+}
+</script>
+</body>
+</html>

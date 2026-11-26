@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Onboarding</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:linear-gradient(170deg,#2A0F6E 0%,#0F0A1E 60%);color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;padding:24px 24px 32px">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:9px;background:#6C2EFA;display:flex;align-items:center;justify-content:center;font-size:15px">₹</span>BudgetMe</span>
+    <a href="Login.dc.html" style="color:#C4B5FD;font-size:14px;text-decoration:none;padding:12px 4px">Skip</a>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center">
+    <div style="width:260px;height:260px;border-radius:130px;background:rgba(108,46,250,.18);display:flex;align-items:center;justify-content:center;position:relative">
+      <div style="width:180px;padding:18px;border-radius:22px;background:#251840;border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:10px">
+        <span style="font-size:11px;color:#C4B5FD">Food envelope</span>
+        <span style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700">₹2,300 left</span>
+        <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.14)"><div style="width:62%;height:100%;border-radius:4px;background:#A78BFA"></div></div>
+      </div>
+      <span style="position:absolute;top:28px;right:6px;padding:6px 10px;border-radius:999px;background:rgba(16,185,129,.2);color:#6EE7B7;font-size:12px;font-weight:600">On track</span>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:30px;line-height:1.15;font-weight:700">Give every rupee a job</h1>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#C9C2DE">Split your monthly income into envelopes and see what is safe to spend, every day.</p>
+  </div>
+  <div style="display:flex;gap:6px;margin:28px 0" aria-label="Step 1 of 3">
+    <span style="width:24px;height:6px;border-radius:3px;background:#A78BFA"></span><span style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3)"></span><span style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3)"></span>
+  </div>
+  <a href="Login.dc.html" style="height:54px;border-radius:16px;background:#6C2EFA;color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none">Next</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

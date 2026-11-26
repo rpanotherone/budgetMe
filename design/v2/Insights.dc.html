@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe AI insights</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button,input{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:linear-gradient(180deg,#2A0F6E 0%,#1A1030 28%);color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:16px;padding:20px 20px 24px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Main.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Insights</h1>
+    <span style="font-size:11px;color:#C4B5FD">Updated today</span>
+  </div>
+  <div style="padding:18px;border-radius:20px;background:rgba(108,46,250,.30);border:1px solid rgba(167,139,250,.45);display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:600;color:#C4B5FD;letter-spacing:.6px">THIS MONTH IN ONE LINE</span>
+    <span style="font-family:'Space Grotesk',sans-serif;font-size:19px;line-height:1.35;font-weight:600">You are on track to save ₹11,000, but food is running hot.</span>
+  </div>
+  <sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+    <div style="display:flex;gap:12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)">
+      <span style="width:36px;height:36px;flex-shrink:0;border-radius:12px;background:{{c.tint}};color:{{c.col}};display:flex;align-items:center;justify-content:center;font-weight:700">{{c.i}}</span>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:600">{{c.t}}</span><span style="font-size:13px;color:#C9C2DE;line-height:1.45">{{c.b}}</span><button style="align-self:flex-start;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#fff;font-size:12px">{{c.cta}}</button></div>
+    </div>
+  </sc-for>
+  <label style="margin-top:auto;display:flex;align-items:center;gap:10px;height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.10);padding:0 8px 0 16px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Ask about your money</span><input placeholder="Ask: how much did I spend on fuel?" style="flex:1;border:none;background:transparent;color:#fff;font-size:14px;outline:none"><button aria-label="Ask" style="width:38px;height:38px;border-radius:12px;border:none;background:#6C2EFA;color:#fff;font-size:16px">↑</button></label>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { cards: [
+{i:'!',t:'Food will cross its envelope',b:'At this pace you will spend ₹5,600, ₹600 over plan. Most of it is weekend takeaway.',cta:'Set a weekend cap',tint:'rgba(245,158,11,.18)',col:'#FCD34D'},
+{i:'↓',t:'Transport is down 30%',b:'Metro rides replaced cabs since 8 Nov. Move ₹1,200 to Savings?',cta:'Move to Savings',tint:'rgba(16,185,129,.18)',col:'#6EE7B7'},
+{i:'?',t:'2 subscriptions look unused',b:'No activity on Hotstar and Audible for 60 days. ₹548 a month.',cta:'Review',tint:'rgba(167,139,250,.2)',col:'#C4B5FD'}
+] }; }
+}
+</script>
+</body>
+</html>

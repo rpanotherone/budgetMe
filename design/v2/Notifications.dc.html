@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:16px;padding:20px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Main.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Notifications</h1>
+    <button style="height:40px;padding:0 10px;border:none;background:transparent;color:#C4B5FD;font-size:13px">Mark all read</button>
+  </div>
+  <div style="display:flex;gap:8px"><button style="height:36px;padding:0 14px;border-radius:999px;border:none;background:#6C2EFA;color:#fff;font-size:13px;font-weight:600">All · 3 new</button><button style="height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#E9E5F5;font-size:13px">Budget alerts</button><button style="height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#E9E5F5;font-size:13px">Groups</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{items}}" as="n" hint-placeholder-count="6">
+      <div style="display:flex;gap:12px;padding:14px;border-radius:16px;background:{{n.bg}};border:1px solid rgba(255,255,255,.10)">
+        <span style="width:36px;height:36px;flex-shrink:0;border-radius:12px;background:{{n.tint}};display:flex;align-items:center;justify-content:center;color:{{n.c}};font-weight:700">{{n.i}}</span>
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font-size:14px;font-weight:600">{{n.t}}</span><span style="font-size:13px;color:#C9C2DE;line-height:1.4">{{n.b}}</span><span style="font-size:11px;color:#A99FC4">{{n.when}}</span></div>
+        <sc-if value="{{n.unread}}" hint-placeholder-val="{{ true }}"><span style="width:8px;height:8px;border-radius:4px;background:#A78BFA;margin-top:6px" aria-label="Unread"></span></sc-if>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const A=['rgba(245,158,11,.18)','#FCD34D'],R=['rgba(239,68,68,.18)','#FCA5A5'],G=['rgba(16,185,129,.18)','#6EE7B7'],P=['rgba(167,139,250,.18)','#C4B5FD'];
+const d=[['!','Food is at 92%','₹4,600 of ₹5,000 used. 4 days left this month.','10 min ago',A,1],['!','Groceries crossed 80%','You set an alert at 80% for this envelope.','2 h ago',A,1],['₹','Rent EMI due tomorrow','HDFC home loan · ₹15,000 on 27 Nov.','5 h ago',R,1],['G','Riya added an expense','Goa trip · Dinner ₹3,600 · your share ₹900.','Yesterday',P,0],['✓','October report is ready','You saved ₹6,200 more than September.','1 Nov',G,0]];
+return { items: d.map(([i,t,b,when,[tint,c],u])=>({i,t,b,when,tint,c,unread:!!u,bg:u?'rgba(108,46,250,.14)':'rgba(255,255,255,.05)'})) };
+}
+}
+</script>
+</body>
+</html>

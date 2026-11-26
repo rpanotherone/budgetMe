@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Light theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F4F0FF;color:#0F0A1E;font-family:Inter,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <div style="padding:24px 20px;display:flex;flex-direction:column;gap:18px">
+    <header style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#5B4F7A">Good morning</span><span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">Aarav</span></div><span style="width:44px;height:44px;border-radius:22px;background:#6C2EFA;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600">A</span></header>
+    <section style="background:#FFFFFF;border:1px solid #E4DCFA;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 6px 20px rgba(108,46,250,.10)">
+      <span style="font-size:13px;color:#5B4F7A">November budget</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700">₹12,450</span>
+      <span style="font-size:13px;color:#5B4F7A">left of ₹45,000 · ₹32,550 spent</span>
+      <div style="height:10px;border-radius:5px;background:#EEE8FF"><div style="width:72%;height:100%;border-radius:5px;background:#B45309"></div></div>
+    </section>
+    <div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E4DCFA;border-radius:16px;padding:12px"><span style="width:40px;height:40px;border-radius:12px;background:#FEF3C7;color:#92400E;display:flex;align-items:center;justify-content:center;font-weight:700">B</span><div style="flex:1;display:flex;flex-direction:column"><span style="font-weight:500;font-size:14px">Big Basket</span><span style="font-size:12px;color:#5B4F7A">Groceries · Today</span></div><span style="font-weight:600;color:#B91C1C">−₹1,240</span></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(15,10,30,.45)"></div>
+  <div role="dialog" aria-label="Appearance" style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:28px 28px 0 0;padding:12px 20px 32px;display:flex;flex-direction:column;gap:14px">
+    <span style="align-self:center;width:40px;height:4px;border-radius:2px;background:#D6CCF2"></span>
+    <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Appearance</h2>
+    <div role="radiogroup" style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{o.sel}}" style="height:56px;border-radius:14px;border:{{o.border}};background:{{o.bg}};display:flex;align-items:center;gap:12px;padding:0 14px;color:#0F0A1E;font-size:15px;text-align:left"><span style="width:20px;height:20px;border-radius:10px;border:2px solid #6C2EFA;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><span style="width:10px;height:10px;border-radius:5px;background:{{o.dot}}"></span></span><span style="flex:1">{{o.label}}</span><span style="font-size:12px;color:#5B4F7A">{{o.hint}}</span></button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const o=[['System default','Follows your phone'],['Light',''],['Dark','']];
+return { opts: o.map(([label,hint],i)=>({label,hint,sel:i===1?'true':'false',dot:i===1?'#6C2EFA':'transparent',bg:i===1?'#EEE8FF':'#FFFFFF',border:i===1?'2px solid #6C2EFA':'1px solid #8F84AD'})) };
+}
+}
+</script>
+</body>
+</html>

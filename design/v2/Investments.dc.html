@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BudgetMe Investments</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1A1030;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:16px;padding:20px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Profile.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Investments</h1>
+    <button style="height:40px;padding:0 14px;border-radius:12px;border:none;background:#6C2EFA;color:#fff;font-size:13px;font-weight:600">+ Add</button>
+  </div>
+  <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px;display:flex;align-items:center;gap:18px">
+    <div style="width:92px;height:92px;border-radius:46px;background:conic-gradient(#A78BFA 0 48%,#34D399 48% 74%,#F59E0B 74% 90%,#60A5FA 90% 100%);display:flex;align-items:center;justify-content:center"><span style="width:62px;height:62px;border-radius:31px;background:#2A1F44"></span></div>
+    <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#A99FC4">Current value</span><span style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700">₹1,24,800</span><span style="font-size:13px;color:#6EE7B7;font-weight:600">+₹14,300 (12.9%) overall</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;background:rgba(255,255,255,.06);border-radius:16px;overflow:hidden">
+    <sc-for list="{{items}}" as="h" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid rgba(255,255,255,.08)"><span style="width:10px;height:36px;border-radius:5px;background:{{h.c}}"></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">{{h.name}}</span><span style="font-size:12px;color:#A99FC4">{{h.meta}}</span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font-size:14px;font-weight:600">{{h.v}}</span><span style="font-size:12px;color:{{h.gc}}">{{h.g}}</span></div></div>
+    </sc-for>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:16px;background:rgba(108,46,250,.18);border:1px solid rgba(108,46,250,.4)"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">SIPs this month</span><span style="font-size:12px;color:#C9C2DE">Counted in your Savings envelope</span></div><span style="font-weight:700">₹8,000</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const up='#6EE7B7',dn='#FCA5A5';
+return { items: [
+{name:'Mutual funds',meta:'3 SIPs · ₹6,000 / month',v:'₹59,900',g:'+15.2%',gc:up,c:'#A78BFA'},
+{name:'PPF',meta:'Matures 2039',v:'₹32,400',g:'+7.1%',gc:up,c:'#34D399'},
+{name:'Stocks',meta:'5 holdings',v:'₹20,000',g:'−2.4%',gc:dn,c:'#F59E0B'},
+{name:'Fixed deposit',meta:'SBI · 7.0% · 12 months',v:'₹12,500',g:'+4.2%',gc:up,c:'#60A5FA'}
+] };
+}
+}
+</script>
+</body>
+</html>
