@@ -48,7 +48,7 @@ void main() {
           size: const Size(430, 900), overrides: overrides);
       drainOverflow(tester);
       expect(find.text('111% used'), findsOneWidget);
-      expect(find.text('Over by: ₹6,800'), findsOneWidget);
+      expect(find.text('₹6,800'), findsOneWidget);
     });
 
     testWidgets('empty: zero state copy, both sections, one action',
@@ -58,7 +58,7 @@ void main() {
           size: const Size(430, 1600), overrides: overrides);
       drainOverflow(tester);
       expect(find.text('0% used'), findsOneWidget);
-      expect(find.text('Left: ₹60,000'), findsOneWidget);
+      expect(find.text('₹60,000'), findsOneWidget);
       expect(find.text('No spending yet'), findsOneWidget);
       expect(
           find.text('Your top categories appear here once you add expenses.'),

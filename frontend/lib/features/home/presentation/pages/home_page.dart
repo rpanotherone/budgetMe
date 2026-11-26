@@ -316,25 +316,24 @@ class _BudgetSummaryCard extends StatelessWidget {
             style: context.bmText.caption
                 .copyWith(color: context.bm.textSecondary)),
         const SizedBox(height: 4),
-        Text.rich(
-          TextSpan(
-            text: formatInr(data.spent),
-            children: <InlineSpan>[
-              if (data.budget > 0)
-                TextSpan(
-                  text: ' / ${formatInr(data.budget)}',
-                  style: TextStyle(
-                    color: context.bm.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-            ],
-          ),
+        // v2 hero (design/v2/Main): what is LEFT is the headline; spent and budget sit underneath.
+        Text(
+          formatInr(over ? data.overBy : data.left),
           style: TextStyle(
-            color: context.bm.textPrimary,
-            fontSize: 24,
+            color: over ? context.bm.dangerText : context.bm.textPrimary,
+            fontSize: 32,
             fontWeight: FontWeight.w900,
+            letterSpacing: -0.5,
+          ),
+        ),
+        Text(
+          data.budget > 0
+              ? '${over ? 'over' : 'left of'} ${formatInr(data.budget)} · ${formatInr(data.spent)} spent'
+              : '${formatInr(data.spent)} spent',
+          style: TextStyle(
+            color: context.bm.textSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
@@ -382,30 +381,6 @@ class _BudgetSummaryCard extends StatelessWidget {
                 backgroundColor: context.bm.textPrimary.withValues(alpha: 0.12),
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  runSpacing: 4,
-                  spacing: 12,
-                  children: <Widget>[
-                    Text('Spent: ${formatInr(data.spent)}',
-                        style: context.bmText.caption
-                            .copyWith(color: context.bm.textSecondary)),
-                    if (over)
-                      Text('Over by: ${formatInr(data.overBy)}',
-                          style: context.bmText.caption
-                              .copyWith(color: context.bm.textSecondary)
-                              .copyWith(
-                                  color: context.bm.dangerText,
-                                  fontWeight: FontWeight.w700))
-                    else
-                      Text('Left: ${formatInr(data.left)}',
-                          style: context.bmText.caption
-                              .copyWith(color: context.bm.textSecondary)),
-                  ],
-                )),
           ],
         ),
       ),

@@ -30,8 +30,8 @@ void main() {
       expect(find.text('Good morning,'), findsOneWidget);
       expect(find.text('Ada Lovelace'), findsOneWidget);
       expect(find.text('₹85,000'), findsWidgets); // income
-      expect(find.text('₹17,200'), findsNothing); // only inside "Left: ..."
-      expect(find.text('Left: ₹17,200'), findsOneWidget);
+      expect(find.text('₹17,200'), findsOneWidget); // v2 hero: amount left
+      expect(find.textContaining('left of ₹60,000'), findsOneWidget);
       expect(find.text('71% used'), findsOneWidget);
       expect(find.text('Dining'), findsOneWidget);
       expect(find.text('92% of ₹10,000'), findsOneWidget);
@@ -91,8 +91,8 @@ void main() {
           size: const Size(430, 1600), overrides: [_clock()]);
       drainOverflow(tester);
       expect(find.text('111% used'), findsOneWidget);
-      expect(find.text('Over by: ₹6,800'), findsOneWidget);
-      expect(find.text('Left: ₹17,200'), findsNothing);
+      expect(find.text('₹6,800'), findsOneWidget); // v2 hero: amount over
+      expect(find.textContaining('left of'), findsNothing);
       expect(find.bySemanticsLabel('Budget used, 111 percent, over budget'),
           findsOneWidget);
       expect(find.text('Reliance Fresh'), findsOneWidget);
