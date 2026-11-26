@@ -82,6 +82,9 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
     expect(find.text('Password strength'), findsOneWidget);
     expect(find.text('Reset Password'), findsOneWidget);
+    // v2: the sign-out consequence is stated before resetting.
+    expect(find.text('You will be signed out on your other devices.'),
+        findsOneWidget);
     expect(find.text('Continue'), findsNothing);
   });
 

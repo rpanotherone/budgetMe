@@ -370,7 +370,12 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 const SizedBox(height: 14),
                 BmErrorBanner(message: _formError!),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+              // v2 (design/v2/ForgotPassword): say up front what a reset does.
+              Text('You will be signed out on your other devices.',
+                  style: TextStyle(
+                      color: context.bm.textSecondary, fontSize: 12)),
+              const SizedBox(height: 14),
               BmButton(
                 label: _loading ? 'Saving...' : 'Reset Password',
                 loading: _loading,
