@@ -610,9 +610,10 @@ class _ProfileStats extends StatelessWidget {
       ),
       child: Row(
         children: const <Widget>[
-          _ProfileStat(value: '0', label: 'Plans'),
-          _ProfileStat(value: '0', label: 'Groups'),
-          _ProfileStat(value: '0', label: 'Transactions', last: true),
+          // v2 stats strip (design/v2/Profile). Values stay 0 until the stats endpoint exists.
+          _ProfileStat(value: '0', label: 'Entries'),
+          _ProfileStat(value: '0', label: 'Months on plan'),
+          _ProfileStat(value: '₹0', label: 'Saved', last: true),
         ],
       ),
     );
