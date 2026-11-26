@@ -136,6 +136,20 @@ void main() {
     expect(find.textContaining('balanced'), findsNothing);
   });
 
+  testWidgets('R2-2: remainder goes to the first TICKED member',
+      (tester) async {
+    // ₹1,000 over Riya, Sahil, Vikram (You unticked): 333 each, the ₹1 goes to Riya, not You.
+    await pumpAppPage(tester, '/group-split', const GroupSplitPage(),
+        overrides: [
+          groupSplitRepositoryProvider.overrideWithValue(_OddSplit4()),
+        ]);
+    await tester.tap(find.bySemanticsLabel(RegExp('^You,')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(+₹1 to Riya) · balanced'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^You, share —')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Riya, share ₹334')), findsOneWidget);
+  });
+
   testWidgets('group split: rounding remainder goes to the payer',
       (tester) async {
     await pumpAppPage(tester, '/group-split', const GroupSplitPage(),
@@ -180,6 +194,22 @@ class _OneLoan implements LoansRepository {
             icon: Icons.account_balance_rounded,
             tone: BmTone.danger),
       ];
+}
+
+class _OddSplit4 implements GroupSplitRepository {
+  @override
+  Future<SplitDraft> draft() async => const SplitDraft(
+        group: 'Test',
+        title: 'Snacks',
+        amount: 1000,
+        paidBy: 'you',
+        members: <SplitMember>[
+          SplitMember('A', 'You'),
+          SplitMember('R', 'Riya'),
+          SplitMember('S', 'Sahil'),
+          SplitMember('V', 'Vikram'),
+        ],
+      );
 }
 
 class _OddSplit implements GroupSplitRepository {

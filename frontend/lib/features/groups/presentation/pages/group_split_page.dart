@@ -36,11 +36,13 @@ class _GroupSplitPageState extends ConsumerState<GroupSplitPage> {
             for (final m in d.members) m.name: m.included,
           };
           final count = included.values.where((v) => v).length;
-          // Whole-rupee shares; the rounding remainder goes to the payer (first member) so the split balances.
+          // Whole-rupee shares; the rounding remainder goes to the first TICKED member so the split balances (R2-2).
           final total = d.amount.round();
           final share = count == 0 ? 0 : total ~/ count;
           final remainder = count == 0 ? 0 : total - share * count;
-          final payer = d.members.first.name;
+          final payer = d.members.map((m) => m.name).firstWhere(
+              (n) => included[n]!,
+              orElse: () => d.members.first.name);
           final bm = context.bm;
           return Column(
             children: <Widget>[
