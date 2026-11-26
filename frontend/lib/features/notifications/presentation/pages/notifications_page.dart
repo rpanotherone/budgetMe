@@ -8,63 +8,86 @@ import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/features/notifications/data/notifications_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class NotificationsPage extends StatelessWidget {
+/// Notifications (design/v2/Notifications): filter tabs (All · N new / Budget alerts / Groups), unread items
+/// highlighted, Mark all read. Data from [notificationsProvider] (mock until the module ships); read state is local.
+class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
   @override
+  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  int _tab = 0;
+  bool _allRead = false;
+
+  bool _matches(AppNotification n) => switch (_tab) {
+        1 => n.kind == NotificationKind.budget,
+        2 => n.kind == NotificationKind.group,
+        _ => true,
+      };
+
+  Color _tone(BuildContext context, NotificationKind k) => switch (k) {
+        NotificationKind.budget => context.bm.amber,
+        NotificationKind.loan => context.bm.danger,
+        NotificationKind.group => context.bm.accent,
+        NotificationKind.report => context.bm.success,
+      };
+
+  @override
   Widget build(BuildContext context) {
+    final items = ref.watch(notificationsProvider);
+    final unread = _allRead
+        ? 0
+        : (items.valueOrNull ?? const <AppNotification>[])
+            .where((n) => n.unread)
+            .length;
     return BmScreen(
       padding: EdgeInsets.zero,
       child: Column(
         children: <Widget>[
-          const _NotificationsHeader(),
+          _NotificationsHeader(
+            tabs: <String>[
+              unread > 0 ? 'All · $unread new' : 'All',
+              'Budget alerts',
+              'Groups',
+            ],
+            selected: _tab,
+            onTab: (i) => setState(() => _tab = i),
+            onMarkAllRead:
+                unread == 0 ? null : () => setState(() => _allRead = true),
+          ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                          child: Text('UNREAD', style: context.bmText.caption)),
-                      BmPill(label: '3 new', color: context.bm.accent),
+            child: AsyncValueView<List<AppNotification>>(
+              value: items,
+              onRetry: () => ref.invalidate(notificationsProvider),
+              data: (list) {
+                final shown = list.where(_matches).toList();
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: <Widget>[
+                    for (var i = 0; i < shown.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(height: 10),
+                      _NotificationCard(
+                        icon: shown[i].icon,
+                        color: _tone(context, shown[i].kind),
+                        tag: shown[i].tag,
+                        title: shown[i].title,
+                        body: shown[i].body,
+                        meta: shown[i].when,
+                        unread: shown[i].unread && !_allRead,
+                        // Budget alerts keep the View budget / Dismiss actions.
+                        actions: identical(shown[i], list.first),
+                      ),
                     ],
-                  ),
-                  SizedBox(height: 12),
-                  _NotificationCard(
-                    icon: Icons.warning_amber_rounded,
-                    color: context.bm.danger,
-                    tag: 'Alert',
-                    title: 'Budget Alert - Dining',
-                    body:
-                        'You have spent ₹9,200 (92%) of your ₹10,000 Dining budget this month.',
-                    meta: '2 hours ago | Push + WhatsApp',
-                    actions: true,
-                  ),
-                  SizedBox(height: 10),
-                  _NotificationCard(
-                    icon: Icons.auto_awesome_rounded,
-                    color: context.bm.amber,
-                    tag: 'Insight',
-                    title: 'AI Insight',
-                    body:
-                        'You spend 38% more on weekends. Setting a ₹1,500 daily weekend cap could save ₹2,400/month.',
-                    meta: '5 hours ago | Push',
-                  ),
-                  SizedBox(height: 10),
-                  _NotificationCard(
-                    icon: Icons.event_available_rounded,
-                    color: context.bm.accent,
-                    tag: 'Reminder',
-                    title: 'EMI Due in 3 Days',
-                    body: 'Your loan repayment reminder is coming up soon.',
-                    meta: 'Yesterday | Email',
-                  ),
-                ],
-              ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -74,7 +97,17 @@ class NotificationsPage extends StatelessWidget {
 }
 
 class _NotificationsHeader extends StatelessWidget {
-  const _NotificationsHeader();
+  const _NotificationsHeader({
+    required this.tabs,
+    required this.selected,
+    required this.onTab,
+    required this.onMarkAllRead,
+  });
+
+  final List<String> tabs;
+  final int selected;
+  final ValueChanged<int> onTab;
+  final VoidCallback? onMarkAllRead;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +129,7 @@ class _NotificationsHeader extends StatelessWidget {
                 onPressed: comingSoon(context, 'Notification settings'),
               ),
               TextButton(
-                onPressed: comingSoon(context, 'Mark all read'),
+                onPressed: onMarkAllRead,
                 child: Text('Mark all read',
                     style: TextStyle(
                         color: context.bm.accent,
@@ -113,11 +146,13 @@ class _NotificationsHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(
-                children: const <Widget>[
-                  _Tab(label: 'All', selected: true),
-                  _Tab(label: 'Alerts'),
-                  _Tab(label: 'Insights'),
-                  _Tab(label: 'System'),
+                children: <Widget>[
+                  for (var i = 0; i < tabs.length; i++)
+                    _Tab(
+                      label: tabs[i],
+                      selected: i == selected,
+                      onTap: () => onTab(i),
+                    ),
                 ],
               ),
             ),
@@ -129,10 +164,11 @@ class _NotificationsHeader extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({required this.label, this.selected = false});
+  const _Tab({required this.label, required this.onTap, this.selected = false});
 
   final String label;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -142,8 +178,7 @@ class _Tab extends StatelessWidget {
         child: BmTap(
           label: '$label notifications',
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          onTap:
-              selected ? null : () => showComingSoon(context, '$label filter'),
+          onTap: onTap,
           child: Container(
             width: double.infinity,
             margin: const EdgeInsets.all(4),
@@ -156,7 +191,7 @@ class _Tab extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: selected ? context.bm.onBrand : context.bm.textTertiary,
+                color: selected ? context.bm.onBrand : context.bm.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
@@ -177,7 +212,11 @@ class _NotificationCard extends StatelessWidget {
     required this.body,
     required this.meta,
     this.actions = false,
+    this.unread = false,
   });
+
+  /// v2: unread items get the brand tint.
+  final bool unread;
 
   final IconData icon;
   final Color color;
@@ -189,7 +228,7 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
+    final card = BmCard(
       padding: EdgeInsets.zero,
       child: Column(
         children: <Widget>[
@@ -251,6 +290,17 @@ class _NotificationCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+    if (!unread) return card;
+    return Semantics(
+      label: 'Unread',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.bm.brandContainer,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: card,
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:budgetme/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:budgetme/features/reports/presentation/pages/reports_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,5 +26,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ROUTE:/export'), findsOneWidget);
     expect(router.canPop(), isTrue);
+  });
+
+  testWidgets('Notifications (v2): tabs filter, unread tint, Mark all read',
+      (tester) async {
+    await pumpAppPage(tester, '/notifications', const NotificationsPage(),
+        size: const Size(430, 1600));
+    drainOverflow(tester);
+    expect(find.text('All · 3 new'), findsOneWidget);
+    expect(find.text('Food is at 92%'), findsOneWidget);
+    expect(find.text('Riya added an expense'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Unread')), findsNWidgets(3));
+    await tester.tap(find.bySemanticsLabel('Budget alerts notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Groceries crossed 80%'), findsOneWidget);
+    expect(find.text('Riya added an expense'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Groups notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riya added an expense'), findsOneWidget);
+    expect(find.text('Food is at 92%'), findsNothing);
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+    expect(find.text('All'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Unread')), findsNothing);
   });
 }

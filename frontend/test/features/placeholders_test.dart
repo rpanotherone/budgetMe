@@ -155,9 +155,7 @@ void main() {
         size: const Size(430, 2400));
     await expectSoon(tester, find.byTooltip('Notification settings'),
         'Notification settings');
-    await expectSoon(tester, find.text('Mark all read'), 'Mark all read');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Alerts notifications'), 'Alerts filter');
+    // v2: Mark all read and the filter tabs are real local state (see test/features/v2/batch2_test.dart).
     await expectSoon(
         tester, find.bySemanticsLabel('View budget'), 'View budget');
 
