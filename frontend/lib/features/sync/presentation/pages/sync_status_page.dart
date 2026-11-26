@@ -80,7 +80,7 @@ class _OfflineBannerState extends State<_OfflineBanner> {
                     style: TextStyle(
                         color: context.bm.amberText,
                         fontWeight: FontWeight.w900)),
-                Text('Changes saved locally. Will sync when online.',
+                Text('Changes are saved on this phone.',
                     style: context.bmText.caption),
               ],
             ),
