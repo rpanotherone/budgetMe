@@ -31,35 +31,7 @@ class HomePage extends ConsumerWidget {
     final dashboard = ref.watch(dashboardProvider(scenario));
     return BmPage(
       // One merged node: the label and the tap action live on the same node (a nested duplicate would break lookups).
-      floatingActionButton: MergeSemantics(
-        child: Semantics(
-          label: 'Add expense',
-          child: DecoratedBox(
-            // Soft brand glow like the approved frames, instead of the default Material elevation ring.
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: context.bm.brand.withValues(alpha: 0.4),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: FloatingActionButton(
-              onPressed: () => context.push('/add-expense'),
-              backgroundColor: context.bm.brand,
-              foregroundColor: context.bm.onBrand,
-              elevation: 0,
-              focusElevation: 0,
-              hoverElevation: 0,
-              highlightElevation: 0,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.add_rounded),
-            ),
-          ),
-        ),
-      ),
+      // v2: the Add button lives in the centre of BmBottomNav.
       // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
       bottomNavigationBar: const BmBottomNav(),
       body: _body(context, ref, dashboard),
@@ -473,6 +445,21 @@ class _AiInsightBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // v2: the insight card opens the Insights screen.
+    return Semantics(
+      button: true,
+      label: 'AI Insight. ',
+      hint: 'Opens insights',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: () => context.push('/insights'),
+        child: _banner(context),
+      ),
+    );
+  }
+
+  Widget _banner(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.bm.amber.withValues(alpha: 0.12),

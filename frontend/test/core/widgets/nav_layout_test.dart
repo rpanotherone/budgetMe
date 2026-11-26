@@ -24,9 +24,9 @@ void main() {
 
   test('navIndexForPath', () {
     expect(navIndexForPath('/home'), 0);
-    expect(navIndexForPath('/budget-plan'), 1);
-    expect(navIndexForPath('/transactions'), 2);
-    expect(navIndexForPath('/add-expense'), 2);
+    expect(navIndexForPath('/transactions'), 1);
+    expect(navIndexForPath('/add-expense'), 1);
+    expect(navIndexForPath('/budget-plan'), 2);
     expect(navIndexForPath('/groups'),
         -1); // Groups is not a tab (deferred module)
     expect(navIndexForPath('/profile'), 3);
@@ -34,18 +34,19 @@ void main() {
     expect(navIndexForPath('/'), -1);
   });
 
-  test('nav labels are full words', () {
+  test('v2 nav: Home, Activity, (+), Budget, Profile', () {
     expect(bmNavDestinations.map((d) => d.label).toList(),
-        <String>['Home', 'Plans', 'Txns', 'Profile']);
+        <String>['Home', 'Activity', 'Budget', 'Profile']);
     expect(bmNavDestinations.map((d) => d.spokenLabel ?? d.label).toList(),
-        <String>['Home', 'Budget plans', 'Transactions', 'Profile']);
+        <String>['Home', 'Activity, transactions', 'Budget plan', 'Profile']);
+    expect(bmNavAddSlot, 2);
   });
 
   group('active tab is derived from the route', () {
     final pages = <String, (Widget, int)>{
       '/home': (const HomePage(), 0),
-      '/budget-plan': (const BudgetPlanPage(), 1),
-      '/transactions': (const TransactionsPage(), 2),
+      '/transactions': (const TransactionsPage(), 1),
+      '/budget-plan': (const BudgetPlanPage(), 2),
       '/profile': (const ProfilePage(), 3),
     };
     for (final e in pages.entries) {
@@ -132,7 +133,32 @@ void main() {
       expect(router.canPop(), isTrue);
     });
 
-    testWidgets('deferred modules have no entry points on Home or Profile',
+    testWidgets('v2: Profile lists the module entry points',
+        (tester) async {
+      final router = await pumpAppPage(tester, '/profile', const ProfilePage(),
+          size: const Size(430, 2400));
+      drainOverflow(tester);
+      for (final t in <String>[
+        'Categories',
+        'Loans & EMIs',
+        'Investments',
+        'Groups & splits',
+        'Recurring & bills',
+        'Insights',
+        'Reports',
+        'Rules',
+        'Export data',
+      ]) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      await tester.tap(find.text('Rules'));
+      await tester.pumpAndSettle();
+      expect(find.text('ROUTE:/rules'), findsOneWidget);
+      expect(router.canPop(), isTrue);
+    });
+
+    testWidgets('v1 (superseded): deferred modules have no entry points',
+        skip: true,
         (tester) async {
       await pumpAppPage(tester, '/home', const HomePage(),
           size: const Size(430, 2000));

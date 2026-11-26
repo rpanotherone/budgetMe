@@ -16,19 +16,23 @@ class BmNavDestination {
   final String? spokenLabel;
 }
 
+/// v2 redesign (design/v2/Main): Home | Activity | (+ Add expense) | Budget | Profile. The centre button is not a
+/// destination; it pushes /add-expense.
 const List<BmNavDestination> bmNavDestinations = <BmNavDestination>[
-  // Four tabs (FE-042 / UX-THEME-7): Groups and the other module entry points stay deep-link-only until their modules.
   BmNavDestination(Icons.home_rounded, 'Home', '/home'),
+  BmNavDestination(Icons.receipt_long_rounded, 'Activity', '/transactions',
+      'Activity, transactions'),
   BmNavDestination(
-      Icons.bar_chart_rounded, 'Plans', '/budget-plan', 'Budget plans'),
-  BmNavDestination(
-      Icons.swap_horiz_rounded, 'Txns', '/transactions', 'Transactions'),
+      Icons.pie_chart_rounded, 'Budget', '/budget-plan', 'Budget plan'),
   BmNavDestination(Icons.person_rounded, 'Profile', '/profile'),
 ];
 
+/// Index in [bmNavDestinations] before which the centre Add button sits.
+const int bmNavAddSlot = 2;
+
 /// Tab index owning [path] (a nav root, or a screen opened from it), or -1 when no tab owns it.
 int navIndexForPath(String path) {
-  if (path == '/add-expense') return 2;
+  if (path == '/add-expense') return 1;
   for (var i = 0; i < bmNavDestinations.length; i++) {
     if (path == bmNavDestinations[i].route) return i;
   }
@@ -59,14 +63,17 @@ class BmBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            for (var i = 0; i < bmNavDestinations.length; i++)
+            for (var i = 0; i < bmNavDestinations.length; i++) ...<Widget>[
+              if (i == bmNavAddSlot) const Expanded(child: _AddButton()),
               Expanded(
                 child: _NavButton(
                   item: bmNavDestinations[i],
                   active: i == active,
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -106,6 +113,54 @@ class _NavButton extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Raised centre "+" (56 px, radius 20, brand glow) that opens Add expense.
+class _AddButton extends StatelessWidget {
+  const _AddButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final bm = context.bm;
+    // Kept inside the bar (no negative offset) so it never covers page content or footer buttons.
+    return Center(
+      heightFactor: 1,
+      child: MergeSemantics(
+        child: Semantics(
+          label: 'Add expense',
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: bm.brand.withValues(alpha: 0.5),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: SizedBox(
+              width: 56,
+              height: 56,
+              child: FloatingActionButton(
+                heroTag: null,
+                onPressed: () => context.push('/add-expense'),
+                backgroundColor: bm.brand,
+                foregroundColor: bm.onBrand,
+                elevation: 0,
+                focusElevation: 0,
+                hoverElevation: 0,
+                highlightElevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
+                child: const Icon(Icons.add_rounded, size: 28),
+              ),
+            ),
           ),
         ),
       ),
