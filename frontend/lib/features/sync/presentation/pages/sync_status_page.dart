@@ -1,3 +1,6 @@
+import 'package:budgetme/core/widgets/v2/bm_choice.dart';
+import 'package:budgetme/features/sync/data/sync_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
@@ -31,10 +34,9 @@ class SyncStatusPage extends StatelessWidget {
                   SizedBox(height: 12),
                   _SyncHistoryCard(),
                   SizedBox(height: 12),
-                  BmComingSoonButton(
-                      label: 'Sync when online',
-                      variant: BmButtonVariant.secondary,
-                      icon: Icons.refresh_rounded),
+                  _WifiOnlyRow(),
+                  SizedBox(height: 8),
+                  _TryAgainButton(),
                   SizedBox(height: 12),
                   _ConflictCard(),
                 ],
@@ -95,117 +97,130 @@ class _OfflineBannerState extends State<_OfflineBanner> {
   }
 }
 
-class _OfflineStatusCard extends StatelessWidget {
+/// v2 waiting-changes ring: count of queued changes and the last sync time.
+class _OfflineStatusCard extends ConsumerWidget {
   const _OfflineStatusCard();
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.bm.amber.withValues(alpha: 0.1),
-        border: Border.all(color: context.bm.amber.withValues(alpha: 0.25)),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(18),
-        child: Column(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final st = ref.watch(syncStateProvider).valueOrNull;
+    if (st == null) return const SizedBox.shrink();
+    final bm = context.bm;
+    final total = st.queue.isEmpty ? 1 : st.queue.length;
+    return MergeSemantics(
+      child: BmCard(
+        child: Row(
           children: <Widget>[
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: context.bm.amber.withValues(alpha: 0.2),
-              child: Icon(Icons.cloud_off_rounded, color: context.bm.amberText),
+            SizedBox(
+              width: 72,
+              height: 72,
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: st.waiting / total,
+                      strokeWidth: 7,
+                      color: bm.amber,
+                      backgroundColor: bm.field,
+                    ),
+                  ),
+                  Text('${st.waiting}',
+                      style: TextStyle(
+                          color: bm.textPrimary,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900)),
+                ],
+              ),
             ),
-            SizedBox(height: 10),
-            Text('Offline Mode',
-                style: TextStyle(
-                    color: context.bm.amberText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900)),
-            SizedBox(height: 4),
-            Text('Last synced: Today, 2:14 PM', style: context.bmText.caption),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('changes waiting to sync',
+                      style: TextStyle(
+                          color: bm.textPrimary, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('Last synced ${st.lastSynced}',
+                      style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-
-class _PendingQueueCard extends StatelessWidget {
+/// v2 queue list from [syncStateProvider].
+class _PendingQueueCard extends ConsumerWidget {
   const _PendingQueueCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final st = ref.watch(syncStateProvider).valueOrNull;
+    if (st == null) return const SizedBox.shrink();
     return BmCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                  child: Text('Pending to sync',
-                      style: context.bmText.sectionTitle)),
-              BmPill(label: '4 changes', color: context.bm.amber),
-            ],
-          ),
-          SizedBox(height: 10),
-          _SyncRow(
-              icon: Icons.add_rounded,
-              text: 'Added expense - Pizza Palace ₹680',
-              time: 'Just now'),
-          _SyncRow(
-              icon: Icons.edit_rounded,
-              text: 'Edited allocation - Dining ₹10,000',
-              time: '3 min ago'),
-          _SyncRow(
-              icon: Icons.add_rounded,
-              text: 'Added expense - Auto fuel ₹2,100',
-              time: '12 min ago'),
-          _SyncRow(
-              icon: Icons.delete_rounded,
-              text: 'Deleted transaction - Duplicate entry',
-              time: '18 min ago',
-              last: true),
+          Text('QUEUE',
+              style: TextStyle(
+                  color: context.bm.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          for (var i = 0; i < st.queue.length; i++)
+            _SyncRow(item: st.queue[i], last: i == st.queue.length - 1),
         ],
       ),
     );
   }
 }
-
 class _SyncRow extends StatelessWidget {
-  const _SyncRow(
-      {required this.icon,
-      required this.text,
-      required this.time,
-      this.last = false});
+  const _SyncRow({required this.item, this.last = false});
 
-  final IconData icon;
-  final String text;
-  final String time;
+  final SyncItem item;
   final bool last;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(bottom: BorderSide(color: context.bm.border))),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(
-          children: <Widget>[
-            CircleAvatar(radius: 4, backgroundColor: context.bm.amber),
-            const SizedBox(width: 10),
-            Icon(icon, color: context.bm.textSecondary, size: 18),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text, style: context.bmText.caption)),
-            Text(time, style: context.bmText.caption),
-          ],
+    final bm = context.bm;
+    final tone = item.synced ? bm.success : bm.amber;
+    return MergeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+            border:
+                last ? null : Border(bottom: BorderSide(color: bm.border))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(
+            children: <Widget>[
+              CircleAvatar(radius: 4, backgroundColor: tone),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(item.title,
+                        style: TextStyle(
+                            color: bm.textPrimary,
+                            fontWeight: FontWeight.w700)),
+                    Text(item.when,
+                        style:
+                            TextStyle(color: bm.textSecondary, fontSize: 12)),
+                  ],
+                ),
+              ),
+              BmPill(label: item.synced ? 'Synced' : 'Waiting', color: tone),
+            ],
+          ),
         ),
       ),
     );
   }
 }
-
 class _SyncHistoryCard extends StatelessWidget {
   const _SyncHistoryCard();
 
@@ -314,6 +329,59 @@ class _ConflictCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// v2 "Sync only on Wi-Fi" (local preference until settings persistence exists).
+class _WifiOnlyRow extends StatefulWidget {
+  const _WifiOnlyRow();
+
+  @override
+  State<_WifiOnlyRow> createState() => _WifiOnlyRowState();
+}
+
+class _WifiOnlyRowState extends State<_WifiOnlyRow> {
+  bool _on = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return BmCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text('Sync only on Wi-Fi',
+                style: TextStyle(
+                    color: context.bm.textPrimary,
+                    fontWeight: FontWeight.w700)),
+          ),
+          BmSwitch(
+            value: _on,
+            onChanged: (v) => setState(() => _on = v),
+            label: 'Sync only on Wi-Fi',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TryAgainButton extends ConsumerWidget {
+  const _TryAgainButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return BmButton(
+      label: 'Try again now',
+      icon: Icons.refresh_rounded,
+      onPressed: () {
+        ref.invalidate(syncStateProvider);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+              content: Text('Still offline. Changes stay on this phone.')));
+      },
     );
   }
 }

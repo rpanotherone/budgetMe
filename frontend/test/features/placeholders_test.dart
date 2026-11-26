@@ -158,8 +158,7 @@ void main() {
 
     await pumpAppPage(tester, '/sync-status', const SyncStatusPage(),
         size: const Size(430, 2400));
-    await expectSoon(
-        tester, find.bySemanticsLabel('Sync when online'), 'Sync when online');
+    // v2: "Try again now" replaces the Sync when online placeholder (batch3_test.dart).
     await expectSoon(tester, find.bySemanticsLabel('Keep mine'), 'Keep mine');
     await tester.tap(find.byTooltip('Dismiss offline banner'));
     await tester.pump();

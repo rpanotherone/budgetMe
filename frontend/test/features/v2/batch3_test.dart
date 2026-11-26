@@ -1,3 +1,4 @@
+import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:flutter/material.dart';
@@ -46,5 +47,24 @@ void main() {
     await tester.tap(find.text('Download PDF'));
     await tester.pump();
     expect(find.text('PDF export prepared (preview only)'), findsOneWidget);
+  });
+
+  testWidgets('Sync (v2): banner, waiting ring, queue, Wi-Fi switch, Try again',
+      (tester) async {
+    await pumpAppPage(tester, '/sync-status', const SyncStatusPage(),
+        size: const Size(430, 2400));
+    drainOverflow(tester);
+    expect(find.text('You are offline'), findsOneWidget); // banner kept
+    expect(find.text('changes waiting to sync'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Last synced today at 8:42 am'), findsOneWidget);
+    expect(find.text('Added Uber −₹450'), findsOneWidget);
+    expect(find.text('Waiting'), findsNWidgets(3));
+    expect(find.text('Synced'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Sync only on Wi-Fi')), findsWidgets);
+    await tester.tap(find.text('Try again now'));
+    await tester.pump();
+    expect(find.text('Still offline. Changes stay on this phone.'),
+        findsOneWidget);
   });
 }
