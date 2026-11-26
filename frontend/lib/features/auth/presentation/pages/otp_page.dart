@@ -313,7 +313,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             // aria-disabled look until 6 digits are typed (UX-THEME-5); the handler ignores an incomplete code. The
             // button itself stays tappable so a fast type-then-tap (before the next frame) is never lost.
             Opacity(
-              opacity: codeComplete || _loading ? 1 : 0.5,
+              // R4-2: dimmed (inactive) but still 3:1 for the 14 px label in both themes.
+              opacity: codeComplete || _loading ? 1 : 0.72,
               child: BmButton(
                 label: _loading ? 'Verifying...' : 'Verify OTP',
                 onPressed: _loading ? null : _verifyOtp,

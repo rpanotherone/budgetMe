@@ -51,11 +51,7 @@ void main() {
             theme: light ? buildLightTheme() : buildDarkTheme(),
             overrides: ov);
         drainOverflow(t);
-        if (p.key == '/otp') {
-          // The dimmed Verify before a full code is an inactive control (WCAG 1.4.3 exception); check the active state.
-          await t.enterText(find.byType(TextField).last, '123456');
-          await t.pump();
-        }
+        // R4-2: OTP is checked as first shown, including the dimmed (inactive) Verify button.
         await expectLater(t, meetsGuideline(textContrastGuideline));
         h.dispose();
       });
