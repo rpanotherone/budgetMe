@@ -48,6 +48,10 @@ Future<(GoRouter, ProviderContainer)> _open(
         path: '/add-expense',
         builder: (_, __) => AddExpensePage(initialReceipt: receipt),
       ),
+      GoRoute(
+        path: '/receipt',
+        builder: (_, __) => const Scaffold(body: Text('RECEIPT_STUB')),
+      ),
     ],
   );
   final container = ProviderContainer(overrides: [
@@ -259,11 +263,11 @@ void main() {
     expect(sink.drafts.single.date, DateTime(2026, 3, 10));
   });
 
-  testWidgets('receipt attach is an explicit coming-soon', (tester) async {
+  testWidgets('v2: Add receipt opens the Receipt screen', (tester) async {
     await _open(tester);
     await tester.tap(find.bySemanticsLabel('Add receipt (photo or PDF)'));
-    await tester.pump();
-    expect(find.text('Receipt upload is coming soon'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('RECEIPT_STUB'), findsOneWidget);
   });
 
   group('UX-THEME-9 states', () {

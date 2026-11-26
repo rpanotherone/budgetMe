@@ -104,7 +104,7 @@ void main() {
       await pumpAppPage(tester, '/home', const HomePage(),
           size: const Size(360, 740), textScale: 2.0, overrides: [_clock()]);
       expect(tester.takeException(), isNull);
-      final income = tester.getRect(find.text('Income'));
+      final income = tester.getRect(find.text('Income').first);
       final expense = tester.getRect(find.text('Expense').first);
       expect(
           expense.top, greaterThan(income.bottom - 1)); // stacked, one per row

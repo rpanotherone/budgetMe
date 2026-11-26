@@ -1,3 +1,5 @@
+import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:budgetme/core/widgets/v2/bm_rows.dart';
 import 'package:flutter/services.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
@@ -85,6 +87,8 @@ class _HomeContent extends StatelessWidget {
             _SummaryBlock(data: data),
             const SizedBox(height: 16),
           ],
+          const _QuickActions(),
+          const SizedBox(height: 16),
           if (data.insight != null) ...<Widget>[
             _AiInsightBanner(text: data.insight!),
             const SizedBox(height: 16),
@@ -883,6 +887,67 @@ class _FocusableScrollState extends State<_FocusableScroll> {
           child: widget.child,
         ),
       ),
+    );
+  }
+}
+
+/// v2 quick actions (design/v2/Main): Expense, Income, Split, Bills.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <(IconData, String, BmTone, VoidCallback)>[
+      (
+        Icons.remove_rounded,
+        'Expense',
+        BmTone.danger,
+        () => context.push('/add-expense')
+      ),
+      (
+        Icons.add_rounded,
+        'Income',
+        BmTone.success,
+        comingSoon(context, 'Add income')
+      ),
+      (
+        Icons.call_split_rounded,
+        'Split',
+        BmTone.accent,
+        () => context.push('/group-split')
+      ),
+      (
+        Icons.event_repeat_rounded,
+        'Bills',
+        BmTone.amber,
+        () => context.push('/recurring')
+      ),
+    ];
+    return Row(
+      children: <Widget>[
+        for (final it in items)
+          Expanded(
+            child: BmTap(
+              label: it.$2,
+              onTap: it.$4,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: <Widget>[
+                    BmInitialAvatar(
+                        text: '', icon: it.$1, tone: it.$3, size: 48),
+                    const SizedBox(height: 6),
+                    Text(it.$2,
+                        style: TextStyle(
+                            color: context.bm.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

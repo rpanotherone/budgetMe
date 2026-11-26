@@ -358,7 +358,8 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     const SizedBox(height: 10),
                     _ReceiptSection(
                       receipt: _receipt,
-                      onAdd: () => showComingSoon(context, 'Receipt upload'),
+                      // v2: opens the Receipt screen (mock scan until the receipts module).
+                      onAdd: () => context.push('/receipt'),
                       onRemove: () => setState(() => _receipt = null),
                     ),
                     if (isExpense && _category != null) ...<Widget>[

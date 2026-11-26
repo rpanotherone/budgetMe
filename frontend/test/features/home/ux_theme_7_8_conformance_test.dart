@@ -38,8 +38,8 @@ void main() {
       expect(tester.getTopLeft(find.text('March 2026 Budget')).dy,
           greaterThan(scrollTop));
       // stat cards stack one per row at 1.5x
-      expect(tester.getTopLeft(find.text('Expense')).dy,
-          greaterThan(tester.getTopLeft(find.text('Income')).dy + 20));
+      expect(tester.getTopLeft(find.text('Expense').first).dy,
+          greaterThan(tester.getTopLeft(find.text('Income').first).dy + 20));
     });
 
     testWidgets('over budget: red pill, Over by in INR', (tester) async {
