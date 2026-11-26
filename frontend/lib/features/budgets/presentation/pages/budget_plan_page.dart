@@ -179,45 +179,50 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
         if (!didPop && _review) _setReview(false);
       },
       child: BmPage(
-      bottomNavigationBar: const BmBottomNav(),
-      body: Column(
-        children: <Widget>[
-          BmPageHeader(
-            showBack: false,
-            title: 'Budget Plan',
-            actions: <Widget>[
-              BmPill(label: 'Monthly', color: context.bm.accent),
-              const SizedBox(width: 8),
-            ],
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  BmStepIndicator(
-                    currentStep: _review ? 2 : 1,
-                    labels: const <String>['Details', 'Allocate', 'Review'],
-                    tappableSteps: const <int>{1},
-                    onStepTap: (_) => _setReview(false),
-                  ),
-                  const SizedBox(height: 18),
-                  _EnvelopeCard(month: month),
-                  const SizedBox(height: 12),
-                  _UnallocatedCard(unallocated: _unallocated),
-                  const SizedBox(height: 18),
-                  if (_review)
-                    ..._reviewChildren(context)
-                  else
-                    ..._allocateChildren(context),
-                ],
+        bottomNavigationBar: const BmBottomNav(),
+        body: Column(
+          children: <Widget>[
+            BmPageHeader(
+              showBack: false,
+              title: 'Budget Plan',
+              actions: <Widget>[
+                BmPill(label: 'Monthly', color: context.bm.accent),
+                // v2 (design/v2/Budget): Reports lives on the Budget header.
+                BmIconAction(
+                  icon: Icons.bar_chart_rounded,
+                  tooltip: 'Reports',
+                  onPressed: () => context.push('/reports'),
+                ),
+              ],
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    BmStepIndicator(
+                      currentStep: _review ? 2 : 1,
+                      labels: const <String>['Details', 'Allocate', 'Review'],
+                      tappableSteps: const <int>{1},
+                      onStepTap: (_) => _setReview(false),
+                    ),
+                    const SizedBox(height: 18),
+                    _EnvelopeCard(month: month),
+                    const SizedBox(height: 12),
+                    _UnallocatedCard(unallocated: _unallocated),
+                    const SizedBox(height: 18),
+                    if (_review)
+                      ..._reviewChildren(context)
+                    else
+                      ..._allocateChildren(context),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -261,9 +266,8 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
           enabled: !(_over || _allocations.isEmpty),
           child: BmButton(
             label: 'Continue to Review',
-            onPressed: _over || _allocations.isEmpty
-                ? null
-                : () => _setReview(true),
+            onPressed:
+                _over || _allocations.isEmpty ? null : () => _setReview(true),
           ),
         ),
       ),
@@ -452,34 +456,34 @@ class _AllocationRow extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 42),
               child: Row(
-              children: <Widget>[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.tone(cat.tone).withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                children: <Widget>[
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.tone(cat.tone).withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
+                    ),
+                    child: SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
+                    ),
                   ),
-                  child: SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: stack
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              name,
+                              const SizedBox(height: 6),
+                              pill,
+                            ],
+                          )
+                        : name,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: stack
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            name,
-                            const SizedBox(height: 6),
-                            pill,
-                          ],
-                        )
-                      : name,
-                ),
-                if (!stack) pill,
-              ],
-            ),
+                  if (!stack) pill,
+                ],
+              ),
             ),
           ),
         ),

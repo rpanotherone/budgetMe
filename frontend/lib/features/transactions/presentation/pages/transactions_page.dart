@@ -63,7 +63,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         context,
         children: <Widget>[
           BmPageHeader(
-            title: 'Transactions',
+            title: 'Activity',
             actions: <Widget>[
               BmIconAction(
                 icon: Icons.download_rounded,

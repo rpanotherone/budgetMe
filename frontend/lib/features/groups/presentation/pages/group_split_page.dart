@@ -36,7 +36,11 @@ class _GroupSplitPageState extends ConsumerState<GroupSplitPage> {
             for (final m in d.members) m.name: m.included,
           };
           final count = included.values.where((v) => v).length;
-          final share = count == 0 ? 0.0 : d.amount / count;
+          // Whole-rupee shares; the rounding remainder goes to the payer (first member) so the split balances.
+          final total = d.amount.round();
+          final share = count == 0 ? 0 : total ~/ count;
+          final remainder = count == 0 ? 0 : total - share * count;
+          final payer = d.members.first.name;
           final bm = context.bm;
           return Column(
             children: <Widget>[
@@ -84,7 +88,8 @@ class _GroupSplitPageState extends ConsumerState<GroupSplitPage> {
                               member: m,
                               on: included[m.name]!,
                               share: included[m.name]!
-                                  ? formatInr(share.roundToDouble())
+                                  ? formatInr(
+                                      share + (m.name == payer ? remainder : 0))
                                   : '—',
                               onChanged: (v) =>
                                   setState(() => included[m.name] = v),
@@ -93,12 +98,19 @@ class _GroupSplitPageState extends ConsumerState<GroupSplitPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Text(
-                      '$count of ${d.members.length} people · '
-                      '${formatInr(share.roundToDouble())} each · balanced',
-                      style: TextStyle(
-                          color: bm.successText, fontWeight: FontWeight.w700),
-                    ),
+                    if (count == 0)
+                      Text('Select at least one person to split with',
+                          style: TextStyle(
+                              color: bm.amberText, fontWeight: FontWeight.w700))
+                    else
+                      Text(
+                        '$count of ${d.members.length} people · '
+                        '${formatInr(share)} each'
+                        '${remainder != 0 ? ' (+${formatInr(remainder)} to $payer)' : ''}'
+                        ' · balanced',
+                        style: TextStyle(
+                            color: bm.successText, fontWeight: FontWeight.w700),
+                      ),
                   ],
                 ),
               ),

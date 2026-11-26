@@ -9,6 +9,9 @@ import 'package:budgetme/features/rules/presentation/pages/rules_page.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:budgetme/core/mock/v2_mock_repositories.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
 
 import '../../support/page_harness.dart';
 
@@ -100,4 +103,72 @@ void main() {
     expect(find.text('ROUTE:/add-expense'), findsOneWidget);
     expect(router.canPop(), isTrue);
   });
+
+  testWidgets('receipt: Use details on a deep link (empty stack) goes Home',
+      (tester) async {
+    await pumpAppPage(tester, '/receipt', const ReceiptPage());
+    await tester.tap(find.text('Use details'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('ROUTE:/home'), findsOneWidget);
+  });
+
+  testWidgets('group split: no one selected shows a warning, not balanced',
+      (tester) async {
+    await pumpAppPage(tester, '/group-split', const GroupSplitPage());
+    for (final n in <String>['You', 'Riya', 'Sahil', 'Vikram']) {
+      await tester.tap(find.bySemanticsLabel(RegExp('^$n,')));
+      await tester.pumpAndSettle();
+    }
+    expect(
+        find.text('Select at least one person to split with'), findsOneWidget);
+    expect(find.textContaining('balanced'), findsNothing);
+  });
+
+  testWidgets('group split: rounding remainder goes to the payer',
+      (tester) async {
+    await pumpAppPage(tester, '/group-split', const GroupSplitPage(),
+        overrides: [
+          groupSplitRepositoryProvider.overrideWithValue(_OddSplit()),
+        ]);
+    expect(find.textContaining('₹333 each (+₹1 to You) · balanced'),
+        findsOneWidget);
+    expect(find.text('₹334'), findsOneWidget);
+    expect(find.text('₹333'), findsNWidgets(2));
+  });
+
+  for (final e in <String, Widget>{
+    '/home': const HomePage(),
+    '/profile': const ProfilePage(),
+  }.entries) {
+    testWidgets('${e.key}: dark small text avoids textTertiary, passes 4.5:1',
+        (tester) async {
+      await pumpAppPage(tester, e.key, e.value, size: const Size(430, 2000));
+      drainOverflow(tester);
+      const c = BmColors.dark;
+      for (final t in tester.widgetList<Text>(find.byType(Text))) {
+        final color = t.style?.color;
+        if (color == null || (t.style?.fontSize ?? 14) > 13) continue;
+        expect(color, isNot(c.textTertiary), reason: t.data);
+      }
+      final worstBg = Color.alphaBlend(c.cardHigh, c.surface);
+      expect(BmColors.contrastRatio(c.textSecondary, worstBg),
+          greaterThanOrEqualTo(4.5));
+    });
+  }
+}
+
+class _OddSplit implements GroupSplitRepository {
+  @override
+  Future<SplitDraft> draft() async => const SplitDraft(
+        group: 'Test',
+        title: 'Snacks',
+        amount: 1000,
+        paidBy: 'you',
+        members: <SplitMember>[
+          SplitMember('A', 'You'),
+          SplitMember('R', 'Riya'),
+          SplitMember('S', 'Sahil'),
+        ],
+      );
 }

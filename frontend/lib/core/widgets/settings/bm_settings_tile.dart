@@ -69,7 +69,7 @@ class BmSettingsTile extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: TextStyle(
-                        color: context.bm.textTertiary,
+                        color: context.bm.textSecondary,
                         fontSize: 11,
                       ),
                     ),
@@ -80,7 +80,7 @@ class BmSettingsTile extends StatelessWidget {
             trailing ??
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: context.bm.textTertiary,
+                  color: context.bm.textSecondary,
                 ),
           ],
         ),

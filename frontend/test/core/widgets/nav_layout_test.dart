@@ -60,7 +60,7 @@ void main() {
               color,
               i == e.value.$2
                   ? BmColors.dark.accent
-                  : BmColors.dark.textTertiary,
+                  : BmColors.dark.textSecondary,
               reason: '${bmNavDestinations[i].label} on ${e.key}');
         }
       });

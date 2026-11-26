@@ -209,7 +209,9 @@ class _HomeHeader extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('$greeting,', style: context.bmText.caption),
+                    Text('$greeting,',
+                        style: context.bmText.caption
+                            .copyWith(color: context.bm.textSecondary)),
                     const SizedBox(height: 2),
                     Text(
                       displayName,
@@ -310,7 +312,9 @@ class _BudgetSummaryCard extends StatelessWidget {
     final amount = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('${data.monthLabel} Budget', style: context.bmText.caption),
+        Text('${data.monthLabel} Budget',
+            style: context.bmText.caption
+                .copyWith(color: context.bm.textSecondary)),
         const SizedBox(height: 4),
         Text.rich(
           TextSpan(
@@ -320,7 +324,7 @@ class _BudgetSummaryCard extends StatelessWidget {
                 TextSpan(
                   text: ' / ${formatInr(data.budget)}',
                   style: TextStyle(
-                    color: context.bm.textTertiary,
+                    color: context.bm.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -387,15 +391,19 @@ class _BudgetSummaryCard extends StatelessWidget {
                   spacing: 12,
                   children: <Widget>[
                     Text('Spent: ${formatInr(data.spent)}',
-                        style: context.bmText.caption),
+                        style: context.bmText.caption
+                            .copyWith(color: context.bm.textSecondary)),
                     if (over)
                       Text('Over by: ${formatInr(data.overBy)}',
-                          style: context.bmText.caption.copyWith(
-                              color: context.bm.dangerText,
-                              fontWeight: FontWeight.w700))
+                          style: context.bmText.caption
+                              .copyWith(color: context.bm.textSecondary)
+                              .copyWith(
+                                  color: context.bm.dangerText,
+                                  fontWeight: FontWeight.w700))
                     else
                       Text('Left: ${formatInr(data.left)}',
-                          style: context.bmText.caption),
+                          style: context.bmText.caption
+                              .copyWith(color: context.bm.textSecondary)),
                   ],
                 )),
           ],
@@ -422,7 +430,9 @@ class _QuickStatCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       child: Column(
         children: <Widget>[
-          Text(label, style: context.bmText.caption),
+          Text(label,
+              style: context.bmText.caption
+                  .copyWith(color: context.bm.textSecondary)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -766,7 +776,8 @@ class _TransactionRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text('${entry.category.name} | $when',
-                      style: context.bmText.caption),
+                      style: context.bmText.caption
+                          .copyWith(color: context.bm.textSecondary)),
                 ],
               ),
             ),
@@ -816,7 +827,9 @@ class _EmptyCard extends StatelessWidget {
                 style: context.bmText.sectionTitle),
             const SizedBox(height: 4),
             Text(message,
-                textAlign: TextAlign.center, style: context.bmText.caption),
+                textAlign: TextAlign.center,
+                style: context.bmText.caption
+                    .copyWith(color: context.bm.textSecondary)),
             if (actionLabel != null && onAction != null) ...<Widget>[
               const SizedBox(height: 12),
               BmButton(

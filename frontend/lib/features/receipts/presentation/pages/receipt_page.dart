@@ -102,7 +102,14 @@ class ReceiptPage extends ConsumerWidget {
                       Expanded(
                         child: BmButton(
                           label: 'Use details',
-                          onPressed: () => context.pop(),
+                          onPressed: () {
+                            // Deep-linked / reloaded: nothing to pop, fall back to Home.
+                            if (GoRouter.of(context).canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/home');
+                            }
+                          },
                         ),
                       ),
                     ],

@@ -160,7 +160,8 @@ class _ProfileContent extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${user.email}${user.phone == null ? '' : '  |  ${formatPhoneDisplay(user.phone)}'}',
-                  style: context.bmText.caption,
+                  style: context.bmText.caption
+                      .copyWith(color: context.bm.textSecondary),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -650,7 +651,9 @@ class _ProfileStat extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(label, style: context.bmText.caption),
+              Text(label,
+                  style: context.bmText.caption
+                      .copyWith(color: context.bm.textSecondary)),
             ],
           ),
         ),
@@ -671,7 +674,7 @@ class _SectionLabel extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
-          color: context.bm.textTertiary,
+          color: context.bm.textSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w800,
         ),
