@@ -5,8 +5,17 @@ import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:budgetme/features/sync/data/sync_repository.dart';
 
 import '../../support/page_harness.dart';
+
+class _OnlineSync implements SyncRepository {
+  @override
+  Future<SyncState> status() async => const SyncState(
+      online: true,
+      lastSynced: 'just now',
+      queue: <SyncItem>[SyncItem('Edited Big Basket', 'Today', synced: true)]);
+}
 
 void main() {
   setUpAll(loadRoboto);
@@ -74,8 +83,22 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Sync only on Wi-Fi')), findsWidgets);
     await tester.tap(find.text('Try again now'));
     await tester.pump();
+    await tester.pump();
     expect(find.text('Still offline. Changes stay on this phone.'),
         findsOneWidget);
+  });
+
+  testWidgets('R3-6: Try again message follows the sync state (online)',
+      (tester) async {
+    await pumpAppPage(tester, '/sync-status', const SyncStatusPage(),
+        size: const Size(430, 2400),
+        overrides: [syncRepositoryProvider.overrideWithValue(_OnlineSync())]);
+    drainOverflow(tester);
+    await tester.tap(find.text('Try again now'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Still offline'), findsNothing);
+    expect(find.text('All changes synced.'), findsOneWidget);
   });
 
   testWidgets('Categories (v2): Default tags, edit entry, footnote', (tester) async {

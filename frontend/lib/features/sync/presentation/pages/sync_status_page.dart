@@ -375,12 +375,19 @@ class _TryAgainButton extends ConsumerWidget {
     return BmButton(
       label: 'Try again now',
       icon: Icons.refresh_rounded,
-      onPressed: () {
+      onPressed: () async {
         ref.invalidate(syncStateProvider);
-        ScaffoldMessenger.of(context)
+        final messenger = ScaffoldMessenger.of(context);
+        // R3-6: the message follows the refreshed state.
+        final st = await ref.read(syncStateProvider.future);
+        final msg = !st.online
+            ? 'Still offline. Changes stay on this phone.'
+            : (st.waiting == 0
+                ? 'All changes synced.'
+                : 'Online. Syncing ${st.waiting} changes.');
+        messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(
-              content: Text('Still offline. Changes stay on this phone.')));
+          ..showSnackBar(SnackBar(content: Text(msg)));
       },
     );
   }
