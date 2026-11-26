@@ -192,6 +192,89 @@ class _ProfileContent extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  const _SectionLabel('Money'),
+                  BmCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: <Widget>[
+                        BmSettingsTile(
+                          icon: Icons.category_rounded,
+                          iconColor: context.bm.amber,
+                          title: 'Categories',
+                          subtitle: 'Envelopes and icons',
+                          onTap: () => context.push('/categories'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.account_balance_rounded,
+                          iconColor: context.bm.chartBlue,
+                          title: 'Loans & EMIs',
+                          subtitle: 'Borrowed, lent, EMIs',
+                          onTap: () => context.push('/loans'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.trending_up_rounded,
+                          iconColor: context.bm.success,
+                          title: 'Investments',
+                          subtitle: 'Portfolio and SIPs',
+                          onTap: () => context.push('/investments'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.groups_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Groups & splits',
+                          subtitle: 'Shared expenses',
+                          onTap: () => context.push('/groups'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.event_repeat_rounded,
+                          iconColor: context.bm.amber,
+                          title: 'Recurring & bills',
+                          subtitle: 'Upcoming payments',
+                          onTap: () => context.push('/recurring'),
+                          showDivider: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const _SectionLabel('Tools'),
+                  BmCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: <Widget>[
+                        BmSettingsTile(
+                          icon: Icons.auto_awesome_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Insights',
+                          subtitle: 'What your money did this month',
+                          onTap: () => context.push('/insights'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.bar_chart_rounded,
+                          iconColor: context.bm.chartBlue,
+                          title: 'Reports',
+                          subtitle: 'Spending by month and category',
+                          onTap: () => context.push('/reports'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.rule_rounded,
+                          iconColor: context.bm.success,
+                          title: 'Rules',
+                          subtitle: 'Auto-sort, tag and alert',
+                          onTap: () => context.push('/rules'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.download_rounded,
+                          iconColor: context.bm.amber,
+                          title: 'Export data',
+                          subtitle: 'CSV, PDF or Excel',
+                          onTap: () => context.push('/export'),
+                          showDivider: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   const _SectionLabel('Preferences'),
                   BmCard(
                     padding: EdgeInsets.zero,
@@ -209,8 +292,7 @@ class _ProfileContent extends ConsumerWidget {
                           iconColor: context.bm.success,
                           title: 'Notifications',
                           subtitle: 'Email, SMS, WhatsApp, Push',
-                          onTap:
-                              comingSoon(context, 'Notifications'),
+                          onTap: () => context.push('/notifications'),
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,

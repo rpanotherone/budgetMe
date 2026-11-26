@@ -4,7 +4,12 @@ import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_split_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
+import 'package:budgetme/features/insights/presentation/pages/insights_page.dart';
+import 'package:budgetme/features/receipts/presentation/pages/receipt_page.dart';
+import 'package:budgetme/features/recurring/presentation/pages/recurring_page.dart';
+import 'package:budgetme/features/rules/presentation/pages/rules_page.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
@@ -255,6 +260,31 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/icon-manager',
         name: 'icon-manager',
         builder: (context, state) => const IconManagerPage(),
+      ),
+      GoRoute(
+        path: '/group-split',
+        name: 'group-split',
+        builder: (context, state) => const GroupSplitPage(),
+      ),
+      GoRoute(
+        path: '/recurring',
+        name: 'recurring',
+        builder: (context, state) => const RecurringPage(),
+      ),
+      GoRoute(
+        path: '/receipt',
+        name: 'receipt',
+        builder: (context, state) => const ReceiptPage(),
+      ),
+      GoRoute(
+        path: '/rules',
+        name: 'rules',
+        builder: (context, state) => const RulesPage(),
+      ),
+      GoRoute(
+        path: '/insights',
+        name: 'insights',
+        builder: (context, state) => const InsightsPage(),
       ),
     ],
   );

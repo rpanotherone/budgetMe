@@ -7,6 +7,7 @@ import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class GroupsPage extends StatelessWidget {
   const GroupsPage({super.key});
@@ -257,6 +258,11 @@ class _SplitExpenseCard extends StatelessWidget {
               name: 'Amit owes ₹6,000',
               status: 'Pending',
               color: context.bm.amber),
+          SizedBox(height: 10),
+          BmButton(
+              label: 'Split an expense',
+              icon: Icons.call_split_rounded,
+              onPressed: () => context.push('/group-split')),
           SizedBox(height: 10),
           BmComingSoonButton(
               label: 'Send reminders', variant: BmButtonVariant.secondary),

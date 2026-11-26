@@ -25,6 +25,11 @@ const _stubPaths = <String>[
   '/categories',
   '/reports',
   '/export',
+  '/insights',
+  '/rules',
+  '/recurring',
+  '/receipt',
+  '/group-split',
   '/icon-manager',
   '/profile',
 ];
