@@ -1,5 +1,6 @@
 import 'package:budgetme/core/theme/app_theme.dart';
 import 'package:budgetme/features/auth/data/auth_repository.dart';
+import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
@@ -20,6 +21,8 @@ void main() {
     '/notifications': () => const NotificationsPage(),
     '/investments': () => const InvestmentsPage(),
     '/loans': () => const LoansPage(),
+    // R4-1
+    '/forgot-password': () => const ForgotPasswordPage(),
   };
   for (final p in overflowPages.entries) {
     for (final light in <bool>[false, true]) {

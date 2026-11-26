@@ -78,8 +78,17 @@ class BmStepIndicator extends StatelessWidget {
               .asMap()
               .entries
               .map(
-                (entry) => Text(
+                // R4-1: labels share the width and ellipsize at small widths / large text.
+                (entry) => Flexible(
+                    child: Text(
                   entry.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: entry.key == 0
+                      ? TextAlign.start
+                      : (entry.key == labels.length - 1
+                          ? TextAlign.end
+                          : TextAlign.center),
                   style: TextStyle(
                     color: entry.key == currentStep
                         ? context.bm.accentText
@@ -88,7 +97,7 @@ class BmStepIndicator extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
-                ),
+                )),
               )
               .toList(),
         ),
