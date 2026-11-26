@@ -1,4 +1,5 @@
 import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/features/loans/data/loans_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Repository interfaces + mock implementations for the v2 screens whose backend modules do not exist yet
@@ -35,14 +36,24 @@ class MockRecurringRepository implements RecurringRepository {
   const MockRecurringRepository();
 
   @override
-  Future<List<RecurringBill>> upcoming() async => const <RecurringBill>[
-        RecurringBill(
-            name: 'Home loan EMI',
-            frequency: 'Monthly · auto-debit',
-            amount: 15000,
-            dueInDays: 1,
-            status: 'Tomorrow',
-            tone: BmTone.amber),
+  Future<List<RecurringBill>> upcoming() async {
+    // R3-2: loan EMIs come from the shared mock loan list, so Loans and Recurring agree.
+    final emis = <RecurringBill>[
+      for (final l in mockLoans)
+        if (!l.lent && l.emi > 0 && l.dueInDays != null)
+          RecurringBill(
+              name: '${l.name} EMI',
+              frequency: 'Monthly · auto-debit',
+              amount: l.emi,
+              dueInDays: l.dueInDays!,
+              status: l.dueInDays == 1 ? 'Tomorrow' : 'Scheduled',
+              tone: l.dueInDays! <= 3 ? BmTone.amber : BmTone.success),
+    ];
+    return <RecurringBill>[..._otherBills, ...emis]
+      ..sort((a, b) => a.dueInDays.compareTo(b.dueInDays));
+  }
+
+  static const List<RecurringBill> _otherBills = <RecurringBill>[
         RecurringBill(
             name: 'Netflix',
             frequency: 'Monthly · card',
@@ -63,13 +74,6 @@ class MockRecurringRepository implements RecurringRepository {
             frequency: 'Monthly',
             amount: 6000,
             dueInDays: 5,
-            status: 'Scheduled',
-            tone: BmTone.success),
-        RecurringBill(
-            name: 'Car loan EMI',
-            frequency: 'Monthly',
-            amount: 7400,
-            dueInDays: 9,
             status: 'Scheduled',
             tone: BmTone.success),
       ];

@@ -24,7 +24,7 @@ void main() {
   final pages = <String, (Widget, List<String>)>{
     '/recurring': (
       const RecurringPage(),
-      <String>['Recurring & bills', 'Home loan EMI', 'Add recurring payment'],
+      <String>['Recurring & bills', 'HDFC home loan EMI', 'Add recurring payment'],
     ),
     '/rules': (
       const RulesPage(),
@@ -133,6 +133,19 @@ void main() {
     expect(find.text('₹18,000'), findsOneWidget); // owed to me, computed
     expect(find.text('Next EMIs'.toUpperCase()), findsOneWidget); // EMI card kept
     expect(find.text('Record Repayment'), findsOneWidget);
+  });
+
+  testWidgets('R3-2: Recurring EMIs equal the Loans EMIs (one mock source)',
+      (tester) async {
+    await pumpAppPage(tester, '/recurring', const RecurringPage(),
+        size: const Size(430, 1600));
+    drainOverflow(tester);
+    for (final l in mockLoans.where((l) => !l.lent && l.emi > 0)) {
+      expect(find.text('${l.name} EMI'), findsOneWidget, reason: l.name);
+    }
+    expect(find.text('₹15,000'), findsOneWidget);
+    expect(find.text('₹7,400'), findsOneWidget);
+    expect(find.text('₹22,500'), findsNothing);
   });
 
   testWidgets('receipt: Use details on a deep link (empty stack) goes Home',
