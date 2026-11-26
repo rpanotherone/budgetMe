@@ -24,6 +24,9 @@ void main() {
     }
     expect(find.text('−2.4%'), findsOneWidget);
     expect(find.text('SIPs this month'), findsOneWidget);
+    // R3-5: SIP total = sum of the SIPs shown (Mutual funds ₹6,000/month).
+    expect(find.text('₹6,000'), findsOneWidget);
+    expect(find.text('₹8,000'), findsNothing);
     // cleanup: allocation and return derive from the same portfolio
     expect(find.text('Overall return'), findsOneWidget);
     expect(find.text('+12.9%'), findsOneWidget);

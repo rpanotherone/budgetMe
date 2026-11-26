@@ -1,4 +1,5 @@
 import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/features/investments/data/investments_repository.dart';
 import 'package:budgetme/features/loans/data/loans_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -72,7 +73,7 @@ class MockRecurringRepository implements RecurringRepository {
         RecurringBill(
             name: 'SIP — Index fund',
             frequency: 'Monthly',
-            amount: 6000,
+            amount: mockMutualFundSip,
             dueInDays: 5,
             status: 'Scheduled',
             tone: BmTone.success),

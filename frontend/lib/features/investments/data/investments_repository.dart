@@ -11,7 +11,11 @@ class Holding {
     required this.gainPercent,
     required this.icon,
     required this.tone,
+    this.monthlySip = 0,
   });
+
+  /// Monthly SIP into this holding (rupees); 0 when none.
+  final double monthlySip;
 
   final String name;
   final String meta;
@@ -27,17 +31,22 @@ class Portfolio {
   const Portfolio({
     required this.holdings,
     required this.invested,
-    required this.sipsThisMonth,
   });
 
   final List<Holding> holdings;
   final double invested;
-  final double sipsThisMonth;
+
+  /// R3-5: the SIP total is the sum of the holdings' SIPs, not a separate number.
+  double get sipsThisMonth =>
+      holdings.fold<double>(0, (s, h) => s + h.monthlySip);
 
   double get currentValue => holdings.fold<double>(0, (s, h) => s + h.value);
   double get gain => currentValue - invested;
   double get gainPercent => invested <= 0 ? 0 : gain / invested * 100;
 }
+
+/// Monthly mutual-fund SIP shared by Investments and the Recurring "SIP" bill.
+const double mockMutualFundSip = 6000;
 
 abstract class InvestmentsRepository {
   Future<Portfolio> portfolio();
@@ -49,7 +58,6 @@ class MockInvestmentsRepository implements InvestmentsRepository {
   @override
   Future<Portfolio> portfolio() async => const Portfolio(
         invested: 110500,
-        sipsThisMonth: 8000,
         holdings: <Holding>[
           Holding(
               name: 'Mutual funds',
@@ -57,7 +65,8 @@ class MockInvestmentsRepository implements InvestmentsRepository {
               value: 59900,
               gainPercent: 15.2,
               icon: Icons.pie_chart_rounded,
-              tone: BmTone.accent),
+              tone: BmTone.accent,
+              monthlySip: mockMutualFundSip),
           Holding(
               name: 'PPF',
               meta: 'Matures in 13 years',
