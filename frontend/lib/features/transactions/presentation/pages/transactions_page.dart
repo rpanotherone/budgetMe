@@ -166,7 +166,7 @@ class _FilterBar extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'Search transactions...',
               prefixIcon: Icon(Icons.search_rounded,
-                  color: context.bm.textTertiary, size: 18),
+                  color: context.bm.textSecondary, size: 18),
               isDense: true,
               suffixIcon: controller.text.isEmpty
                   ? null
@@ -436,7 +436,7 @@ class _SummaryCell extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: context.bmText.caption),
+          Text(label, style: context.bmText.caption.copyWith(color: context.bm.textSecondary)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -529,7 +529,7 @@ class _TransactionListRow extends StatelessWidget {
                     children: <Widget>[
                       BmPill(label: entry.category.name, color: color),
                       Text(timeOfDayLabel(entry.date),
-                          style: context.bmText.caption),
+                          style: context.bmText.caption.copyWith(color: context.bm.textSecondary)),
                     ],
                   ),
                 ],
@@ -557,10 +557,10 @@ class _TransactionListRow extends StatelessWidget {
                         // Decorative 12 px glyph (UX-THEME-8 question 2); the text carries the meaning.
                         ExcludeSemantics(
                           child: Icon(_metaIcon(entry.meta!),
-                              size: 12, color: context.bm.textTertiary),
+                              size: 12, color: context.bm.textSecondary),
                         ),
                         const SizedBox(width: 4),
-                        Text(entry.meta!, style: context.bmText.caption),
+                        Text(entry.meta!, style: context.bmText.caption.copyWith(color: context.bm.textSecondary)),
                       ],
                     ),
                   ),

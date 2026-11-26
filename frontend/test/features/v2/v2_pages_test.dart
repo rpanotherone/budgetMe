@@ -1,3 +1,4 @@
+import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:budgetme/core/theme/app_theme.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/features/groups/presentation/pages/group_split_page.dart';
@@ -165,6 +166,7 @@ void main() {
   for (final e in <String, Widget>{
     '/home': const HomePage(),
     '/profile': const ProfilePage(),
+    '/transactions': const TransactionsPage(),
   }.entries) {
     testWidgets('${e.key}: dark small text avoids textTertiary, passes 4.5:1',
         (tester) async {
