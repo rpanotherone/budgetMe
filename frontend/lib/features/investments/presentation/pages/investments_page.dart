@@ -1,7 +1,10 @@
+import 'package:budgetme/core/formatting/money.dart';
+import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/features/investments/data/investments_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -14,11 +17,8 @@ class InvestmentsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MasterPageShell(
       title: 'Investments',
-      subtitle: 'Current value ₹4,82,300',
       trailing: Row(
         children: <Widget>[
-          BmPill(label: '+12.4%', color: context.bm.success),
-          const SizedBox(width: 8),
           BmIconAction(
             icon: Icons.add_rounded,
             tooltip: 'Add investment',
@@ -27,11 +27,15 @@ class InvestmentsPage extends StatelessWidget {
         ],
       ),
       children: const <Widget>[
+        _PortfolioCard(),
+        SizedBox(height: 12),
         MasterToggle(items: <String>['Portfolio', 'Add new', 'P&L']),
         MasterSectionLabel('Allocation'),
         _AllocationBars(),
         MasterSectionLabel('Holdings'),
         _HoldingsList(),
+        SizedBox(height: 12),
+        _SipCard(),
         SizedBox(height: 12),
         _XirrCard(),
       ],
@@ -105,49 +109,114 @@ class _AllocationBars extends StatelessWidget {
   }
 }
 
-class _HoldingsList extends StatelessWidget {
+/// Holdings rows from [portfolioProvider] (design/v2/Investments).
+class _HoldingsList extends ConsumerWidget {
   const _HoldingsList();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AsyncValueView<Portfolio>(
+      value: ref.watch(portfolioProvider),
+      onRetry: () => ref.invalidate(portfolioProvider),
+      data: (p) => BmCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          children: <Widget>[
+            for (var i = 0; i < p.holdings.length; i++)
+              MasterIconRow(
+                comingSoon: 'Holding details',
+                icon: p.holdings[i].icon,
+                color: context.bm.tone(p.holdings[i].tone),
+                title: p.holdings[i].name,
+                subtitle: p.holdings[i].meta,
+                trailing: _MoneyTrail(
+                  value: formatInr(p.holdings[i].value),
+                  meta: _pct(p.holdings[i].gainPercent),
+                  good: p.holdings[i].gainPercent >= 0,
+                ),
+                last: i == p.holdings.length - 1,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _pct(double v) =>
+    '${v >= 0 ? '+' : minusSign}${v.abs().toStringAsFixed(1)}%';
+
+/// v2 portfolio card: current value and overall gain.
+class _PortfolioCard extends ConsumerWidget {
+  const _PortfolioCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(portfolioProvider).valueOrNull;
+    if (p == null) return const SizedBox.shrink();
+    final bm = context.bm;
+    final up = p.gain >= 0;
+    return MergeSemantics(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bm.brandContainer,
+          border: Border.all(color: bm.brandContainerBorder),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Current value',
+                style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text(formatInr(p.currentValue),
+                style: TextStyle(
+                    color: bm.textPrimary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(
+                '${formatInr(p.gain, showPlus: true)} (${_pct(p.gainPercent).replaceFirst('+', '')}) overall',
+                style: TextStyle(
+                    color: up ? bm.successText : bm.dangerText,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// v2 "SIPs this month" line.
+class _SipCard extends ConsumerWidget {
+  const _SipCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(portfolioProvider).valueOrNull;
+    if (p == null) return const SizedBox.shrink();
+    final bm = context.bm;
     return BmCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
+      child: Row(
         children: <Widget>[
-          MasterIconRow(
-            comingSoon: 'Holding details',
-            icon: Icons.trending_up_rounded,
-            color: context.bm.accent,
-            title: 'Reliance Ind.',
-            subtitle: 'NSE | 12 shares',
-            trailing: _MoneyTrail(value: '₹36,240', meta: '+18.2%', good: true),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('SIPs this month',
+                    style: TextStyle(
+                        color: bm.textPrimary, fontWeight: FontWeight.w800)),
+                Text('Counted in your Savings envelope',
+                    style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+              ],
+            ),
           ),
-          MasterIconRow(
-            comingSoon: 'Holding details',
-            icon: Icons.account_balance_rounded,
-            color: context.bm.success,
-            title: 'Mirae Asset MF',
-            subtitle: 'SIP | ₹5,000/mo',
-            trailing:
-                _MoneyTrail(value: '₹1,34,200', meta: '+9.4%', good: true),
-          ),
-          MasterIconRow(
-            comingSoon: 'Holding details',
-            icon: Icons.paid_rounded,
-            color: context.bm.amber,
-            title: 'SGB Gold 2022',
-            subtitle: '4g | Sovereign',
-            trailing: _MoneyTrail(value: '₹62,800', meta: '+6.1%', good: true),
-          ),
-          MasterIconRow(
-            comingSoon: 'Holding details',
-            icon: Icons.trending_down_rounded,
-            color: context.bm.danger,
-            title: 'Zomato Ltd.',
-            subtitle: 'NSE | 200 shares',
-            trailing: _MoneyTrail(value: '₹24,600', meta: '-3.8%', good: false),
-            last: true,
-          ),
+          Text(formatInr(p.sipsThisMonth),
+              style: TextStyle(
+                  color: bm.textPrimary, fontWeight: FontWeight.w900)),
         ],
       ),
     );
