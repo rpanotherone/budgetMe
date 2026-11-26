@@ -75,10 +75,18 @@ class BmButton extends StatelessWidget {
         style: TextButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          // R3-4: disabled buttons keep readable text (field fill + textSecondary) instead of the faded default.
-          disabledBackgroundColor: loading ? background : context.bm.field,
-          disabledForegroundColor:
-              loading ? foreground : context.bm.textSecondary,
+          // R4-4: disabled reads as disabled (half-strength fill, muted text); exempt from WCAG contrast.
+          disabledBackgroundColor: loading
+              ? background
+              : (isPrimary
+                  ? context.bm.brand.withValues(alpha: 0.35)
+                  : context.bm.field
+                      .withValues(alpha: context.bm.field.a * 0.5)),
+          disabledForegroundColor: loading
+              ? foreground
+              : (isPrimary
+                  ? context.bm.onBrand.withValues(alpha: 0.7)
+                  : context.bm.textTertiary.withValues(alpha: 0.7)),
           minimumSize: const Size(44, 44),
           tapTargetSize: MaterialTapTargetSize.padded,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -89,7 +97,9 @@ class BmButton extends StatelessWidget {
                 : BorderSide(
                     color: isDanger
                         ? context.bm.danger.withValues(alpha: 0.25)
-                        : context.bm.borderStrong,
+                        : (onPressed == null && !loading
+                            ? context.bm.border
+                            : context.bm.borderStrong),
                   ),
           ),
           // inherit the theme's font family (a bare TextStyle would fall back to the engine default)
