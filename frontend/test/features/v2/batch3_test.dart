@@ -24,7 +24,11 @@ void main() {
     }
     expect(find.text('−2.4%'), findsOneWidget);
     expect(find.text('SIPs this month'), findsOneWidget);
-    expect(find.text('XIRR overall'), findsOneWidget); // kept
+    // cleanup: allocation and return derive from the same portfolio
+    expect(find.text('Overall return'), findsOneWidget);
+    expect(find.text('+12.9%'), findsOneWidget);
+    expect(find.text('48%'), findsOneWidget); // Mutual funds of ₹1,24,800
+    expect(find.text('XIRR overall'), findsNothing);
     expect(find.text('Reliance Ind.'), findsNothing); // hard-coded rows gone
   });
 
@@ -57,6 +61,7 @@ void main() {
         size: const Size(430, 2400));
     drainOverflow(tester);
     expect(find.text('You are offline'), findsOneWidget); // banner kept
+    expect(find.text('Changes are saved on this phone.'), findsOneWidget);
     expect(find.text('changes waiting to sync'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Last synced today at 8:42 am'), findsOneWidget);

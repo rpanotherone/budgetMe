@@ -43,73 +43,60 @@ class InvestmentsPage extends StatelessWidget {
   }
 }
 
-class _AllocationBars extends StatelessWidget {
+/// Allocation bars derived from the same holdings as the portfolio card (cleanup: consistent numbers).
+class _AllocationBars extends ConsumerWidget {
   const _AllocationBars();
 
   @override
-  Widget build(BuildContext context) {
-    final bars = <({String label, double height, Color color})>[
-      (label: 'Stocks', height: 82, color: context.bm.brand),
-      (label: 'MF', height: 58, color: context.bm.success),
-      (label: 'Gold', height: 36, color: context.bm.amber),
-      (label: 'FD', height: 26, color: context.bm.chartPalette[5]),
-      (label: 'RE', height: 18, color: context.bm.chartPalette[6]),
-    ];
-
-    return BmCard(
-      child: Column(
-        children: <Widget>[
-          SizedBox(
-            height: 116,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: bars
-                  .map(
-                    (bar) => Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: <Widget>[
-                          Container(
-                            height: bar.height,
-                            width: 28,
-                            decoration: BoxDecoration(
-                              color: bar.color,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            bar.label,
-                            style: TextStyle(
-                              color: bar.color,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(portfolioProvider).valueOrNull;
+    if (p == null || p.holdings.isEmpty) return const SizedBox.shrink();
+    final total = p.currentValue;
+    final max = p.holdings.fold<double>(0, (m, h) => h.value > m ? h.value : m);
+    return Semantics(
+      label: 'Allocation: ${p.holdings.map((h) => '${h.name} ${(h.value / total * 100).round()} percent').join(', ')}',
+      excludeSemantics: true,
+      child: BmCard(
+        child: SizedBox(
+          height: 136,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Text('48%', style: context.bmText.caption),
-              Text('28%', style: context.bmText.caption),
-              Text('13%', style: context.bmText.caption),
-              Text('7%', style: context.bmText.caption),
-              Text('4%', style: context.bmText.caption),
+              for (final h in p.holdings)
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      Text('${(h.value / total * 100).round()}%',
+                          style: TextStyle(
+                              color: context.bm.textSecondary, fontSize: 11)),
+                      const SizedBox(height: 4),
+                      Container(
+                        height: 82 * h.value / max,
+                        width: 28,
+                        decoration: BoxDecoration(
+                          color: context.bm.tone(h.tone),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(h.name.split(' ').first,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: context.bm.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
-
-/// Holdings rows from [portfolioProvider] (design/v2/Investments).
 class _HoldingsList extends ConsumerWidget {
   const _HoldingsList();
 
@@ -261,11 +248,15 @@ class _MoneyTrail extends StatelessWidget {
   }
 }
 
-class _XirrCard extends StatelessWidget {
+/// Overall return, from the same portfolio (cleanup: replaces the hard-coded XIRR / Nifty numbers).
+class _XirrCard extends ConsumerWidget {
   const _XirrCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(portfolioProvider).valueOrNull;
+    if (p == null) return const SizedBox.shrink();
+    final up = p.gain >= 0;
     return BmCard(
       child: Row(
         children: <Widget>[
@@ -273,11 +264,11 @@ class _XirrCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('XIRR overall', style: context.bmText.caption),
+                Text('Overall return', style: context.bmText.caption),
                 Text(
-                  '14.7%',
+                  _pct(p.gainPercent),
                   style: TextStyle(
-                    color: context.bm.success,
+                    color: up ? context.bm.successText : context.bm.dangerText,
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
                   ),
@@ -288,11 +279,11 @@ class _XirrCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Text('vs Nifty 50', style: context.bmText.caption),
+              Text('Invested', style: context.bmText.caption),
               Text(
-                '+2.3%',
+                formatInr(p.invested),
                 style: TextStyle(
-                  color: context.bm.amber,
+                  color: context.bm.textPrimary,
                   fontWeight: FontWeight.w900,
                 ),
               ),
