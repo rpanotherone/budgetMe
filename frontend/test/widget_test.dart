@@ -37,7 +37,7 @@ void main() {
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Every rupee\nhas a place'), findsOneWidget);
+    expect(find.text('Give every rupee\na job'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();

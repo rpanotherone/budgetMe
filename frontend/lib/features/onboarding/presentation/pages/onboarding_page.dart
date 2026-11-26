@@ -288,9 +288,10 @@ const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
     ],
   ),
   _OnboardingSlide(
-    title: 'Every rupee\nhas a place',
+    // v2 copy (design/v2/Onboarding).
+    title: 'Give every rupee\na job',
     body:
-        'Create budgets, map categories, and record spending with the same structure your family or business uses.',
+        'Split your monthly income into envelopes and see what is safe to spend, every day.',
     icon: Icons.account_balance_wallet_rounded,
     tone: BmTone.amber,
     pills: <_OnboardingPill>[

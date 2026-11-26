@@ -1,3 +1,4 @@
+import 'package:budgetme/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,5 +20,18 @@ void main() {
     expect(find.text('Your data is encrypted and never sold.'), findsOneWidget);
     expect(find.text('Use OTP instead'), findsOneWidget);
     expect(find.text('Forgot Password'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding (v2): slide 2 copy, dots and CTAs', (tester) async {
+    await pumpAppPage(tester, '/', const OnboardingPage(),
+        size: const Size(430, 1000));
+    drainOverflow(tester);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.bySemanticsLabel('Page 1 of 3'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Give every rupee\na job'), findsOneWidget);
+    expect(find.bySemanticsLabel('Page 2 of 3'), findsOneWidget);
   });
 }
