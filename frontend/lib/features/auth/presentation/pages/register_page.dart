@@ -221,7 +221,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             const SizedBox(height: 4),
             Text(
               _loginMode
-                  ? 'Log in with your registered email or phone'
+                  ? 'Sign in to see your budget.'
                   : 'Join thousands managing money smarter',
               style: context.bmText.caption,
             ),
