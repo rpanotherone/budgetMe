@@ -177,7 +177,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Income'));
     await tester.pumpAndSettle();
-    expect(find.text('Add Income'), findsOneWidget);
+    expect(find.text('Add income'), findsOneWidget);
     expect(find.text('Save Income'), findsOneWidget);
     // the expense category was cleared because it does not apply to income: no tile is selected
     expect(find.byIcon(Icons.check_rounded), findsNothing);
@@ -242,7 +242,7 @@ void main() {
     await tester.tap(find.text('Save Expense'));
     await tester.pumpAndSettle();
     expect(find.text('HOME_STUB'), findsNothing);
-    expect(find.text('Add Expense'), findsOneWidget);
+    expect(find.text('Add expense'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
     expect(_saveButton(tester).onPressed, isNotNull); // can retry
   });
@@ -297,17 +297,17 @@ void main() {
       expect(find.text('Choose a category.'), findsNothing);
     });
 
-    testWidgets('category tiles: 4 + More, radio group with check badge',
+    testWidgets('category tiles (v2): 7 + More in a 4-column grid, radio group',
         (tester) async {
       await _open(tester);
       expect(find.text('More'), findsOneWidget);
-      expect(find.text('Shopping'), findsNothing);
+      expect(find.text('Shopping'), findsOneWidget); // v2: up to 7 tiles shown
       await _pickCategory(tester, 'Dining');
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      expect(find.text('Shopping'), findsOneWidget);
-      await tester.tap(find.text('Shopping'));
+      expect(find.text('Shopping'), findsNWidgets(2)); // grid + picker sheet
+      await tester.tap(find.text('Shopping').last);
       await tester.pumpAndSettle();
       // the picked category is surfaced in the grid
       expect(find.text('Shopping'), findsOneWidget);
@@ -354,7 +354,7 @@ void main() {
       await _open(tester);
       expect(find.byTooltip('Close'), findsOneWidget);
       expect(find.text('March 2026'), findsOneWidget);
-      expect(find.text('Add Expense'), findsOneWidget);
+      expect(find.text('Add expense'), findsOneWidget);
     });
   });
 
@@ -377,7 +377,7 @@ void main() {
       await tester.tap(find.text('Keep editing'));
       await tester.pumpAndSettle();
       expect(find.text('Discard changes?'), findsNothing);
-      expect(find.text('Add Expense'), findsOneWidget);
+      expect(find.text('Add expense'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
@@ -408,5 +408,18 @@ void main() {
       expect(find.text('Discard changes?'), findsNothing);
       expect(find.text('HOME_STUB'), findsOneWidget);
     });
+  });
+
+  testWidgets('v2 layout: Expense first, amount caption, inline budget impact',
+      (tester) async {
+    await _open(tester);
+    expect(find.text('Add expense'), findsOneWidget);
+    expect(find.text('Amount in rupees'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Expense')).dx,
+        lessThan(tester.getTopLeft(find.text('Income')).dx));
+    await tester.enterText(_amountField, '500');
+    await _pickCategory(tester, 'Dining');
+    expect(find.textContaining('Dining will be at'), findsOneWidget);
+    expect(find.textContaining('after this'), findsOneWidget);
   });
 }

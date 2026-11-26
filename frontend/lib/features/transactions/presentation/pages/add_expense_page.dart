@@ -280,7 +280,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         body: Column(
           children: <Widget>[
             BmPageHeader(
-              title: isExpense ? 'Add Expense' : 'Add Income',
+              title: isExpense ? 'Add expense' : 'Add income',
               actions: <Widget>[
                 BmPill(label: monthYear(now), color: context.bm.accent),
                 const SizedBox(width: 8),
@@ -301,6 +301,12 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     _TypeToggle(type: _type, onChanged: _setType),
                     const SizedBox(height: 16),
                     _AmountCard(
+                      impact: isExpense && _category != null
+                          ? _BudgetWarning(
+                              category: _category!,
+                              amount: parseMoneyInput(_amount.text) ?? 0,
+                            )
+                          : null,
                       controller: _amount,
                       errorText: amountError,
                       focusNode: _amountFocus,
@@ -362,13 +368,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       onAdd: () => context.push('/receipt'),
                       onRemove: () => setState(() => _receipt = null),
                     ),
-                    if (isExpense && _category != null) ...<Widget>[
-                      const SizedBox(height: 16),
-                      _BudgetWarning(
-                        category: _category!,
-                        amount: parseMoneyInput(_amount.text) ?? 0,
-                      ),
-                    ],
                     const SizedBox(height: 20),
                     BmButton(
                       label: _saving
@@ -405,16 +404,16 @@ class _TypeToggle extends StatelessWidget {
         children: <Widget>[
           Expanded(
             child: _ToggleItem(
-              label: 'Income',
-              selected: type == MoneyEntryType.income,
-              onTap: () => onChanged(MoneyEntryType.income),
+              label: 'Expense',
+              selected: type == MoneyEntryType.expense,
+              onTap: () => onChanged(MoneyEntryType.expense),
             ),
           ),
           Expanded(
             child: _ToggleItem(
-              label: 'Expense',
-              selected: type == MoneyEntryType.expense,
-              onTap: () => onChanged(MoneyEntryType.expense),
+              label: 'Income',
+              selected: type == MoneyEntryType.income,
+              onTap: () => onChanged(MoneyEntryType.income),
             ),
           ),
         ],
@@ -471,12 +470,16 @@ class _AmountCard extends StatelessWidget {
     required this.errorText,
     required this.onChanged,
     required this.focusNode,
+    this.impact,
   });
 
   final TextEditingController controller;
   final String? errorText;
   final ValueChanged<String> onChanged;
   final FocusNode focusNode;
+
+  /// v2 budget-impact line ("Groceries will be at 86% after this"), shown under the amount.
+  final Widget? impact;
 
   @override
   Widget build(BuildContext context) {
@@ -494,9 +497,11 @@ class _AmountCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         child: Column(
           children: <Widget>[
-            Text('Amount',
+            Text('Amount in rupees',
                 style: TextStyle(
-                    color: c.accentText, fontWeight: FontWeight.w700)),
+                    color: c.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Semantics(
               label: 'Amount in rupees',
@@ -545,8 +550,8 @@ class _AmountCard extends StatelessWidget {
             const SizedBox(height: 4),
             if (errorText != null)
               _FieldMessage(errorText!)
-            else
-              Text('Tap to edit', style: context.bmText.caption),
+            else if (impact != null)
+              impact!,
           ],
         ),
       ),
@@ -942,23 +947,23 @@ class _BudgetWarning extends StatelessWidget {
     final color = over ? context.bm.danger : context.bm.success;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(
               over ? Icons.warning_amber_rounded : Icons.check_circle_outline,
               color: over ? context.bm.dangerText : context.bm.successText,
-              size: 20,
+              size: 16,
             ),
-            const SizedBox(width: 10),
-            Expanded(
+            const SizedBox(width: 6),
+            Flexible(
               child: Text(
-                'After this expense, ${category.name} will reach $percent% of its ${formatInr(category.budget)} budget.',
+                '${category.name} will be at $percent% after this',
                 style: TextStyle(
                   color: over ? context.bm.dangerText : context.bm.successText,
                   fontSize: 13,
@@ -1047,10 +1052,13 @@ class _CategoryTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.bm;
-    final hasMore = categories.length > 4;
-    final visible = hasMore ? categories.take(4).toList() : categories;
-    if (hasMore && selected != null && !visible.contains(selected)) {
-      visible[3] = selected!;
+    const shown = 7;
+    const hasMore = true;
+    final visible = categories.take(shown).toList();
+    if (selected != null &&
+        !visible.contains(selected) &&
+        visible.length == shown) {
+      visible[shown - 1] = selected!;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1062,7 +1070,7 @@ class _CategoryTiles extends StatelessWidget {
           label: 'Category',
           child: LayoutBuilder(
             builder: (context, box) {
-              final w = (box.maxWidth - 16) / 3;
+              final w = (box.maxWidth - 24) / 4;
               return Wrap(
                 spacing: 8,
                 runSpacing: 8,
