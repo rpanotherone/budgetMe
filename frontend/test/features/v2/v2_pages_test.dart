@@ -9,6 +9,8 @@ import 'package:budgetme/features/rules/presentation/pages/rules_page.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:budgetme/features/loans/data/loans_repository.dart';
+import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
 import 'package:budgetme/core/mock/v2_mock_repositories.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
@@ -104,6 +106,15 @@ void main() {
     expect(router.canPop(), isTrue);
   });
 
+  testWidgets('loans: list comes from the loans repository', (tester) async {
+    await pumpAppPage(tester, '/loans', const LoansPage(),
+        size: const Size(430, 2000),
+        overrides: [loansRepositoryProvider.overrideWithValue(_OneLoan())]);
+    drainOverflow(tester);
+    expect(find.text('Test Loan'), findsOneWidget);
+    expect(find.text('Ramesh friend'), findsNothing);
+  });
+
   testWidgets('receipt: Use details on a deep link (empty stack) goes Home',
       (tester) async {
     await pumpAppPage(tester, '/receipt', const ReceiptPage());
@@ -156,6 +167,19 @@ void main() {
           greaterThanOrEqualTo(4.5));
     });
   }
+}
+
+class _OneLoan implements LoansRepository {
+  @override
+  Future<List<Loan>> activeLoans() async => const <Loan>[
+        Loan(
+            name: 'Test Loan',
+            detail: '1% | 2 EMIs left',
+            amount: '₹1,000',
+            meta: '₹500/mo',
+            icon: Icons.account_balance_rounded,
+            tone: BmTone.danger),
+      ];
 }
 
 class _OddSplit implements GroupSplitRepository {

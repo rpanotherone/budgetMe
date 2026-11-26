@@ -1,3 +1,5 @@
+import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/features/loans/data/loans_repository.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
@@ -49,44 +51,34 @@ class LoansPage extends StatelessWidget {
   }
 }
 
-class _LoanList extends StatelessWidget {
+class _LoanList extends ConsumerWidget {
   const _LoanList();
 
   @override
-  Widget build(BuildContext context) {
-    return BmCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        children: <Widget>[
-          MasterIconRow(
-            comingSoon: 'Loan details',
-            icon: Icons.account_balance_rounded,
-            color: context.bm.danger,
-            title: 'HDFC Home Loan',
-            subtitle: '8.5% | 180 EMIs left',
-            trailing: _AmountTrail(
-                value: '₹42L', meta: '₹22,500/mo', color: context.bm.danger),
-          ),
-          MasterIconRow(
-            comingSoon: 'Loan details',
-            icon: Icons.person_rounded,
-            color: context.bm.amber,
-            title: 'Ramesh friend',
-            subtitle: '0% | Due 30 Jun',
-            trailing: _AmountTrail(
-                value: '₹25,000', meta: 'Due soon', color: context.bm.amber),
-          ),
-          MasterIconRow(
-            comingSoon: 'Loan details',
-            icon: Icons.credit_card_rounded,
-            color: context.bm.danger,
-            title: 'SBI Credit Card',
-            subtitle: '36% | Revolving',
-            trailing: _AmountTrail(
-                value: '₹12,500', meta: 'Overdue', color: context.bm.danger),
-            last: true,
-          ),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loans = ref.watch(activeLoansProvider);
+    return AsyncValueView<List<Loan>>(
+      value: loans,
+      onRetry: () => ref.invalidate(activeLoansProvider),
+      data: (list) => BmCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          children: <Widget>[
+            for (var i = 0; i < list.length; i++)
+              MasterIconRow(
+                comingSoon: 'Loan details',
+                icon: list[i].icon,
+                color: context.bm.tone(list[i].tone),
+                title: list[i].name,
+                subtitle: list[i].detail,
+                trailing: _AmountTrail(
+                    value: list[i].amount,
+                    meta: list[i].meta,
+                    color: context.bm.tone(list[i].tone)),
+                last: i == list.length - 1,
+              ),
+          ],
+        ),
       ),
     );
   }
