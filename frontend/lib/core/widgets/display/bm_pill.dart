@@ -50,12 +50,17 @@ class BmPill extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                color: _labelColor(context),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+            // Flexible + ellipsis: at large text on narrow screens the pill shrinks instead of overflowing (R2-1).
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _labelColor(context),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
