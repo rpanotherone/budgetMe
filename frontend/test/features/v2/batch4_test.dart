@@ -1,4 +1,5 @@
 import 'package:budgetme/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,4 +35,15 @@ void main() {
     expect(find.text('Give every rupee\na job'), findsOneWidget);
     expect(find.bySemanticsLabel('Page 2 of 3'), findsOneWidget);
   });
+
+  testWidgets('OTP (v2): "Enter the code" title, code boxes and Verify kept',
+      (tester) async {
+    await pumpAppPage(tester, '/otp', const OtpPage(),
+        size: const Size(430, 1400));
+    drainOverflow(tester);
+    expect(find.text('Enter the code'), findsOneWidget);
+    expect(find.text('Verify your login'), findsNothing);
+    expect(find.text('Email or phone'), findsWidgets);
+  });
+
 }

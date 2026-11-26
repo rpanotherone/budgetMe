@@ -196,7 +196,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Verify your login', style: context.bmText.pageTitle),
+            // v2 title (design/v2/Otp).
+            Text('Enter the code', style: context.bmText.pageTitle),
             const SizedBox(height: 4),
             Text(
               'Enter your registered email or phone and request a one-time code.',
