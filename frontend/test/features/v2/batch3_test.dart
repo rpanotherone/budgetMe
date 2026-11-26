@@ -1,3 +1,4 @@
+import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
@@ -80,5 +81,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ROUTE:/icon-manager'), findsOneWidget);
     expect(router.canPop(), isTrue);
+  });
+
+  testWidgets('Icon manager (v2): 18 icons, Colour/Icon sections, Use this icon',
+      (tester) async {
+    await pumpAppPage(tester, '/icon-manager', const IconManagerPage(),
+        size: const Size(430, 2400));
+    drainOverflow(tester);
+    expect(find.text('Edit category'), findsOneWidget);
+    expect(find.text('Preview'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Icon 18')), findsOneWidget);
+    expect(find.text('COLOUR'), findsOneWidget);
+    expect(find.text('ICON'), findsOneWidget);
+    await tester.tap(find.text('Use this icon'));
+    await tester.pumpAndSettle();
+    expect(find.text('ROUTE:/categories'), findsOneWidget); // deep link: no stack
   });
 }

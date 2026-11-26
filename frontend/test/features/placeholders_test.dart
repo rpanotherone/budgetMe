@@ -135,8 +135,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Color 4'));
     await tester.pump();
     expect(find.bySemanticsLabel('Color 4, selected'), findsOneWidget);
-    await expectSoon(tester, find.bySemanticsLabel('Apply to Category'),
-        'Apply to Category');
+    // v2: "Use this icon" applies and returns (batch3_test.dart).
     await expectSoon(
         tester, find.bySemanticsLabel('Custom color'), 'Custom color');
   });

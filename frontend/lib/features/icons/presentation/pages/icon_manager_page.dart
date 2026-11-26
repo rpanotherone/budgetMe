@@ -6,6 +6,7 @@ import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class IconManagerPage extends StatefulWidget {
   const IconManagerPage({super.key});
@@ -33,6 +34,13 @@ class _IconManagerPageState extends State<IconManagerPage> {
       Icons.menu_book_rounded,
       Icons.paid_rounded,
       Icons.card_giftcard_rounded,
+      // v2 (design/v2/IconManager): 18 icons.
+      Icons.local_cafe_rounded,
+      Icons.music_note_rounded,
+      Icons.bolt_rounded,
+      Icons.local_hospital_rounded,
+      Icons.local_gas_station_rounded,
+      Icons.sports_soccer_rounded,
     ];
     final colors = context.bm.chartPalette;
 
@@ -84,7 +92,7 @@ class _IconManagerPageState extends State<IconManagerPage> {
                 child: BmPill(label: 'Home', color: context.bm.textSecondary)),
           ],
         ),
-        const MasterSectionLabel('Choose icon'),
+        const MasterSectionLabel('Icon'),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -119,7 +127,7 @@ class _IconManagerPageState extends State<IconManagerPage> {
             );
           },
         ),
-        const MasterSectionLabel('Choose color'),
+        const MasterSectionLabel('Colour'),
         Wrap(
           spacing: 9,
           runSpacing: 9,
@@ -168,7 +176,20 @@ class _IconManagerPageState extends State<IconManagerPage> {
             ),
         ),
         const SizedBox(height: 18),
-        const BmComingSoonButton(label: 'Apply to Category'),
+        BmButton(
+          label: 'Use this icon',
+          onPressed: () {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                  const SnackBar(content: Text('Icon and colour updated')));
+            if (GoRouter.of(context).canPop()) {
+              context.pop();
+            } else {
+              context.go('/categories');
+            }
+          },
+        ),
       ],
     );
   }
@@ -199,9 +220,9 @@ class _PreviewCard extends StatelessWidget {
                     style: TextStyle(
                         color: context.bm.textPrimary,
                         fontWeight: FontWeight.w900)),
-                Text('Selected icon and color preview',
+                Text('Preview',
                     style: TextStyle(
-                        color: context.bm.textTertiary, fontSize: 11)),
+                        color: context.bm.textSecondary, fontSize: 11)),
               ],
             ),
           ),
