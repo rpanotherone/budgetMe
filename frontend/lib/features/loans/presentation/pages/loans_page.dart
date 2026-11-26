@@ -13,14 +13,16 @@ import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class LoansPage extends StatelessWidget {
+class LoansPage extends ConsumerWidget {
   const LoansPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // R3-1: every total is computed from the loans.
+    final o = ref.watch(loansOutstandingProvider).valueOrNull;
     return MasterPageShell(
       title: 'Loans & EMIs',
-      subtitle: 'You owe ₹2,22,500',
+      subtitle: o == null ? null : 'You owe ${formatInr(o.total)}',
       trailing: BmIconAction(
         icon: Icons.add_rounded,
         tooltip: 'Add loan',
@@ -34,10 +36,12 @@ class LoansPage extends StatelessWidget {
         MasterStatGrid(
           stats: <MasterStat>[
             MasterStat(
-                label: 'I owe', value: '₹2,22,500', color: context.bm.danger),
+                label: 'I owe',
+                value: o == null ? '—' : formatInr(o.total),
+                color: context.bm.danger),
             MasterStat(
                 label: 'Owed to me',
-                value: '₹18,000',
+                value: o == null ? '—' : formatInr(o.owedToMe),
                 color: context.bm.success),
           ],
         ),
@@ -64,7 +68,12 @@ class _LoanList extends ConsumerWidget {
     return AsyncValueView<List<Loan>>(
       value: loans,
       onRetry: () => ref.invalidate(activeLoansProvider),
-      data: (list) => BmCard(
+      data: (all) => _rows(context, all.where((l) => !l.lent).toList()),
+    );
+  }
+
+  Widget _rows(BuildContext context, List<Loan> list) {
+    return BmCard(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Column(
           children: <Widget>[
@@ -83,39 +92,43 @@ class _LoanList extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
+/// Next EMIs from the loans (R3-2: same figures as Recurring).
 class _EmiCard extends ConsumerWidget {
   const _EmiCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
+    final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
+        .where((l) => !l.lent && l.emi > 0 && l.dueInDays != null)
+        .toList()
+      ..sort((a, b) => a.dueInDays!.compareTo(b.dueInDays!));
+    if (loans.isEmpty) return const SizedBox.shrink();
     return BmCard(
       child: Column(
         children: <Widget>[
-          _EmiRow(
-              title: 'HDFC Home Loan',
-              date: dayMonthYear(now.add(const Duration(days: 3))),
-              amount: '₹22,500',
-              status: '3 days',
-              color: context.bm.amber),
-          Divider(color: context.bm.border),
-          _EmiRow(
-              title: 'SBI Credit Card',
-              date: dayMonthYear(now.subtract(const Duration(days: 3))),
-              amount: '₹12,500',
-              status: 'Overdue',
-              color: context.bm.danger),
+          for (var i = 0; i < loans.length; i++) ...<Widget>[
+            if (i > 0) Divider(color: context.bm.border),
+            _EmiRow(
+                title: loans[i].name,
+                date: dayMonthYear(now.add(Duration(days: loans[i].dueInDays!))),
+                amount: formatInr(loans[i].emi),
+                status: loans[i].dueInDays == 1
+                    ? 'Tomorrow'
+                    : '${loans[i].dueInDays} days',
+                color: loans[i].dueInDays! <= 3
+                    ? context.bm.amber
+                    : context.bm.accent),
+          ],
         ],
       ),
     );
   }
 }
-
 class _EmiRow extends StatelessWidget {
   const _EmiRow({
     required this.title,
@@ -159,42 +172,50 @@ class _EmiRow extends StatelessWidget {
   }
 }
 
-class _RepaymentCard extends StatelessWidget {
+/// Repayment of the largest loan with a schedule, from the same data.
+class _RepaymentCard extends ConsumerWidget {
   const _RepaymentCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
+        .where((l) => l.progress != null)
+        .toList();
+    if (loans.isEmpty) return const SizedBox.shrink();
+    final l = loans.first;
+    final pct = (l.progress! * 100).round();
     return BmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('HDFC Home Loan repayment', style: context.bmText.sectionTitle),
+          Text('${l.name} repayment', style: context.bmText.sectionTitle),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
             children: <Widget>[
-              Text('Paid ₹18L', style: context.bmText.caption),
-              Text('Remaining ₹42L', style: context.bmText.caption),
+              Text(l.progressLabel ?? '', style: context.bmText.caption),
+              Text('Remaining ${formatInr(l.outstanding)}',
+                  style: context.bmText.caption),
             ],
           ),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
-              value: 0.30,
+              value: l.progress,
               minHeight: 7,
               color: context.bm.success,
               backgroundColor: context.bm.field,
             ),
           ),
           const SizedBox(height: 5),
-          Text('30% complete | 15 years left', style: context.bmText.caption),
+          Text('$pct% complete', style: context.bmText.caption),
         ],
       ),
     );
   }
 }
-
 class _AmountTrail extends StatelessWidget {
   const _AmountTrail({
     required this.value,
@@ -267,7 +288,7 @@ class _LoanProgressList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
-        .where((l) => l.progress != null)
+        .where((l) => l.progress != null && !l.lent)
         .toList();
     if (loans.isEmpty) return const SizedBox.shrink();
     final bm = context.bm;

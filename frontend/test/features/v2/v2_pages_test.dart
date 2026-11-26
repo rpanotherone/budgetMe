@@ -112,7 +112,7 @@ void main() {
         size: const Size(430, 2000),
         overrides: [loansRepositoryProvider.overrideWithValue(_OneLoan())]);
     drainOverflow(tester);
-    expect(find.text('Test Loan'), findsOneWidget);
+    expect(find.text('Test Loan'), findsWidgets); // row + Next EMIs
     expect(find.text('Ramesh friend'), findsNothing);
     expect(find.text('₹1,000'), findsWidgets); // outstanding card total
   });
@@ -123,10 +123,14 @@ void main() {
         size: const Size(430, 2400));
     drainOverflow(tester);
     expect(find.text('Total outstanding'), findsOneWidget);
-    expect(find.text('₹2,22,500'), findsWidgets);
-    expect(find.textContaining('EMIs this month ₹35,000 · 41% of income'),
+    // R3-1: 16,10,000 + 2,32,000 + 25,000 + 12,500 (lent money excluded).
+    expect(find.text('₹18,79,500'), findsWidgets);
+    expect(find.text('₹2,22,500'), findsNothing);
+    // 15,000 + 7,400 = 22,400 of 68,000 income.
+    expect(find.textContaining('EMIs this month ₹22,400 · 33% of income'),
         findsOneWidget);
-    expect(find.text('Paid ₹18L of ₹60L'), findsOneWidget);
+    expect(find.text('Paid 38 of 240 EMIs'), findsWidgets);
+    expect(find.text('₹18,000'), findsOneWidget); // owed to me, computed
     expect(find.text('Next EMIs'.toUpperCase()), findsOneWidget); // EMI card kept
     expect(find.text('Record Repayment'), findsOneWidget);
   });
@@ -202,16 +206,13 @@ void main() {
 
 class _OneLoan implements LoansRepository {
   @override
-  Future<LoansOutstanding> outstanding() async => const LoansOutstanding(
-      total: 1000, emisThisMonth: 500, incomeSharePercent: 1);
-
-  @override
   Future<List<Loan>> activeLoans() async => const <Loan>[
         Loan(
             name: 'Test Loan',
             detail: '1% | 2 EMIs left',
-            amount: '₹1,000',
-            meta: '₹500/mo',
+            outstanding: 1000,
+            emi: 500,
+            dueInDays: 2,
             icon: Icons.account_balance_rounded,
             tone: BmTone.danger),
       ];
