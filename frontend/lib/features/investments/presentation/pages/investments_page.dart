@@ -58,7 +58,8 @@ class _AllocationBars extends ConsumerWidget {
       excludeSemantics: true,
       child: BmCard(
         child: SizedBox(
-          height: 136,
+          // R3-3: room for the two text lines grows with the text scale.
+          height: 90 + MediaQuery.textScalerOf(context).scale(1) * 44,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[

@@ -43,7 +43,12 @@ class BmPasswordStrength extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text('Password strength', style: context.bmText.caption),
+            // R3-3: both labels may shrink at 320 px / 2.0x instead of overflowing.
+            Flexible(
+                child: Text('Password strength',
+                    overflow: TextOverflow.ellipsis,
+                    style: context.bmText.caption)),
+            const SizedBox(width: 8),
             Text(
               s.label,
               style: TextStyle(

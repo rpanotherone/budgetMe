@@ -216,7 +216,9 @@ class BmLoading extends StatelessWidget {
       container: true,
       liveRegion: true,
       child: ExcludeSemantics(
-        child: Padding(
+        // R3-3: in a short area (small screen, large text) the skeleton clips instead of overflowing.
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           child: Column(
             children: <Widget>[
