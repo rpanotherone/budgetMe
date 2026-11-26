@@ -397,6 +397,22 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ),
             ),
+            // v2 (design/v2/Login): "or" divider above the OTP option.
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: Divider(color: context.bm.border)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text('or',
+                        style: TextStyle(
+                            color: context.bm.textSecondary, fontSize: 12)),
+                  ),
+                  Expanded(child: Divider(color: context.bm.border)),
+                ],
+              ),
+            ),
             Center(
               child: TextButton(
                 onPressed: loading ? null : () => context.go('/otp'),
@@ -406,6 +422,23 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ),
             ),
+            if (_loginMode) ...<Widget>[
+              const SizedBox(height: 12),
+              // v2 trust footer.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(Icons.lock_outline_rounded,
+                      size: 14, color: context.bm.textSecondary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text('Your data is encrypted and never sold.',
+                        style: TextStyle(
+                            color: context.bm.textSecondary, fontSize: 12)),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
