@@ -109,79 +109,67 @@ class _ProfileContent extends ConsumerWidget {
                 ],
               ),
             ),
-            child: Column(
+            // v2 (design/v2/Profile): avatar tile | name, email, Verified | Edit, in one row.
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: BmButton(
-                    label: 'Edit',
-                    icon: Icons.edit_rounded,
-                    variant: BmButtonVariant.secondary,
-                    fullWidth: false,
-                    onPressed: () => _showEditProfileDialog(
-                      context,
-                      ref,
-                      user,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Container(
-                  width: 72,
-                  height: 72,
-                  padding: const EdgeInsets.all(3),
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: <Color>[context.bm.brand, context.bm.amber],
+                    color: context.bm.brand,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    user.initials,
+                    style: TextStyle(
+                      color: context.bm.onBrand,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  child: CircleAvatar(
-                    backgroundColor: context.bm.surface,
-                    child: Text(
-                      user.initials,
-                      style: TextStyle(
-                        color: context.bm.textPrimary,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        user.fullName ?? user.email,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.bm.textPrimary,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${user.email}${user.phone == null ? '' : '  |  ${formatPhoneDisplay(user.phone)}'}',
+                        style: TextStyle(
+                            color: context.bm.textSecondary, fontSize: 12),
+                      ),
+                      const SizedBox(height: 6),
+                      BmPill(
+                        label: user.emailVerified ? 'Verified' : 'Unverified',
+                        color: user.emailVerified
+                            ? context.bm.success
+                            : context.bm.amber,
+                        icon: user.emailVerified
+                            ? Icons.check_rounded
+                            : Icons.info_rounded,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  user.fullName ?? user.email,
-                  style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${user.email}${user.phone == null ? '' : '  |  ${formatPhoneDisplay(user.phone)}'}',
-                  style: context.bmText.caption
-                      .copyWith(color: context.bm.textSecondary),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: <Widget>[
-                    BmPill(
-                      label: 'Free',
-                      color: context.bm.accent,
-                      icon: Icons.workspace_premium_rounded,
-                    ),
-                    BmPill(
-                      label: user.emailVerified ? 'Verified' : 'Unverified',
-                      color: user.emailVerified
-                          ? context.bm.success
-                          : context.bm.amber,
-                      icon: user.emailVerified
-                          ? Icons.check_rounded
-                          : Icons.info_rounded,
-                    ),
-                  ],
+                BmButton(
+                  label: 'Edit',
+                  icon: Icons.edit_rounded,
+                  variant: BmButtonVariant.secondary,
+                  fullWidth: false,
+                  onPressed: () => _showEditProfileDialog(context, ref, user),
                 ),
               ],
             ),
@@ -276,32 +264,11 @@ class _ProfileContent extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const _SectionLabel('Preferences'),
+                  const _SectionLabel('App'),
                   BmCard(
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: <Widget>[
-                        BmSettingsTile(
-                          icon: Icons.currency_rupee_rounded,
-                          iconColor: context.bm.accent,
-                          title: 'Currency',
-                          subtitle: user.preferredCurrency ?? 'INR',
-                          onTap: comingSoon(context, 'Currency settings'),
-                        ),
-                        BmSettingsTile(
-                          icon: Icons.notifications_rounded,
-                          iconColor: context.bm.success,
-                          title: 'Notifications',
-                          subtitle: 'Email, SMS, WhatsApp, Push',
-                          onTap: () => context.push('/notifications'),
-                        ),
-                        BmSettingsTile(
-                          icon: Icons.language_rounded,
-                          iconColor: context.bm.amber,
-                          title: 'Language',
-                          subtitle: user.locale ?? 'en-IN',
-                          onTap: comingSoon(context, 'Language settings'),
-                        ),
                         BmSettingsTile(
                           icon: Icons.brightness_6_rounded,
                           iconColor: context.bm.accent,
@@ -312,11 +279,32 @@ class _ProfileContent extends ConsumerWidget {
                           onTap: () => showAppearanceSheet(context),
                         ),
                         BmSettingsTile(
+                          icon: Icons.notifications_rounded,
+                          iconColor: context.bm.success,
+                          title: 'Notifications',
+                          subtitle: 'Email, SMS, WhatsApp, Push',
+                          onTap: () => context.push('/notifications'),
+                        ),
+                        BmSettingsTile(
                           icon: Icons.sync_rounded,
                           iconColor: context.bm.accent,
-                          title: 'Sync status',
+                          title: 'Sync & backup',
                           subtitle: 'All changes synced',
                           onTap: () => context.push('/sync-status'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.currency_rupee_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Currency',
+                          subtitle: user.preferredCurrency ?? 'INR',
+                          onTap: comingSoon(context, 'Currency settings'),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.language_rounded,
+                          iconColor: context.bm.amber,
+                          title: 'Language',
+                          subtitle: user.locale ?? 'en-IN',
+                          onTap: comingSoon(context, 'Language settings'),
                           showDivider: false,
                         ),
                       ],

@@ -133,7 +133,7 @@ void main() {
           tester.element(find.byType(Scaffold).first));
     }
 
-    testWidgets('row sits after Language and shows the current mode',
+    testWidgets('v2: row leads the App section (before Language) and shows the current mode',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await pumpAppPage(tester, '/profile', const ProfilePage(),
@@ -141,7 +141,7 @@ void main() {
       drainOverflow(tester);
       final language = tester.getTopLeft(find.text('Language'));
       final appearance = tester.getTopLeft(find.text('Appearance'));
-      expect(appearance.dy, greaterThan(language.dy));
+      expect(appearance.dy, lessThan(language.dy));
       expect(find.text('System default'), findsOneWidget);
     });
 

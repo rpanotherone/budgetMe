@@ -127,7 +127,7 @@ void main() {
       final router = await pumpAppPage(tester, '/profile', const ProfilePage(),
           size: const Size(430, 2000));
       drainOverflow(tester);
-      await tester.tap(find.text('Sync status'));
+      await tester.tap(find.text('Sync & backup'));
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:/sync-status'), findsOneWidget);
       expect(router.canPop(), isTrue);
