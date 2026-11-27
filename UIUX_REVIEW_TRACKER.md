@@ -41,3 +41,9 @@ Brief for UX-THEME-1..13: `docs/p0-closure/THEME_DESIGNER_BRIEF.md`; deliverable
 - Brand colours (#6C2EFA purple, #0F0A1E midnight, #F59E0B amber, #A78BFA lavender) change only with the owner's approval.
 - Charts: a chart package (fl_chart) may be added only when wiring reports/dashboard.
 - Web deep links use the hash form.
+
+## UI redesign v2 (24 screens)
+
+| ID | Scope | Version | Status | Owner | Notes |
+|----|-------|---------|--------|-------|-------|
+| UX-V2-1 | Full-app redesign, mockups in `design/v2/` and the Design canvas | v2 | Built on `feature/ui-redesign-v2`, tested (Round 5 PASS), awaiting owner review | UI/UX Designer | Not approved or merged. Gaps and open decisions are listed in PROGRESS_TRACKER.md (UI redesign v2). |
