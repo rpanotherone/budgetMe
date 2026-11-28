@@ -14,7 +14,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 0.5 | OTP / refresh-token stores on Redis | feature/p0-redis-stores | ✅ | ✅ | ✅ | ✅ | Redis paths (Lua, GETDEL, TTLs) later verified against real Redis 7.4 |
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ✅ | ✅ | ✅ | ✅ |
 | 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ✅ | ✅ | ✅ | ✅ |
-| 1 | Groups (create, invite, roles, tenant isolation) — P1. BACKEND: Dev done, Test done on `feature/groups-v1` (see `docs/groups/GROUPS_API.md`); CTO review and merge PENDING; frontend wiring PENDING | feature/groups-v1 | ✅ backend | ✅ backend | ⬜ | ⬜ |
+| 1 | Groups (create, invite, roles, tenant isolation) - P1. BACKEND: Dev done, Test done on `feature/groups-v1` (see `docs/groups/GROUPS_API.md`). FRONTEND (Groups screens wired to the real API): Dev done, tests done on `feature/groups-fe` (see `docs/groups/GROUPS_FRONTEND.md`); CTO review and merge of both PENDING | feature/groups-v1 + feature/groups-fe | ✅ backend + frontend | ✅ backend + frontend | ⬜ | ⬜ |
 | 2 | Categories (tree, icons, system defaults) — P1, after Groups, NOT STARTED | feature/categories | ⬜ | ⬜ | ⬜ | ⬜ |
 | 3 | Plans | feature/plans | ⬜ | ⬜ | ⬜ | ⬜ |
 | 4 | Budget allocations + summary | feature/budgets | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -64,7 +64,7 @@ Roles: CTO (reviews, merges, owns decisions), Senior Dev (backend), Senior Front
 Flow per module/feature: Designer designs -> CTO approves the design -> Frontend Dev builds to the approved design -> Backend Dev builds the endpoints -> Testers verify (the UI Tester checks the build matches the approved design) -> CTO reviews and merges into `v_0.0.1`. Trackers at the repo root: `BUG_TRACKER.md` (backend/UI/integration bugs; testers report, developers fix, the reporter re-verifies) and `UIUX_REVIEW_TRACKER.md` (design IDs UX-<module>-<n> and review rounds).
 
 ## Next phase: P1 - IN PROGRESS (Groups backend built on `feature/groups-v1`, 2026-11-28)
-1. Groups (module 1): backend done and tested, awaiting CTO review and merge; frontend wiring (Flutter pages from the Designer, repository + provider + states) not started. Then 2. Categories (module 2), which will use `GroupAccessService` for tenancy.
+1. Groups (module 1): backend built on `feature/groups-v1` and frontend wired on `feature/groups-fe` (Groups list, create, join by code, detail with invite code, members, leave, delete; split screen still mock-backed). Dev and tests done on both; awaiting CTO review and merge. Then 2. Categories (module 2), which will use `GroupAccessService` for tenancy.
 
 ## Design decisions log (CTO)
 | Date | Decision | Rationale |
