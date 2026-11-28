@@ -2,7 +2,6 @@ import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
 import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
@@ -66,18 +65,6 @@ void main() {
     expect(find.text('Save Category'), findsNothing);
     expect(find.text('Pets'), findsWidgets);
     expect(find.text('No custom categories'), findsNothing);
-  });
-
-  testWidgets('Groups', (tester) async {
-    await pumpAppPage(tester, '/groups', const GroupsPage(),
-        size: const Size(430, 2400));
-    await expectSoon(tester, find.byTooltip('Create group'), 'Create group');
-    await expectSoon(tester, find.bySemanticsLabel('Open Singh Family'),
-        'Open Singh Family');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Invite member'), 'Invite member');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Send reminders'), 'Send reminders');
   });
 
   testWidgets('Investments and Loans', (tester) async {

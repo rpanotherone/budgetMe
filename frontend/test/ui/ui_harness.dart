@@ -10,7 +10,11 @@ import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/join_group_page.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
@@ -31,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/auth_fakes.dart';
+import '../support/groups_fakes.dart';
 
 /// Every screen of the app (router.dart minus the splash), keyed by route.
 final Map<String, Widget Function()> allScreens = <String, Widget Function()>{
@@ -47,6 +52,11 @@ final Map<String, Widget Function()> allScreens = <String, Widget Function()>{
   '/investments': () => const InvestmentsPage(),
   '/loans': () => const LoansPage(),
   '/groups': () => const GroupsPage(),
+  '/groups/new': () => const CreateGroupPage(),
+  '/groups/join': () => const JoinGroupPage(),
+  '/groups/g-family': () => const GroupDetailPage(groupId: 'g-family'),
+  '/groups/g-family/members': () =>
+      const GroupMembersPage(groupId: 'g-family'),
   '/categories': () => const CategoriesPage(),
   '/reports': () => const ReportsPage(),
   '/export': () => const ExportPage(),
@@ -175,6 +185,7 @@ Future<UiApp> pumpUi(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(repo),
+      ...groupsOverrides(),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
       authSessionControllerProvider
           .overrideWith(() => signedIn ? SignedInSession() : NoSession()),

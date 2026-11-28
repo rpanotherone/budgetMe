@@ -4,7 +4,11 @@ import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/group_split_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/join_group_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
 import 'package:budgetme/features/insights/presentation/pages/insights_page.dart';
 import 'package:budgetme/features/receipts/presentation/pages/receipt_page.dart';
@@ -240,6 +244,32 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/groups',
         name: 'groups',
         builder: (context, state) => const GroupsPage(),
+      ),
+      // Static segments come before the :id routes so /groups/new and /groups/join are never read as a group id.
+      GoRoute(
+        path: '/groups/new',
+        name: 'group-create',
+        builder: (context, state) => const CreateGroupPage(),
+      ),
+      GoRoute(
+        path: '/groups/join',
+        name: 'group-join',
+        builder: (context, state) => JoinGroupPage(
+          key: ValueKey<String?>(state.uri.queryParameters['code']),
+          initialCode: state.uri.queryParameters['code'],
+        ),
+      ),
+      GoRoute(
+        path: '/groups/:id',
+        name: 'group-detail',
+        builder: (context, state) =>
+            GroupDetailPage(groupId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/groups/:id/members',
+        name: 'group-members',
+        builder: (context, state) =>
+            GroupMembersPage(groupId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/categories',

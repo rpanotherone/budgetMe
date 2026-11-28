@@ -2,6 +2,11 @@ import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.d
 import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/join_group_page.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:budgetme/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -33,6 +38,16 @@ void main() {
     '/budget-plan': () => const BudgetPlanPage(),
     '/profile': () => const ProfilePage(),
     '/notifications': () => const NotificationsPage(),
+    '/groups': () => const GroupsPage(),
+    '/groups/new': () => const CreateGroupPage(),
+    '/groups/join': () => const JoinGroupPage(),
+    '/groups/g-family': () => const GroupDetailPage(groupId: 'g-family'),
+    '/groups/g-business': () => const GroupDetailPage(groupId: 'g-business'),
+    '/groups/g-personal': () => const GroupDetailPage(groupId: 'g-personal'),
+    '/groups/g-family/members': () =>
+        const GroupMembersPage(groupId: 'g-family'),
+    '/groups/g-business/members': () =>
+        const GroupMembersPage(groupId: 'g-business'),
     '/sync-status': () => const SyncStatusPage(),
   };
 

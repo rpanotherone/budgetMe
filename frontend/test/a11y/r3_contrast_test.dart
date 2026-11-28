@@ -5,7 +5,11 @@ import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
+import 'package:budgetme/features/groups/presentation/pages/join_group_page.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
@@ -32,6 +36,15 @@ void main() {
     '/sync-status': () => const SyncStatusPage(),
     '/loans': () => const LoansPage(),
     '/groups': () => const GroupsPage(),
+    '/groups/new': () => const CreateGroupPage(),
+    '/groups/join': () => const JoinGroupPage(),
+    '/groups/g-family': () => const GroupDetailPage(groupId: 'g-family'),
+    '/groups/g-business': () => const GroupDetailPage(groupId: 'g-business'),
+    '/groups/g-personal': () => const GroupDetailPage(groupId: 'g-personal'),
+    '/groups/g-family/members': () =>
+        const GroupMembersPage(groupId: 'g-family'),
+    '/groups/g-business/members': () =>
+        const GroupMembersPage(groupId: 'g-business'),
     '/categories': () => const CategoriesPage(),
     '/reports': () => const ReportsPage(),
     '/register': () => const RegisterPage(),

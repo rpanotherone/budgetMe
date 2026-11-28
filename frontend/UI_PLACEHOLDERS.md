@@ -10,7 +10,7 @@ in-memory `ExpenseDraftSink`), Transactions filters and search, Export "include"
 selection, Sync status banner dismiss, Profile biometric preference (stored on the device; the OS biometric prompt is
 not wired), Appearance (theme mode, persisted with shared_preferences).
 
-Deferred-module pages (Groups, Categories, Loans, Investments, Reports, Export, Icon manager) have NO entry points in
+Groups is wired to the real API (module 1; split screen stays mock-backed). Deferred-module pages (Categories, Loans, Investments, Reports, Export, Icon manager) have NO entry points in
 the app (FE-042); they are reachable only by deep link until their module ships. Their controls below are placeholders.
 
 | Page (file) | Control / label | What it does when wired | Depends on |
@@ -33,5 +33,5 @@ the app (FE-042); they are reachable only by deep link until their module ships.
 Mock-backed data (replace with repositories when the module ships): Home dashboard and Transactions list
 (`features/home/data/dashboard_repository.dart`, `features/transactions/data/transactions_repository.dart`, previewable
 with `?mock=loading|empty|error|overBudget|data` in non-release builds), mock categories/plans
-(`features/categories/data/mock_categories.dart`), Budget plan numbers, Groups, Loans, Investments, Reports, Sync,
+(`features/categories/data/mock_categories.dart`), Budget plan numbers, Group split, Loans, Investments, Reports, Sync,
 Notifications pages (static sample data, amounts shown with the shared INR formatter or `₹` literals).

@@ -1,241 +1,216 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/core/widgets/master/master_widgets.dart';
-import 'package:budgetme/core/ui/coming_soon.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
+import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/features/groups/application/groups_providers.dart';
+import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:budgetme/features/groups/presentation/widgets/group_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class GroupsPage extends StatelessWidget {
+/// My groups (design/v2/Groups): one card per group with role badge and member count, the personal group marked,
+/// pull to refresh, create (+) and join-by-code entry points.
+class GroupsPage extends ConsumerWidget {
   const GroupsPage({super.key});
+
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    try {
+      ref.invalidate(groupsListProvider);
+      await ref.read(groupsListProvider.future);
+    } catch (error) {
+      if (context.mounted) showGroupSnack(context, apiErrorMessage(error));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final groups = ref.watch(groupsListProvider);
+    return BmPage(
+      body: Column(
+        children: <Widget>[
+          BmPageHeader(
+            title: 'Groups',
+            showBack: true,
+            actions: <Widget>[
+              BmIconAction(
+                icon: Icons.add_rounded,
+                tooltip: 'Create group',
+                onPressed: () => context.push('/groups/new'),
+              ),
+            ],
+          ),
+          Expanded(
+            child: groups.when(
+              skipError: true,
+              loading: () => const BmLoading(label: 'Loading groups'),
+              error: (error, _) => BmErrorState(
+                message: apiErrorMessage(error),
+                onRetry: () => ref.invalidate(groupsListProvider),
+              ),
+              data: (list) => RefreshIndicator(
+                onRefresh: () => _refresh(context, ref),
+                child: list.isEmpty
+                    ? const _EmptyGroups()
+                    : _GroupList(groups: list),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GroupList extends StatelessWidget {
+  const _GroupList({required this.groups});
+
+  final List<Group> groups;
 
   @override
   Widget build(BuildContext context) {
-    return MasterPageShell(
-      title: 'Groups',
-      trailing: BmIconAction(
-        icon: Icons.add_rounded,
-        tooltip: 'Create group',
-        onPressed: comingSoon(context, 'Create group'),
-      ),
-      children: const <Widget>[
-        MasterSectionLabel('My groups'),
-        _GroupCards(),
-        MasterSectionLabel('Singh family members'),
-        _MemberList(),
-        MasterSectionLabel('Split expense'),
-        _SplitExpenseCard(),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        const MasterSectionLabel('My groups'),
+        for (final g in groups)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _GroupCard(group: g),
+          ),
+        const _JoinCard(),
+        const MasterSectionLabel('Split expense'),
+        const _SplitExpenseCard(),
       ],
     );
   }
 }
 
-class _GroupCards extends StatelessWidget {
-  const _GroupCards();
+class _EmptyGroups extends StatelessWidget {
+  const _EmptyGroups();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        _GroupCard(
-          icon: Icons.home_rounded,
-          color: context.bm.brand,
-          title: 'Singh Family',
-          subtitle: '4 members | Personal',
-          role: 'Admin',
-          plans: '3 plans',
-          selected: true,
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight - 32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              BmEmptyState(
+                icon: Icons.groups_rounded,
+                title: 'No groups yet',
+                message: 'Create a group for your family or business, or join '
+                    'one with an invite code.',
+                actionLabel: 'Create group',
+                primaryAction: true,
+                onAction: () => context.push('/groups/new'),
+              ),
+              const _JoinCard(),
+            ],
+          ),
         ),
-        SizedBox(height: 8),
-        _GroupCard(
-          icon: Icons.business_rounded,
-          color: context.bm.success,
-          title: 'Acme Expenses',
-          subtitle: '8 members | Business',
-          role: 'Editor',
-          plans: '1 plan',
-        ),
-      ],
+      ),
     );
   }
 }
 
 class _GroupCard extends StatelessWidget {
-  const _GroupCard({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.role,
-    required this.plans,
-    this.selected = false,
-  });
+  const _GroupCard({required this.group});
 
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final String role;
-  final String plans;
-  final bool selected;
+  final Group group;
 
   @override
   Widget build(BuildContext context) {
-    return ComingSoonTap(
-      label: 'Open $title',
+    final subtitle = group.isPersonal
+        ? 'Personal group | only you'
+        : '${group.memberCountLabel} | ${group.type.label}';
+    return BmTap(
+      label: '${group.name}, $subtitle, ${group.myRole.label}',
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => context.push('/groups/${group.id}'),
       child: SizedBox(
         width: double.infinity,
-        child: _card(context),
-      ),
-    );
-  }
-
-  Widget _card(BuildContext context) {
-    return BmCard(
-      child: Row(
-        children: <Widget>[
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: color.withValues(alpha: selected ? 1 : 0.18),
-            child: Icon(
-              icon,
-              color: selected || context.bm.surface.computeLuminance() < 0.5
-                  ? context.bm.onBrand
-                  : context.bm.glyphOn(color),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(title,
-                    style: TextStyle(
-                        color: context.bm.textPrimary,
-                        fontWeight: FontWeight.w900)),
-                Text(subtitle, style: context.bmText.caption),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        child: BmCard(
+          child: Row(
             children: <Widget>[
-              BmPill(
-                  label: role,
-                  color: selected ? context.bm.accent : context.bm.success),
-              const SizedBox(height: 4),
-              Text(plans, style: context.bmText.caption),
+              GroupAvatar(group),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(group.name,
+                        style: TextStyle(
+                            color: context.bm.textPrimary,
+                            fontWeight: FontWeight.w900)),
+                    Text(subtitle, style: context.bmText.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              GroupRolePill(group.myRole),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _MemberList extends StatelessWidget {
-  const _MemberList();
+class _JoinCard extends StatelessWidget {
+  const _JoinCard();
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      child: Column(
-        children: <Widget>[
-          _MemberRow(
-              initials: 'RS',
-              color: context.bm.brand,
-              name: 'Rahul Sharma',
-              subtitle: 'You',
-              role: 'Admin'),
-          _MemberRow(
-              initials: 'PS',
-              color: context.bm.success,
-              name: 'Priya Sharma',
-              subtitle: 'Joined 3 days ago',
-              role: 'Editor'),
-          _MemberRow(
-              initials: 'AK',
-              color: context.bm.amber,
-              name: 'Amit Kumar',
-              subtitle: 'Joined 1 week ago',
-              role: 'Viewer'),
-          Divider(color: context.bm.border),
-          ComingSoonTap(
-            label: 'Invite member',
-            child: Row(
-              children: <Widget>[
-                CircleAvatar(
-                    radius: 15,
-                    backgroundColor: context.bm.field,
-                    child: Icon(Icons.add_rounded,
-                        color: context.bm.accent, size: 16)),
-                SizedBox(width: 10),
-                Expanded(
-                    child: Text('Invite member',
+    return BmTap(
+      label: 'Join a group with a code',
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => context.push('/groups/join'),
+      child: SizedBox(
+        width: double.infinity,
+        child: BmCard(
+          child: Row(
+            children: <Widget>[
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: context.bm.field,
+                child: Icon(Icons.vpn_key_rounded,
+                    color: context.bm.accentText, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Join with a code',
                         style: TextStyle(
                             color: context.bm.accentText,
-                            fontWeight: FontWeight.w800))),
-                Icon(Icons.chevron_right_rounded,
-                    color: context.bm.textTertiary),
-              ],
-            ),
+                            fontWeight: FontWeight.w800)),
+                    Text('Got an invite code? Enter it to join a group.',
+                        style: context.bmText.caption),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: context.bm.textTertiary),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _MemberRow extends StatelessWidget {
-  const _MemberRow({
-    required this.initials,
-    required this.color,
-    required this.name,
-    required this.subtitle,
-    required this.role,
-  });
-
-  final String initials;
-  final Color color;
-  final String name;
-  final String subtitle;
-  final String role;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: <Widget>[
-          // R3-4: tinted avatar with the legible glyph tone (white/primary on a solid fill failed 4.5:1).
-          CircleAvatar(
-              backgroundColor: color.withValues(alpha: 0.18),
-              child: Text(initials,
-                  style: TextStyle(
-                      color: context.bm.textPrimary,
-                      fontWeight: FontWeight.w900))),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(name,
-                      style: TextStyle(
-                          color: context.bm.textPrimary,
-                          fontWeight: FontWeight.w800)),
-                  Text(subtitle, style: context.bmText.caption),
-                ]),
-          ),
-          BmPill(label: role, color: color),
-        ],
-      ),
-    );
-  }
-}
-
+/// Entry to the split screen. Splits run on mock data until their module is built (not backed by the groups API).
 class _SplitExpenseCard extends StatelessWidget {
   const _SplitExpenseCard();
 
@@ -245,57 +220,15 @@ class _SplitExpenseCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Goa Trip - ₹18,000', style: context.bmText.sectionTitle),
-          SizedBox(height: 10),
-          _SplitRow(
-              name: 'Rahul paid ₹18,000',
-              status: 'Paid',
-              color: context.bm.success),
-          _SplitRow(
-              name: 'Priya owes ₹6,000',
-              status: 'Pending',
-              color: context.bm.amber),
-          _SplitRow(
-              name: 'Amit owes ₹6,000',
-              status: 'Pending',
-              color: context.bm.amber),
-          SizedBox(height: 10),
+          Text('Share a bill', style: context.bmText.sectionTitle),
+          const SizedBox(height: 4),
+          Text('Share a bill equally with the people in a group.',
+              style: context.bmText.body),
+          const SizedBox(height: 12),
           BmButton(
               label: 'Split an expense',
               icon: Icons.call_split_rounded,
               onPressed: () => context.push('/group-split')),
-          SizedBox(height: 10),
-          BmComingSoonButton(
-              label: 'Send reminders', variant: BmButtonVariant.secondary),
-        ],
-      ),
-    );
-  }
-}
-
-class _SplitRow extends StatelessWidget {
-  const _SplitRow({
-    required this.name,
-    required this.status,
-    required this.color,
-  });
-
-  final String name;
-  final String status;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-              child: Text(name,
-                  style: context.bmText.body.copyWith(
-                      color: context.bm.textPrimary,
-                      fontWeight: FontWeight.w600))),
-          BmPill(label: status, color: color),
         ],
       ),
     );
