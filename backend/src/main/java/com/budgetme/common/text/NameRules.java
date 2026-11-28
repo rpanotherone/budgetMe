@@ -22,18 +22,23 @@ public final class NameRules {
 
     /** Returns the normalised name to persist, or throws {@link BadRequestException} (400) with the usual message. */
     public static String normalizeName(String raw) {
+        return normalize(raw, "fullName");
+    }
+
+    /** Same rules for any other name field (for example a group name); {@code field} is used in the 400 messages. */
+    public static String normalize(String raw, String field) {
         if (raw == null) {
-            throw new BadRequestException(BLANK_MESSAGE);
+            throw new BadRequestException(field + " must not be blank");
         }
         String name = stripEdges(Normalizer.normalize(raw, Normalizer.Form.NFC));
         if (name.codePoints().noneMatch(NameRules::isVisible)) {
-            throw new BadRequestException(BLANK_MESSAGE);
+            throw new BadRequestException(field + " must not be blank");
         }
         if (name.codePoints().anyMatch(Character::isISOControl)) { // interior NUL/newline: PostgreSQL rejects NUL
-            throw new BadRequestException(INVALID_MESSAGE);
+            throw new BadRequestException(field + " contains invalid characters");
         }
         if (name.codePointCount(0, name.length()) > MAX_LENGTH) {
-            throw new BadRequestException(SIZE_MESSAGE);
+            throw new BadRequestException(field + " size must be between 0 and " + MAX_LENGTH);
         }
         return name;
     }

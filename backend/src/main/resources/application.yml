@@ -57,6 +57,12 @@ budgetme:
     otp-max-attempts: ${OTP_MAX_ATTEMPTS:5}
     # seconds between OTP sends to one destination (0 = off, max 600 = OTP TTL)
     otp-resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:30}
+    # POST /groups/join rate limit (invite code guessing): fixed window, every attempt counts, per user and per IP
+    group-join-throttle:
+      enabled: ${GROUP_JOIN_THROTTLE_ENABLED:true}
+      window-minutes: ${GROUP_JOIN_WINDOW_MINUTES:15}
+      max-attempts-per-user: ${GROUP_JOIN_MAX_PER_USER:10}
+      max-attempts-per-ip: ${GROUP_JOIN_MAX_PER_IP:30}
     jwt:
       issuer: ${JWT_ISSUER:budgetme}
       secret: ${JWT_SECRET}

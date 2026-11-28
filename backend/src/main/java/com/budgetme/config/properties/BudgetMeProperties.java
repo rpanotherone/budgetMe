@@ -58,10 +58,19 @@ public class BudgetMeProperties {
         private Cors cors = new Cors();
         private RateLimiter rateLimiter = new RateLimiter();
         private LoginThrottle loginThrottle = new LoginThrottle();
+        private GroupJoinThrottle groupJoinThrottle = new GroupJoinThrottle();
         private boolean exposeDevCodes = false;
         private int otpMaxAttempts = 5;
         /** Minimum seconds between two OTP sends to the same destination; 0 disables. Must be 0..OTP TTL (600). */
         private int otpResendCooldownSeconds = 30;
+
+        public GroupJoinThrottle getGroupJoinThrottle() {
+            return groupJoinThrottle;
+        }
+
+        public void setGroupJoinThrottle(GroupJoinThrottle groupJoinThrottle) {
+            this.groupJoinThrottle = groupJoinThrottle;
+        }
 
         public boolean isExposeDevCodes() {
             return exposeDevCodes;
@@ -117,6 +126,49 @@ public class BudgetMeProperties {
 
         public void setRateLimiter(RateLimiter rateLimiter) {
             this.rateLimiter = rateLimiter;
+        }
+    }
+
+    /**
+     * Rate limit of {@code POST /groups/join} (guessing invite codes): fixed window, counts every attempt, per
+     * authenticated user and per client IP, on the same store as the login lockout (Redis or memory).
+     */
+    public static class GroupJoinThrottle {
+        private boolean enabled = true;
+        private int windowMinutes = 15;
+        private int maxAttemptsPerUser = 10;
+        private int maxAttemptsPerIp = 30;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public int getWindowMinutes() {
+            return windowMinutes;
+        }
+
+        public void setWindowMinutes(int windowMinutes) {
+            this.windowMinutes = windowMinutes;
+        }
+
+        public int getMaxAttemptsPerUser() {
+            return maxAttemptsPerUser;
+        }
+
+        public void setMaxAttemptsPerUser(int maxAttemptsPerUser) {
+            this.maxAttemptsPerUser = maxAttemptsPerUser;
+        }
+
+        public int getMaxAttemptsPerIp() {
+            return maxAttemptsPerIp;
+        }
+
+        public void setMaxAttemptsPerIp(int maxAttemptsPerIp) {
+            this.maxAttemptsPerIp = maxAttemptsPerIp;
         }
     }
 
