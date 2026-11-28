@@ -11,4 +11,14 @@ class ApiEndpoints {
   static const String authLogout = '/api/v1/auth/logout';
 
   static const String currentUser = '/api/v1/users/me';
+
+  static const String groups = '/api/v1/groups';
+  static const String groupsJoin = '/api/v1/groups/join';
+  static String group(String id) => '/api/v1/groups/$id';
+  static String groupInviteRotate(String id) =>
+      '/api/v1/groups/$id/invite/rotate';
+  static String groupMembers(String id) => '/api/v1/groups/$id/members';
+  static String groupMember(String id, String userId) =>
+      '/api/v1/groups/$id/members/$userId';
+  static String groupLeave(String id) => '/api/v1/groups/$id/leave';
 }

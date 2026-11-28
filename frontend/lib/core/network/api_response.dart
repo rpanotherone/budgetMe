@@ -33,3 +33,23 @@ T parseData<T>(Object? body, T Function(Map<String, dynamic> json) parse) {
     throw const ApiFormatException();
   }
 }
+
+/// Extracts the `data` array from the `{ "data": [...] }` envelope and parses each element.
+List<T> parseDataList<T>(
+    Object? body, T Function(Map<String, dynamic> json) parse) {
+  if (body is Map<String, dynamic>) {
+    final data = body['data'];
+    if (data is List) {
+      try {
+        return <T>[
+          for (final item in data) parse(item as Map<String, dynamic>),
+        ];
+      } on TypeError {
+        throw const ApiFormatException();
+      } on FormatException {
+        throw const ApiFormatException();
+      }
+    }
+  }
+  throw const ApiFormatException();
+}

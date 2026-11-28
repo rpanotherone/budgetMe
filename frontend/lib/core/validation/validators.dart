@@ -86,3 +86,23 @@ String? validateFullName(String? value) {
   }
   return null;
 }
+
+/// Server limit for a group name: 400 UTF-8 bytes (GroupValidator NameRules).
+const int maxGroupNameBytes = 400;
+
+/// Group name (required), mirroring the backend NameRules: not blank, 1-100 characters, no control/format
+/// characters, at most 400 UTF-8 bytes.
+String? validateGroupName(String? value) {
+  final v = (value ?? '').trim();
+  if (v.isEmpty) return 'Enter a group name.';
+  if (v.runes.length > maxNameCodePoints) {
+    return 'Group name must be at most $maxNameCodePoints characters.';
+  }
+  if (_control.hasMatch(v)) {
+    return "Group name can't contain control or invisible characters.";
+  }
+  if (utf8.encode(v).length > maxGroupNameBytes) {
+    return 'Group name is too long. Use fewer or simpler characters.';
+  }
+  return null;
+}
