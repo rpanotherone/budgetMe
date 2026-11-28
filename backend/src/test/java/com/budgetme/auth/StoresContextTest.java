@@ -525,9 +525,13 @@ class StoresContextTest {
             var reg2 = post(ctx, "/auth/register", Map.of("email", "gone@example.com", "password", "Password123!",
                     "fullName", "Gone"));
             String goneRefresh = data(reg2).path("refreshToken").asText();
-            try (Connection c = db.connect(); var ps = c.prepareStatement("delete from users where email=?")) {
-                ps.setString(1, "gone@example.com");
-                ps.executeUpdate();
+            // the user owns a PERSONAL group since registration: remove it (and its membership) first, in one transaction
+            try (Connection c = db.connect(); var st = c.createStatement()) {
+                c.setAutoCommit(false);
+                st.executeUpdate("delete from group_members where user_id=(select id from users where email='gone@example.com')");
+                st.executeUpdate("delete from groups where owner_id=(select id from users where email='gone@example.com')");
+                st.executeUpdate("delete from users where email='gone@example.com'");
+                c.commit();
             }
             assertThat(post(ctx, "/auth/refresh-token", Map.of("refreshToken", goneRefresh)).statusCode())
                     .isEqualTo(401);
