@@ -204,6 +204,9 @@ client IP is `request.getRemoteAddr()`; behind a reverse proxy set `server.forwa
 
 CORS exposes the `Authorization` and `Retry-After` response headers to browsers (configured in `SecurityConfig`); web clients need `Retry-After` to show the login-lockout and OTP-resend countdowns.
 
+### Groups: join rate limit
+Joining a group with an invite code (`POST /groups/join`) is limited per authenticated user and per client IP (every attempt counts, fixed window, same Redis/memory store as the login lockout; `GROUP_JOIN_THROTTLE_ENABLED`, `GROUP_JOIN_WINDOW_MINUTES` 15, `GROUP_JOIN_MAX_PER_USER` 10, `GROUP_JOIN_MAX_PER_IP` 30). Blocked requests answer 429 with `Retry-After`. Details of the Groups API: `docs/groups/GROUPS_API.md`. Migration V3 gives every existing user a PERSONAL group.
+
 ## Schema / Flyway
 On first start against the empty database, Flyway runs `V1__baseline_schema.sql` then later migrations;
 Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.
