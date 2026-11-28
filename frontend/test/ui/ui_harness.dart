@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/core/theme/app_theme.dart';
+import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/auth/data/auth_repository.dart';
 import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
@@ -185,6 +186,8 @@ Future<UiApp> pumpUi(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(repo),
+      // fixed clock: time-dependent text (greeting, month) must not make goldens flaky
+      clockProvider.overrideWithValue(() => DateTime(2026, 11, 28, 20)),
       ...groupsOverrides(),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
       authSessionControllerProvider
