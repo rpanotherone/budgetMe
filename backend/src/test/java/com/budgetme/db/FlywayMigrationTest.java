@@ -74,9 +74,9 @@ class FlywayMigrationTest {
     void appliesCleanlyAndRecordsHistory() throws SQLException {
         var result = flyway(false).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(2);
+        assertThat(result.migrationsExecuted).isEqualTo(3);
         assertThat(col("select version || '|' || success from flyway_schema_history where version is not null order by installed_rank"))
-                .containsExactly("1|true", "2|true");
+                .containsExactly("1|true", "2|true", "3|true");
         assertThat(flyway(false).info().current().getState()).isEqualTo(MigrationState.SUCCESS);
     }
 
@@ -145,18 +145,21 @@ class FlywayMigrationTest {
         flyway(false).migrate();
         var second = flyway(false).migrate();
         assertThat(second.migrationsExecuted).isZero();
-        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("2");
+        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("3");
     }
 
     @Test
-    void baselineOnMigrateAdoptsHandBuiltSchema() throws SQLException {
-        exec("create table users(id uuid primary key, email text)");
+    void baselineOnMigrateAdoptsHandBuiltSchema() throws Exception {
+        // a hand-built database that equals V1 (here: V1 run by hand) plus an existing user
+        exec(new String(getClass().getResourceAsStream("/db/migration/V1__baseline_schema.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8));
+        exec("insert into users(email,password_hash) values('legacy@x.com','h')");
         var result = flyway(true).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(1); // V1 baselined, V2 runs
-        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2");
-        assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL");
-        assertThat(col("select tablename from pg_tables where tablename='groups'")).isEmpty();
+        assertThat(result.migrationsExecuted).isEqualTo(2); // V1 baselined, V2 and V3 run
+        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3");
+        assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL", "SQL");
+        assertThat(col("select count(*) from groups where type='PERSONAL'")).containsExactly("1"); // V3 backfill ran
     }
 
     @Test

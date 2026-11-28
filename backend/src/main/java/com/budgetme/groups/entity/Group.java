@@ -12,6 +12,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -45,6 +46,29 @@ public class Group extends UuidEntity {
     @JdbcType(PostgreSQLEnumJdbcType.class)
     @Column(name = "plan_type", columnDefinition = "plan_type")
     private PlanType planType = PlanType.FREE;
+
+    /** Soft delete marker: a group with a value here is archived (invisible and inaccessible through the API). */
+    @Column(name = "deleted_at")
+    private OffsetDateTime deletedAt;
+
+    @Column(name = "invite_code_rotated_at")
+    private OffsetDateTime inviteCodeRotatedAt;
+
+    public OffsetDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(OffsetDateTime deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public OffsetDateTime getInviteCodeRotatedAt() {
+        return inviteCodeRotatedAt;
+    }
+
+    public void setInviteCodeRotatedAt(OffsetDateTime inviteCodeRotatedAt) {
+        this.inviteCodeRotatedAt = inviteCodeRotatedAt;
+    }
 
     public String getName() {
         return name;
