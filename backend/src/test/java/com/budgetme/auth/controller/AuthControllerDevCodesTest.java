@@ -74,7 +74,7 @@ class AuthControllerDevCodesTest {
         lenient().when(userRepository.findByEmailIgnoreCase("off@example.com")).thenReturn(Optional.of(inactive));
 
         AuthServiceImpl service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService,
-                new InMemoryRefreshTokenStore(), new InMemoryVerificationCodeStore(), properties);
+                new InMemoryRefreshTokenStore(), new InMemoryVerificationCodeStore(), properties, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
         ObjectMapper om = new ObjectMapper().registerModule(new JavaTimeModule());
         mvc = MockMvcBuilders.standaloneSetup(new AuthController(service))
                 .setControllerAdvice(new ApiExceptionHandler())

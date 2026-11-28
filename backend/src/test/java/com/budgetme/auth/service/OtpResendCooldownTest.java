@@ -66,7 +66,7 @@ class OtpResendCooldownTest {
         when(jwt.accessTokenExpiresAt()).thenReturn(Instant.now().plusSeconds(60));
         PasswordEncoder enc = mock(PasswordEncoder.class);
         when(enc.encode(any())).thenReturn("enc");
-        return new AuthServiceImpl(users, enc, jwt, refresh, codes, p);
+        return new AuthServiceImpl(users, enc, jwt, refresh, codes, p, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
     }
 
     private static AuthServiceImpl service(VerificationCodeStore codes, BudgetMeProperties p) {

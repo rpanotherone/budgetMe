@@ -25,6 +25,7 @@ import com.budgetme.common.text.NameRules;
 import com.budgetme.common.text.PhoneRules;
 import com.budgetme.common.validation.NoControlCharsValidator;
 import com.budgetme.config.properties.BudgetMeProperties;
+import com.budgetme.groups.service.PersonalGroupService;
 import com.budgetme.users.entity.User;
 import com.budgetme.users.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
@@ -57,6 +58,7 @@ public class AuthServiceImpl implements AuthService {
     private static final String OTP_COOLDOWN_PREFIX = "otp-cd:";
     private static final int MAX_PASSWORD_BYTES = 72;
 
+    private final PersonalGroupService personalGroupService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -74,7 +76,9 @@ public class AuthServiceImpl implements AuthService {
             JwtService jwtService,
             RefreshTokenStore refreshTokenStore,
             VerificationCodeStore verificationCodeStore,
-            BudgetMeProperties properties) {
+            BudgetMeProperties properties,
+            PersonalGroupService personalGroupService) {
+        this.personalGroupService = personalGroupService;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -116,6 +120,8 @@ public class AuthServiceImpl implements AuthService {
         } catch (DataIntegrityViolationException race) {
             throw DuplicateKeys.toConflict(race);
         }
+        // Every user owns a PERSONAL group (ADMIN + owner), created in this same transaction: both or neither.
+        personalGroupService.createFor(saved);
         return createTokenResponse(saved);
     }
 

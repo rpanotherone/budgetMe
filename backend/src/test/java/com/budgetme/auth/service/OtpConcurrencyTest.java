@@ -155,7 +155,7 @@ class OtpConcurrencyTest {
         when(jwt.accessTokenExpiresAt()).thenReturn(Instant.now().plusSeconds(60));
         PasswordEncoder enc = mock(PasswordEncoder.class);
         when(enc.encode(any())).thenReturn("enc");
-        return new AuthServiceImpl(users, enc, jwt, new InMemoryRefreshTokenStore(), store, props);
+        return new AuthServiceImpl(users, enc, jwt, new InMemoryRefreshTokenStore(), store, props, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
     }
 
     private static String wrong(String otp, int i) {
@@ -373,7 +373,7 @@ class OtpConcurrencyTest {
         when(users.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(active));
         when(users.findByEmailIgnoreCase("nobody@example.com")).thenReturn(Optional.empty());
         AuthServiceImpl s = new AuthServiceImpl(users, mock(PasswordEncoder.class), mock(JwtService.class),
-                new InMemoryRefreshTokenStore(), down, props);
+                new InMemoryRefreshTokenStore(), down, props, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
 
         PasswordResetResponse[] r = new PasswordResetResponse[2];
         String[] who = {EMAIL, "nobody@example.com"};

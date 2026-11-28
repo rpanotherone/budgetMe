@@ -34,7 +34,7 @@ class LoginTimingParityTest {
         BudgetMeProperties p = new BudgetMeProperties();
         p.getSecurity().getLoginThrottle().setEnabled(false);
         return new AuthServiceImpl(users, enc, mock(JwtService.class), new InMemoryRefreshTokenStore(),
-                new InMemoryVerificationCodeStore(), p);
+                new InMemoryVerificationCodeStore(), p, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
     }
 
     private void user(UserStatus status, String hash) {

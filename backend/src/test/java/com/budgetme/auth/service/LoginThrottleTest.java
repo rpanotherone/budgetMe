@@ -66,7 +66,7 @@ class LoginThrottleTest {
             passwordChecks.incrementAndGet();
             return GOOD.equals(i.getArgument(0));
         });
-        return new AuthServiceImpl(users, enc, jwt, new InMemoryRefreshTokenStore(), store, props);
+        return new AuthServiceImpl(users, enc, jwt, new InMemoryRefreshTokenStore(), store, props, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
     }
 
     private static BudgetMeProperties props() {

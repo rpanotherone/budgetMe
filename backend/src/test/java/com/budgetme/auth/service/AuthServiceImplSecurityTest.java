@@ -49,6 +49,8 @@ class AuthServiceImplSecurityTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private com.budgetme.groups.service.PersonalGroupService personalGroupService;
 
     private final VerificationCodeStore codeStore = new InMemoryVerificationCodeStore();
     private final RefreshTokenStore refreshStore = new InMemoryRefreshTokenStore();
@@ -59,7 +61,8 @@ class AuthServiceImplSecurityTest {
     void setUp() {
         properties = new BudgetMeProperties();
         properties.getSecurity().setOtpResendCooldownSeconds(0); // tests send repeatedly; the cooldown has its own tests
-        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, refreshStore, codeStore, properties);
+        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, refreshStore, codeStore, properties,
+                personalGroupService);
         lenient().when(jwtService.createAccessToken(any())).thenReturn("access-jwt");
         lenient().when(jwtService.accessTokenExpiresAt()).thenReturn(Instant.now().plusSeconds(900));
     }
@@ -374,6 +377,9 @@ class AuthServiceImplSecurityTest {
         var tokens = service.register(new RegisterRequest(EMAIL, null, "pw12345678", " Full Name ", null, null));
         assertThat(tokens.accessToken()).isEqualTo("access-jwt");
         assertThat(tokens.refreshToken()).isNotBlank();
+        // every new user gets a PERSONAL group, created for the saved user in the same transaction
+        org.mockito.Mockito.verify(personalGroupService).createFor(org.mockito.ArgumentMatchers.argThat(
+                u -> USER_ID.equals(u.getId()) && EMAIL.equals(u.getEmail())));
 
         existingActiveUser();
         var refreshed = service.refreshToken(new RefreshTokenRequest(tokens.refreshToken()));

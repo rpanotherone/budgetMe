@@ -282,7 +282,7 @@ class RedisScriptsRealRedisTest {
         props.getSecurity().setExposeDevCodes(true);
         props.getSecurity().setOtpResendCooldownSeconds(0);
         AuthServiceImpl service = new AuthServiceImpl(users, enc, org.mockito.Mockito.mock(
-                com.budgetme.auth.security.JwtService.class), sessions, codes, props);
+                com.budgetme.auth.security.JwtService.class), sessions, codes, props, org.mockito.Mockito.mock(com.budgetme.groups.service.PersonalGroupService.class));
 
         // a healthy session first, then corrupt the index ("SET idxKey x" where a set is expected)
         String healthy = sessions.create(userId, Instant.now().plusSeconds(300));
