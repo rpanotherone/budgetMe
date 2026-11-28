@@ -594,9 +594,11 @@ class CategoryServiceImplTest {
     @Test
     void deleteRemovesAnUnusedCustomCategoryAndItsOverrideRows() {
         Category c = custom("Pets", TransactionType.EXPENSE, null);
+        CategoryGroupSetting s = setting(c);
+        s.setHidden(true);
         when(categoryRepository.isInUse(c.getId())).thenReturn(false);
         service.delete(principal, group.getId(), c.getId());
-        verify(settingRepository).deleteAllOfCategory(c.getId());
+        verify(settingRepository).delete(s);
         verify(categoryRepository).delete(c);
     }
 
@@ -616,7 +618,7 @@ class CategoryServiceImplTest {
         assertThatThrownBy(() -> service.delete(principal, group.getId(), parent.getId()))
                 .isInstanceOf(ConflictException.class).hasMessage(CategoryServiceImpl.DELETE_CHILDREN_MESSAGE);
         verify(categoryRepository, never()).delete(any());
-        verify(settingRepository, never()).deleteAllOfCategory(any());
+        verify(settingRepository, never()).delete(any());
     }
 
     @Test

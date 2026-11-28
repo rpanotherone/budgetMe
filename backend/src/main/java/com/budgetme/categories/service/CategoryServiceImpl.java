@@ -340,7 +340,11 @@ public class CategoryServiceImpl implements CategoryService {
         if (categoryRepository.isInUse(c.getId())) {
             throw new ConflictException(IN_USE_MESSAGE);
         }
-        settingRepository.deleteAllOfCategory(c.getId());
+        CategoryGroupSetting own = scope.settingOf(c);
+        if (own != null) {
+            settingRepository.delete(own); // the row is managed in this session: delete the entity, not a bulk query
+            scope.settings().remove(c.getId());
+        }
         categoryRepository.delete(c);
         categoryRepository.flush();
         log.info("category.deleted groupId={} categoryId={} actorId={}", groupId, categoryId, access.user().getId());

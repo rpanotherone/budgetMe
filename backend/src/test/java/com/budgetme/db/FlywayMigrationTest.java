@@ -75,7 +75,7 @@ class FlywayMigrationTest {
     void appliesCleanlyAndRecordsHistory() throws SQLException {
         var result = flyway(false).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(3);
+        assertThat(result.migrationsExecuted).isEqualTo(4);
         assertThat(col("select version || '|' || success from flyway_schema_history where version is not null order by installed_rank"))
                 .containsExactly("1|true", "2|true", "3|true", "4|true");
         assertThat(flyway(false).info().current().getState()).isEqualTo(MigrationState.SUCCESS);
@@ -146,7 +146,7 @@ class FlywayMigrationTest {
         flyway(false).migrate();
         var second = flyway(false).migrate();
         assertThat(second.migrationsExecuted).isZero();
-        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("3");
+        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("4");
     }
 
     @Test
@@ -158,7 +158,7 @@ class FlywayMigrationTest {
         var result = flyway(true).migrate();
         assertThat(result.success).isTrue();
         assertThat(result.migrationsExecuted).isEqualTo(3); // V1 baselined, V2, V3 and V4 run
-        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3");
+        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3", "4");
         assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL", "SQL", "SQL");
         assertThat(col("select count(*) from groups where type='PERSONAL'")).containsExactly("1"); // V3 backfill ran
     }

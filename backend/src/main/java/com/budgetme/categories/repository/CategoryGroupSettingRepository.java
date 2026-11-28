@@ -4,7 +4,6 @@ import com.budgetme.categories.entity.CategoryGroupSetting;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -22,7 +21,4 @@ public interface CategoryGroupSettingRepository extends Repository<CategoryGroup
     @Query("select s from CategoryGroupSetting s where s.group.id = :groupId and s.category.id = :categoryId")
     Optional<CategoryGroupSetting> findOne(@Param("groupId") UUID groupId, @Param("categoryId") UUID categoryId);
 
-    @Modifying(flushAutomatically = true)
-    @Query("delete from CategoryGroupSetting s where s.category.id = :categoryId")
-    void deleteAllOfCategory(@Param("categoryId") UUID categoryId);
 }
