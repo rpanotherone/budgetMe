@@ -31,3 +31,14 @@ Decided 2026-11-28: the team is focused on the MVP. Items here are good ideas th
 | C-3 | Performance | A group's categories are loaded with two queries and filtered in memory | Revisit if a group ever has thousands of categories |
 | C-4 | Exotic-character name matching | Service check (Java lower-case) runs first, DB index is a backstop | Align Java and Postgres case rules for unusual scripts |
 | C-5 | Shared icons | Seed uses the closest of the 18 offered icons, so some categories share one | Add dedicated icons for Insurance, Personal care, Refunds, Other, etc. (done in the frontend step where possible) |
+
+## Plans and Budgets (raised in modules 3-4 backend review)
+| # | Item | Current MVP behaviour | Later |
+|---|------|-----------------------|-------|
+| B-1 | Amount caps | Plan total max 10 crore, one allocation max 1 crore | Revisit if real users need more |
+| B-2 | Spending window | Spent counts EXPENSE rows with the plan id AND a date inside the plan month | Decide whether rows outside the month but carrying the plan id should count |
+| B-3 | Copy previous month with no previous plan | Returns 404 on POST | Consider 409 or a clearer error |
+| B-4 | Plan-level status threshold | Fixed 80 against the total | Per-plan setting |
+| B-5 | Default plan name | Server builds e.g. "November 2026 budget" when none is sent | Keep or move to the client |
+| B-6 | Query plan | Index use reasoned from the schema, no EXPLAIN run | Check with EXPLAIN on real data volumes |
+| B-7 | Soft-delete of transactions | transactions has no delete marker, so none is excluded | Transactions module (5) must add the predicate to PlanSpendRepository.spentByCategory if it adds one |
