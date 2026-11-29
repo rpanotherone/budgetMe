@@ -15,7 +15,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 0.6 | Fix backend test crash + Flutter widget test | feature/p0-test-fixes | ✅ | ✅ | ✅ | ✅ |
 | 0.8 | App session handling (restore, route guards, token refresh, log level) | feature/p0-app-session | ✅ | ✅ | ✅ | ✅ |
 | 1 | Groups (create, invite, roles, tenant isolation) - P1. BACKEND: Dev done, Test done on `feature/groups-v1` (see `docs/groups/GROUPS_API.md`). FRONTEND (Groups screens wired to the real API): Dev done, tests done on `feature/groups-fe` (see `docs/groups/GROUPS_FRONTEND.md`); CTO review and merge of both PENDING | feature/groups-v1 + feature/groups-fe | ✅ backend + frontend | ✅ backend + frontend | ⬜ | ⬜ |
-| 2 | Categories (tree, icons, system defaults) - P1. BACKEND: Dev done, Test done on `feature/categories-be` (see `docs/categories/CATEGORIES_API.md`); CTO review and merge PENDING. FRONTEND (Categories screens wired to the API): not started | feature/categories-be | ✅ backend | ✅ backend | ⬜ | ⬜ |
+| 2 | Categories (tree, icons, system defaults) - P1. BACKEND: Dev done, Test done on `feature/categories-be` (see `docs/categories/CATEGORIES_API.md`); CTO review and merge PENDING. FRONTEND (Categories and Icon manager wired to the API, see `docs/categories/CATEGORIES_FRONTEND.md`): Dev done, tests done on `feature/categories-fe`; CTO review and merge of both PENDING | feature/categories-be + feature/categories-fe | ✅ backend + frontend | ✅ backend + frontend | ⬜ | ⬜ |
 | 3 | Plans | feature/plans | ⬜ | ⬜ | ⬜ | ⬜ |
 | 4 | Budget allocations + summary | feature/budgets | ⬜ | ⬜ | ⬜ | ⬜ |
 | 5 | Transactions / expenses | feature/transactions | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -64,7 +64,7 @@ Roles: CTO (reviews, merges, owns decisions), Senior Dev (backend), Senior Front
 Flow per module/feature: Designer designs -> CTO approves the design -> Frontend Dev builds to the approved design -> Backend Dev builds the endpoints -> Testers verify (the UI Tester checks the build matches the approved design) -> CTO reviews and merges into `v_0.0.1`. Trackers at the repo root: `BUG_TRACKER.md` (backend/UI/integration bugs; testers report, developers fix, the reporter re-verifies) and `UIUX_REVIEW_TRACKER.md` (design IDs UX-<module>-<n> and review rounds).
 
 ## Next phase: P1 - IN PROGRESS (Groups backend built on `feature/groups-v1`, 2026-11-28)
-1. Groups (module 1): backend built on `feature/groups-v1` and frontend wired on `feature/groups-fe` (Groups list, create, join by code, detail with invite code, members, leave, delete; split screen still mock-backed). Dev and tests done on both; awaiting CTO review and merge. Then 2. Categories (module 2): backend built on `feature/categories-be` (2026-11-29, see `docs/categories/CATEGORIES_API.md`); frontend not started; CTO review and merge pending.
+1. Groups (module 1): backend built on `feature/groups-v1` and frontend wired on `feature/groups-fe` (Groups list, create, join by code, detail with invite code, members, leave, delete; split screen still mock-backed). Dev and tests done on both; awaiting CTO review and merge. Then 2. Categories (module 2): backend built on `feature/categories-be` (2026-11-29, see `docs/categories/CATEGORIES_API.md`); frontend wired on `feature/categories-fe` (Categories list with tabs, tags, hide/archive/delete, add form; Icon manager saving through PATCH; see `docs/categories/CATEGORIES_FRONTEND.md`). Dev and tests done on both; CTO review and merge pending.
 
 ## Design decisions log (CTO)
 | Date | Decision | Rationale |

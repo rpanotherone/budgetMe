@@ -10,17 +10,15 @@ in-memory `ExpenseDraftSink`), Transactions filters and search, Export "include"
 selection, Sync status banner dismiss, Profile biometric preference (stored on the device; the OS biometric prompt is
 not wired), Appearance (theme mode, persisted with shared_preferences).
 
-Groups is wired to the real API (module 1; split screen stays mock-backed). Deferred-module pages (Categories, Loans, Investments, Reports, Export, Icon manager) have NO entry points in
+Groups (module 1) and Categories with the Icon manager (module 2) are wired to the real API (split screen stays mock-backed). Deferred-module pages (Loans, Investments, Reports, Export) have NO entry points in
 the app (FE-042); they are reachable only by deep link until their module ships. Their controls below are placeholders.
 
 | Page (file) | Control / label | What it does when wired | Depends on |
 |---|---|---|---|
 | budgets/budget_plan_page.dart | Continue to Review | go to the Review step with real totals | Module 4 budgets |
 | budgets/budget_plan_page.dart | Edit plan, Add category, Edit <name> allocation | edit the plan envelope, add a category row, edit an allocation (alert thresholds 75/80/90, default 80) | Modules 3-4 plans/budgets |
-| categories/categories_page.dart | Add category, Save Category, Category details, name/colour/icon/parent inputs | create/edit categories (colour stored as a palette key) | Module 2 categories |
 | exports/export_page.dart | Generate Export, format cards, date boxes, Share via ... | generate CSV/PDF, pick a range, share | Module 9 reports/export |
 | groups/groups_page.dart | Create group, Open <group>, Invite member, Send reminders | group CRUD, invites, split reminders | Modules 1 and 8 groups/splits |
-| icons/icon_manager_page.dart | Search icons, category filters, Custom colour, Apply to Category | filter icons, custom colour, save to a category | Modules 2 and 16 |
 | investments/investments_page.dart | Add investment, Holding details | add/open holdings | Module 12 investments |
 | loans/loans_page.dart | Add loan, Loan details, Record Repayment | add/open loans, record repayment | Module 11 loans |
 | notifications/notifications_page.dart | Notification settings, Mark all read, Alerts/Insights/System filters, View budget, Dismiss | channel prefs, read state, filters, actions | Module 7 notifications |
