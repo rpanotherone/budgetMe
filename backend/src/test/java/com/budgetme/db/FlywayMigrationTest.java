@@ -75,9 +75,9 @@ class FlywayMigrationTest {
     void appliesCleanlyAndRecordsHistory() throws SQLException {
         var result = flyway(false).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(4);
+        assertThat(result.migrationsExecuted).isEqualTo(5);
         assertThat(col("select version || '|' || success from flyway_schema_history where version is not null order by installed_rank"))
-                .containsExactly("1|true", "2|true", "3|true", "4|true");
+                .containsExactly("1|true", "2|true", "3|true", "4|true", "5|true");
         assertThat(flyway(false).info().current().getState()).isEqualTo(MigrationState.SUCCESS);
     }
 
@@ -146,7 +146,7 @@ class FlywayMigrationTest {
         flyway(false).migrate();
         var second = flyway(false).migrate();
         assertThat(second.migrationsExecuted).isZero();
-        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("4");
+        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("5");
     }
 
     @Test
@@ -157,9 +157,9 @@ class FlywayMigrationTest {
         exec("insert into users(email,password_hash) values('legacy@x.com','h')");
         var result = flyway(true).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(3); // V1 baselined, V2, V3 and V4 run
-        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3", "4");
-        assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL", "SQL", "SQL");
+        assertThat(result.migrationsExecuted).isEqualTo(4); // V1 baselined, V2, V3, V4 and V5 run
+        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3", "4", "5");
+        assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL", "SQL", "SQL", "SQL");
         assertThat(col("select count(*) from groups where type='PERSONAL'")).containsExactly("1"); // V3 backfill ran
     }
 
