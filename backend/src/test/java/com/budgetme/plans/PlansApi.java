@@ -319,11 +319,11 @@ final class PlansApi implements AutoCloseable {
         return call("PUT", path, body, p.token());
     }
 
-    /** A transaction row (fixture; module 5 does not exist yet). */
+    /** A transaction row inserted straight into the table (fixture); the group is the plan's group. */
     void insertTransaction(String planId, String categoryId, UUID userId, String amount, String type, String date)
             throws SQLException {
-        exec("insert into transactions(plan_id, category_id, user_id, amount, type, txn_date) "
-                + "values (?::uuid, ?::uuid, ?::uuid, ?::numeric, ?::txn_type, ?::date)",
-                planId, categoryId, userId, amount, type, date);
+        exec("insert into transactions(group_id, plan_id, category_id, user_id, amount, type, txn_date) "
+                + "select p.group_id, p.id, ?::uuid, ?::uuid, ?::numeric, ?::txn_type, ?::date from plans p where p.id = ?::uuid",
+                categoryId, userId, amount, type, date, planId);
     }
 }

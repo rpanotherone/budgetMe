@@ -291,8 +291,8 @@ final class CategoriesApi implements AutoCloseable {
     }
 
     void insertTransaction(String planId, String categoryId, UUID userId) throws SQLException {
-        exec("insert into transactions(plan_id, category_id, user_id, amount, type, txn_date) "
-                + "values (?::uuid, ?::uuid, ?::uuid, 10, 'EXPENSE', current_date)", planId, categoryId, userId);
+        exec("insert into transactions(group_id, plan_id, category_id, user_id, amount, type, txn_date) "
+                + "select p.group_id, ?::uuid, ?::uuid, ?::uuid, 10, 'EXPENSE', current_date from plans p where p.id = ?::uuid", planId, categoryId, userId, planId);
     }
 
     void insertBudgetAllocation(String planId, String categoryId) throws SQLException {
