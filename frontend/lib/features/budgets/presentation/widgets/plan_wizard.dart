@@ -300,7 +300,10 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
         ),
         const SizedBox(height: 6),
         Text('Leave the name empty to use "${_d.month.label} budget".',
-            style: TextStyle(color: c.textSecondary, fontSize: 12)),
+            style: TextStyle(
+                color: c.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500)),
         const SizedBox(height: 24),
         BmButton(
           label: 'Continue',
@@ -351,8 +354,8 @@ class _AllocateStep extends ConsumerWidget {
     if (result.remove) {
       draft.allocations.removeAt(index);
     } else {
-      draft.allocations[index] =
-          a.copyWith(amountPaise: result.amountPaise, threshold: result.threshold);
+      draft.allocations[index] = a.copyWith(
+          amountPaise: result.amountPaise, threshold: result.threshold);
     }
     onChanged();
   }
@@ -565,7 +568,8 @@ class _ReviewRow extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            CategoryGlyph(icon: allocation.icon, color: allocation.color, size: 28),
+            CategoryGlyph(
+                icon: allocation.icon, color: allocation.color, size: 28),
             const SizedBox(width: 8),
             Expanded(
               child: Text(allocation.name,
@@ -639,7 +643,7 @@ class _ReviewRow extends StatelessWidget {
         Text(status,
             style: TextStyle(
               color: statusColor,
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             )),
       ],
@@ -970,9 +974,7 @@ class _CategoryPicker extends ConsumerWidget {
                         category: c,
                         indented: isChild,
                         conflict: overlapMessage(c, current),
-                        parentName: isChild
-                            ? cats.parentNameOf(c)
-                            : null,
+                        parentName: isChild ? cats.parentNameOf(c) : null,
                       ),
                   ],
                 );
@@ -1008,9 +1010,7 @@ class _PickerRow extends StatelessWidget {
             : 'Already covered by its category in the plan');
     final subtitle = reason ?? (parentName == null ? null : 'In $parentName');
     return BmTap(
-      label: subtitle == null
-          ? category.name
-          : '${category.name}, $subtitle',
+      label: subtitle == null ? category.name : '${category.name}, $subtitle',
       onTap: () {
         if (conflict == null) {
           Navigator.of(context).pop(category);

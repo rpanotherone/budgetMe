@@ -168,8 +168,8 @@ class MockPlansRepository implements PlansRepository {
         skippedAllocations: skipped,
       );
 
-  Future<CategoryList> _cats(String groupId) => categories.list(groupId,
-      includeHidden: true, includeArchived: true);
+  Future<CategoryList> _cats(String groupId) =>
+      categories.list(groupId, includeHidden: true, includeArchived: true);
 
   Allocation _allocation(_PlanRec p, _Alloc a, CategoryList cats) {
     final c = cats.find(a.categoryId);
@@ -444,8 +444,8 @@ class MockPlansRepository implements PlansRepository {
       ..clear()
       ..addEntries(<MapEntry<String, _Alloc>>[
         for (final a in allocations)
-          MapEntry<String, _Alloc>(
-              a.categoryId, _Alloc(a.categoryId, a.amountPaise, a.alertThresholdPct)),
+          MapEntry<String, _Alloc>(a.categoryId,
+              _Alloc(a.categoryId, a.amountPaise, a.alertThresholdPct)),
       ]);
     return _allocationList(p, cats);
   }
@@ -471,7 +471,8 @@ class MockPlansRepository implements PlansRepository {
         .where((a) => a.categoryId != categoryId)
         .fold(0, (a, e) => a + e.amount);
     _checkSum(others + amountPaise, p.total);
-    final a = p.allocations[categoryId] ?? _Alloc(categoryId, amountPaise, null);
+    final a =
+        p.allocations[categoryId] ?? _Alloc(categoryId, amountPaise, null);
     a
       ..amount = amountPaise
       ..threshold = thresholdPct;

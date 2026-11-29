@@ -2,6 +2,7 @@ import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/features/budgets/data/mock_plans_repository.dart';
 import 'package:budgetme/features/budgets/data/plan_models.dart';
 import 'package:budgetme/features/budgets/data/plans_repository.dart';
+import 'package:budgetme/features/groups/application/groups_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Overrides that serve the Budget plan screen from the in-memory test double. The roles match `mockGroups()`: ADMIN
@@ -20,3 +21,11 @@ List<Override> plansOverrides([PlansRepository? repo]) => <Override>[
               seedMonth: PlanMonth.fromDate(ref.watch(clockProvider)())),
         ),
     ];
+
+/// Group id the Budget plan screen should work in (instead of the personal group), for role tests.
+class PickedGroup extends SelectedGroupId {
+  PickedGroup(this.id);
+  final String id;
+  @override
+  String? build() => id;
+}

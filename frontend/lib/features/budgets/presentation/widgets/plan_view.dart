@@ -94,7 +94,8 @@ class PlanView extends StatelessWidget {
           ),
         ];
       },
-      data: (s) => s == null ? _empty(context, canWrite) : _plan(context, s, canWrite),
+      data: (s) =>
+          s == null ? _empty(context, canWrite) : _plan(context, s, canWrite),
     );
   }
 

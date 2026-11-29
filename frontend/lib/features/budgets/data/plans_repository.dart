@@ -143,7 +143,8 @@ class HttpPlansRepository implements PlansRepository {
 
   @override
   Future<Plan> get(String groupId, String planId) => _run(() async {
-        final r = await _dio.get<Object?>(ApiEndpoints.groupPlan(groupId, planId));
+        final r =
+            await _dio.get<Object?>(ApiEndpoints.groupPlan(groupId, planId));
         return parseData(r.data, Plan.fromJson);
       });
 
@@ -177,8 +178,8 @@ class HttpPlansRepository implements PlansRepository {
   @override
   Future<AllocationList> allocations(String groupId, String planId) =>
       _run(() async {
-        final r = await _dio.get<Object?>(
-            ApiEndpoints.groupPlanAllocations(groupId, planId));
+        final r = await _dio
+            .get<Object?>(ApiEndpoints.groupPlanAllocations(groupId, planId));
         return parseData(r.data, AllocationList.fromJson);
       });
 
@@ -222,8 +223,8 @@ class HttpPlansRepository implements PlansRepository {
       });
 
   @override
-  Future<Allocation> setThreshold(String groupId, String planId,
-          String categoryId, int thresholdPct) =>
+  Future<Allocation> setThreshold(
+          String groupId, String planId, String categoryId, int thresholdPct) =>
       _run(() async {
         final r = await _dio.patch<Object?>(
           ApiEndpoints.groupPlanAllocation(groupId, planId, categoryId),

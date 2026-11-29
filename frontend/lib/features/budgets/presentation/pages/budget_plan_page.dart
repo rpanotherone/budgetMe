@@ -105,8 +105,9 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
   Future<void> _copyFromLastMonth(Group group, PlanMonth month) async {
     setState(() => _busy = true);
     try {
-      final plan = await ref.read(plansRepositoryProvider).create(group.id,
-          month: month, copyFromPrevious: true);
+      final plan = await ref
+          .read(plansRepositoryProvider)
+          .create(group.id, month: month, copyFromPrevious: true);
       refreshPlans(ref);
       if (!mounted) return;
       final copied = plan.copiedAllocations ?? 0;

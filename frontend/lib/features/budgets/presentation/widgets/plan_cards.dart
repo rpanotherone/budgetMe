@@ -118,7 +118,10 @@ class PlanEnvelopeCard extends StatelessWidget {
           if (planName != null) ...<Widget>[
             const SizedBox(height: 4),
             Text(planName!,
-                style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                style: TextStyle(
+                    color: c.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500)),
           ],
         ],
       ),

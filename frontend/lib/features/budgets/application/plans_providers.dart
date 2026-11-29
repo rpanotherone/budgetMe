@@ -13,7 +13,8 @@ class SelectedPlanMonth extends Notifier<PlanMonth?> {
   void select(PlanMonth? month) => state = month;
 }
 
-final NotifierProvider<SelectedPlanMonth, PlanMonth?> selectedPlanMonthProvider =
+final NotifierProvider<SelectedPlanMonth, PlanMonth?>
+    selectedPlanMonthProvider =
     NotifierProvider<SelectedPlanMonth, PlanMonth?>(SelectedPlanMonth.new);
 
 /// The month on screen: the picked one, otherwise the clock's current month.
@@ -40,7 +41,8 @@ final AutoDisposeFutureProviderFamily<PlanSummary?, PlanKey>
 });
 
 /// A group's plans for one [PlansQuery] (the plain list endpoint).
-final AutoDisposeFutureProviderFamily<List<Plan>, PlansQuery> plansListProvider =
+final AutoDisposeFutureProviderFamily<List<Plan>, PlansQuery>
+    plansListProvider =
     FutureProvider.autoDispose.family<List<Plan>, PlansQuery>(
   (ref, q) => ref.watch(plansRepositoryProvider).list(
         q.groupId,
