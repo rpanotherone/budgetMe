@@ -168,6 +168,7 @@ class EntityCrudTest {
         p.setDashboardConfig(Map.of("a", 1));
         em.persist(p);
         Transaction t = new Transaction();
+        t.setGroup(g);
         t.setPlan(p);
         t.setCategory(child);
         t.setUser(u);

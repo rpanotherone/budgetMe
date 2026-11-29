@@ -29,13 +29,13 @@ public interface PlanSpendRepository extends Repository<Transaction, UUID> {
 
     /**
      * EXPENSE transactions of the plan whose date lies inside the plan period (both ends inclusive), summed per
-     * category together with the category's parent id (for the roll-up of sub-categories). INCOME and transactions of
-     * other plans are never counted. A transaction without a category comes back with a null category id.
+     * category together with the category's parent id (for the roll-up of sub-categories). INCOME, soft-deleted rows and transactions of
+     * other plans are never counted (module 5 soft delete, B-7). A transaction without a category comes back with a null category id.
      */
     @Query(value = "select t.category_id as categoryId, c.parent_id as parentId, sum(t.amount) as spent "
             + "from transactions t left join categories c on c.id = t.category_id "
             + "where t.plan_id = :planId and t.type = cast('EXPENSE' as txn_type) "
-            + "and t.txn_date >= :start and t.txn_date <= :end "
+            + "and t.txn_date >= :start and t.txn_date <= :end and t.deleted_at is null "
             + "group by t.category_id, c.parent_id", nativeQuery = true)
     List<SpendRow> spentByCategory(@Param("planId") UUID planId, @Param("start") LocalDate start,
             @Param("end") LocalDate end);
