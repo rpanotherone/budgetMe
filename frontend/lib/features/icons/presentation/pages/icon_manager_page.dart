@@ -1,234 +1,330 @@
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:budgetme/core/theme/category_colors.dart';
+import 'package:budgetme/core/validation/validators.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
 import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
+import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
+import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
+import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/features/categories/application/categories_providers.dart';
+import 'package:budgetme/features/categories/data/categories_repository.dart';
+import 'package:budgetme/features/categories/data/category_failure.dart';
+import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:budgetme/features/categories/presentation/widgets/category_actions.dart';
+import 'package:budgetme/features/groups/application/groups_providers.dart';
+import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:budgetme/features/groups/presentation/widgets/group_widgets.dart';
+import 'package:budgetme/features/icons/presentation/widgets/category_visuals.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class IconManagerPage extends StatefulWidget {
-  const IconManagerPage({super.key});
+/// Edit one category of the current group (design/v2/IconManager): preview with the real name, Colour then Icon,
+/// "Use this icon" saves through PATCH. A custom category is edited; for a system category the change is saved as
+/// the group's override (and can be reset to the default). The category comes from the route (`/categories/:id/edit`).
+class IconManagerPage extends ConsumerWidget {
+  const IconManagerPage({required this.categoryId, super.key});
+
+  final String categoryId;
 
   @override
-  State<IconManagerPage> createState() => _IconManagerPageState();
-}
-
-class _IconManagerPageState extends State<IconManagerPage> {
-  int _icon = 0;
-  int _color = 1; // brand (index 0 is chartBlue)
-
-  @override
-  Widget build(BuildContext context) {
-    final icons = <IconData>[
-      Icons.restaurant_rounded,
-      Icons.delivery_dining_rounded,
-      Icons.shopping_cart_rounded,
-      Icons.directions_car_rounded,
-      Icons.monitor_heart_rounded,
-      Icons.home_rounded,
-      Icons.business_rounded,
-      Icons.flight_rounded,
-      Icons.tv_rounded,
-      Icons.menu_book_rounded,
-      Icons.paid_rounded,
-      Icons.card_giftcard_rounded,
-      // v2 (design/v2/IconManager): 18 icons.
-      Icons.local_cafe_rounded,
-      Icons.music_note_rounded,
-      Icons.bolt_rounded,
-      Icons.local_hospital_rounded,
-      Icons.local_gas_station_rounded,
-      Icons.sports_soccer_rounded,
-    ];
-    final colors = context.bm.chartPalette;
-
-    return MasterPageShell(
-      title: 'Edit category',
-      subtitle: 'Icon and colour',
-      children: <Widget>[
-        _PreviewCard(icon: icons[_icon], color: colors[_color]),
-        const SizedBox(height: 12),
-        ComingSoonTap(
-          label: 'Search icons',
-          child: SizedBox(
-            width: double.infinity,
-            child: BmCard(
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.search_rounded, color: context.bm.textTertiary),
-                  SizedBox(width: 8),
-                  Text('Search icons...',
-                      style: TextStyle(color: context.bm.textTertiary)),
-                ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final group = ref.watch(currentGroupProvider);
+    return BmPage(
+      body: Column(
+        children: <Widget>[
+          const BmPageHeader(title: 'Edit category', showBack: true),
+          Expanded(
+            child: group.when(
+              skipError: true,
+              loading: () => const BmLoading(label: 'Loading category'),
+              error: (error, _) => BmErrorState(
+                message: apiErrorMessage(error),
+                onRetry: () => ref.invalidate(groupsListProvider),
               ),
+              data: (g) => _Loader(group: g, categoryId: categoryId),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            BmPill(label: 'All', color: context.bm.brand),
-            ComingSoonTap(
-                label: 'Food icons',
-                borderRadius: BorderRadius.all(Radius.circular(999)),
-                child: BmPill(label: 'Food', color: context.bm.textSecondary)),
-            ComingSoonTap(
-                label: 'Finance icons',
-                borderRadius: BorderRadius.all(Radius.circular(999)),
-                child:
-                    BmPill(label: 'Finance', color: context.bm.textSecondary)),
-            ComingSoonTap(
-                label: 'Transport icons',
-                borderRadius: BorderRadius.all(Radius.circular(999)),
-                child: BmPill(
-                    label: 'Transport', color: context.bm.textSecondary)),
-            ComingSoonTap(
-                label: 'Home icons',
-                borderRadius: BorderRadius.all(Radius.circular(999)),
-                child: BmPill(label: 'Home', color: context.bm.textSecondary)),
-          ],
-        ),
-        const MasterSectionLabel('Icon'),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: icons.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 6,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-          ),
-          itemBuilder: (context, index) {
-            final bool selected = index == _icon;
-            return BmTap(
-              label: 'Icon ${index + 1}${selected ? ', selected' : ''}',
-              onTap: () => setState(() => _icon = index),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: selected ? context.bm.brand : context.bm.card,
-                  border: Border.all(
-                    color: selected ? context.bm.onBrand : context.bm.border,
-                    width: selected ? 2 : 1,
-                  ),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Icon(
-                  icons[index],
-                  color:
-                      selected ? context.bm.onBrand : context.bm.textSecondary,
-                  size: 20,
-                ),
-              ),
-            );
-          },
-        ),
-        const MasterSectionLabel('Colour'),
-        Wrap(
-          spacing: 9,
-          runSpacing: 9,
-          children: colors
-              .asMap()
-              .entries
-              .map<Widget>(
-                (entry) => BmTap(
-                  label:
-                      'Color ${entry.key + 1}${entry.key == _color ? ', selected' : ''}',
-                  onTap: () => setState(() => _color = entry.key),
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: entry.value,
-                      border: Border.all(
-                        color: entry.key == _color
-                            ? context.bm.textPrimary
-                            : context.bm.border,
-                        width: entry.key == _color ? 2 : 1,
-                      ),
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                    ),
-                  ),
-                ),
-              )
-              .toList()
-            ..add(
-              ComingSoonTap(
-                label: 'Custom color',
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: context.bm.card,
-                    border: Border.all(color: context.bm.border),
-                    borderRadius: BorderRadius.circular(AppRadius.xs),
-                  ),
-                  child:
-                      Icon(Icons.add_rounded, color: context.bm.textTertiary),
-                ),
-              ),
-            ),
-        ),
-        const SizedBox(height: 18),
-        BmButton(
-          label: 'Use this icon',
-          onPressed: () {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                  const SnackBar(content: Text('Icon and colour updated')));
-            if (GoRouter.of(context).canPop()) {
-              context.pop();
-            } else {
-              context.go('/categories');
-            }
-          },
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({required this.icon, required this.color});
+class _Loader extends ConsumerWidget {
+  const _Loader({required this.group, required this.categoryId});
 
-  final IconData icon;
-  final Color color;
+  final Group group;
+  final String categoryId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final query = CategoriesQuery(
+        groupId: group.id, includeHidden: true, includeArchived: true);
+    final list = ref.watch(categoryListProvider(query));
+    return list.when(
+      skipError: true,
+      loading: () => const BmLoading(label: 'Loading category'),
+      error: (error, _) => BmErrorState(
+        message: error is CategoryNotFoundFailure && error.isGroupMissing
+            ? 'That group is no longer available to you.'
+            : apiErrorMessage(error),
+        onRetry: () => ref.invalidate(categoryListProvider),
+      ),
+      data: (all) {
+        final c = all.find(categoryId);
+        if (c == null) {
+          return BmEmptyState(
+            title: 'Category not found',
+            message: 'It may have been deleted. Go back to the list.',
+            icon: Icons.category_rounded,
+            actionLabel: 'Back to categories',
+            onAction: () => context.go('/categories'),
+          );
+        }
+        return _EditForm(
+          key: ValueKey<String>(c.id),
+          group: group,
+          category: c,
+          parentName: all.parentNameOf(c),
+        );
+      },
+    );
+  }
+}
+
+class _EditForm extends ConsumerStatefulWidget {
+  const _EditForm({
+    required this.group,
+    required this.category,
+    required this.parentName,
+    super.key,
+  });
+
+  final Group group;
+  final Category category;
+  final String? parentName;
+
+  @override
+  ConsumerState<_EditForm> createState() => _EditFormState();
+}
+
+class _EditFormState extends ConsumerState<_EditForm> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.category.name);
+  final TextEditingController _search = TextEditingController();
+  late String? _color = canonicalHex(widget.category.color);
+  late String? _icon = widget.category.icon;
+  String? _nameError;
+  String? _formError;
+  bool _saving = false;
+
+  Category get _c => widget.category;
+
+  bool get _locked => !widget.group.canEditCategories || _c.archived;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _leave() {
+    if (!mounted) return;
+    if (GoRouter.of(context).canPop()) {
+      context.pop();
+    } else {
+      context.go('/categories');
+    }
+  }
+
+  Future<void> _save({bool reset = false}) async {
+    final newName = _name.text.trim();
+    if (!reset) {
+      final error = validateCategoryName(newName);
+      if (error != null) {
+        setState(() => _nameError = error);
+        return;
+      }
+    }
+    final nameChanged = !reset && newName != _c.name;
+    final iconChanged = !reset && _icon != null && _icon != _c.icon;
+    final colorChanged =
+        !reset && _color != null && _color != canonicalHex(_c.color);
+    if (!reset && !nameChanged && !iconChanged && !colorChanged) {
+      showGroupSnack(context, 'No changes to save.');
+      _leave();
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _formError = null;
+    });
+    final repo = ref.read(categoriesRepositoryProvider);
+    try {
+      if (reset) {
+        // A blank string clears the override: name, icon and colour go back to the default.
+        await repo.update(widget.group.id, _c.id,
+            displayName: '', icon: '', color: '');
+      } else {
+        await repo.update(
+          widget.group.id,
+          _c.id,
+          // Custom: the category itself. System: the group's override; the default name clears it.
+          name: !_c.isSystem && nameChanged ? newName : null,
+          displayName: _c.isSystem && nameChanged
+              ? (newName == _c.defaultName ? '' : newName)
+              : null,
+          icon: iconChanged ? _icon : null,
+          color: colorChanged ? _color : null,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      if (e is CategoryValidationFailure || e is CategoryConflictFailure) {
+        final msg = (e as CategoryFailure).message;
+        final aboutName = msg.toLowerCase().contains('name');
+        setState(() {
+          if (aboutName) {
+            _nameError = msg;
+          } else {
+            _formError = msg;
+          }
+        });
+        if (e is CategoryConflictFailure && !aboutName) {
+          await reportCategoryFailure(context, ref, e);
+        }
+        return;
+      }
+      await reportCategoryFailure(context, ref, e);
+      if (e is CategoryNotFoundFailure && mounted) context.go('/categories');
+      return;
+    }
+    refreshCategories(ref);
+    if (!mounted) return;
+    showGroupSnack(
+        context, reset ? 'Back to the default look.' : 'Category updated.');
+    _leave();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BmCard(
-      child: Row(
-        children: <Widget>[
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: color,
-            child: Icon(icon, color: context.bm.onBrand),
+    final previewName =
+        _name.text.trim().isEmpty ? _c.name : _name.text.trim();
+    final note = !widget.group.canEditCategories
+        ? 'You have view-only access in this group, so this category cannot be changed.'
+        : _c.archived
+            ? 'This category is archived. Restore it before editing.'
+            : null;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        BmCard(
+          child: Row(
+            children: <Widget>[
+              CategoryGlyph(icon: _icon, color: _color, size: 56),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(previewName,
+                        style: TextStyle(
+                            color: context.bm.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800)),
+                    Text(
+                      <String>[
+                        'Preview',
+                        if (_c.isSystem) 'Default category',
+                        if (widget.parentName != null)
+                          'In ${widget.parentName}',
+                      ].join(' | '),
+                      style: context.bmText.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        if (note != null) ...<Widget>[
+          const SizedBox(height: 12),
+          BmCard(
+            child: Row(
               children: <Widget>[
-                Text('Dining Out',
-                    style: TextStyle(
-                        color: context.bm.textPrimary,
-                        fontWeight: FontWeight.w900)),
-                Text('Preview',
-                    style: TextStyle(
-                        color: context.bm.textSecondary, fontSize: 11)),
+                Icon(Icons.info_outline_rounded,
+                    color: context.bm.textSecondary),
+                const SizedBox(width: 10),
+                Expanded(child: Text(note, style: context.bmText.body)),
               ],
             ),
           ),
-          Icon(Icons.check_circle_rounded, color: context.bm.success),
         ],
-      ),
+        const SizedBox(height: 12),
+        BmTextField(
+          label: 'Name',
+          hint: 'Category name...',
+          icon: Icons.edit_rounded,
+          controller: _name,
+          enabled: !_locked && !_saving,
+          errorText: _nameError,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() => _nameError = null),
+          onSubmitted: (_) => _save(),
+        ),
+        if (_c.isSystem && _c.isRenamed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('Default name: ${_c.defaultName}',
+                style: context.bmText.caption),
+          ),
+        const SizedBox(height: 12),
+        BmTextField(
+          label: 'Search icons',
+          hint: 'food, travel, bill...',
+          icon: Icons.search_rounded,
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+        ),
+        const MasterSectionLabel('Colour'),
+        CategoryColorPicker(
+          selected: _color,
+          onChanged:
+              _locked || _saving ? null : (hex) => setState(() => _color = hex),
+        ),
+        const MasterSectionLabel('Icon'),
+        CategoryIconPicker(
+          selected: _icon,
+          query: _search.text,
+          onChanged:
+              _locked || _saving ? null : (k) => setState(() => _icon = k),
+        ),
+        if (_formError != null) ...<Widget>[
+          const SizedBox(height: 12),
+          BmErrorBanner(message: _formError!),
+        ],
+        const SizedBox(height: 18),
+        BmButton(
+          label: 'Use this icon',
+          loading: _saving,
+          onPressed: _locked || _saving ? null : () => _save(),
+        ),
+        if (_c.isSystem && _c.overridden && !_locked) ...<Widget>[
+          const SizedBox(height: 8),
+          BmButton(
+            label: 'Reset to default',
+            variant: BmButtonVariant.ghost,
+            onPressed: _saving ? null : () => _save(reset: true),
+          ),
+        ],
+      ],
     );
   }
 }

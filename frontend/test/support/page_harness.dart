@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth_fakes.dart';
+import 'categories_fakes.dart';
 import 'groups_fakes.dart';
 
 const _stubPaths = <String>[
@@ -28,6 +29,7 @@ const _stubPaths = <String>[
   '/groups/:id',
   '/groups/:id/members',
   '/categories',
+  '/categories/:id/edit',
   '/reports',
   '/export',
   '/insights',
@@ -35,7 +37,6 @@ const _stubPaths = <String>[
   '/recurring',
   '/receipt',
   '/group-split',
-  '/icon-manager',
   '/profile',
 ];
 
@@ -125,6 +126,7 @@ Future<GoRouter> pumpAppPage(
         authSessionControllerProvider.overrideWith(() => FakeSession()),
         secureStorageProvider.overrideWithValue(storage ?? FakeSecureStorage()),
         ...groupsOverrides(),
+        ...categoriesOverrides(),
         ...overrides,
       ],
       child: MaterialApp.router(

@@ -2,7 +2,9 @@ import 'package:budgetme/core/theme/app_theme.dart';
 import 'package:budgetme/features/auth/data/auth_repository.dart';
 import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
+import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
+import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
@@ -34,6 +36,8 @@ void main() {
         const GroupMembersPage(groupId: 'g-family'),
     '/groups/g-business/members': () =>
         const GroupMembersPage(groupId: 'g-business'),
+    '/categories': () => const CategoriesPage(),
+    '/categories/sys-groceries/edit': () => const IconManagerPage(categoryId: 'sys-groceries'),
     '/investments': () => const InvestmentsPage(),
     '/loans': () => const LoansPage(),
     // R4-1

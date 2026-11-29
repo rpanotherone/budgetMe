@@ -276,6 +276,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         name: 'categories',
         builder: (context, state) => const CategoriesPage(),
       ),
+      // The category being edited travels as the :id path parameter (never as an object), so the screen deep links.
+      GoRoute(
+        path: '/categories/:id/edit',
+        name: 'category-edit',
+        builder: (context, state) =>
+            IconManagerPage(categoryId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/reports',
         name: 'reports',
@@ -285,11 +292,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/export',
         name: 'export',
         builder: (context, state) => const ExportPage(),
-      ),
-      GoRoute(
-        path: '/icon-manager',
-        name: 'icon-manager',
-        builder: (context, state) => const IconManagerPage(),
       ),
       GoRoute(
         path: '/group-split',

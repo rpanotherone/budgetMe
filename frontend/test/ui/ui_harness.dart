@@ -36,6 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/auth_fakes.dart';
+import '../support/categories_fakes.dart';
 import '../support/groups_fakes.dart';
 
 /// Every screen of the app (router.dart minus the splash), keyed by route.
@@ -61,7 +62,7 @@ final Map<String, Widget Function()> allScreens = <String, Widget Function()>{
   '/categories': () => const CategoriesPage(),
   '/reports': () => const ReportsPage(),
   '/export': () => const ExportPage(),
-  '/icon-manager': () => const IconManagerPage(),
+  '/categories/sys-groceries/edit': () => const IconManagerPage(categoryId: 'sys-groceries'),
   '/profile': () => const ProfilePage(),
 };
 
@@ -189,6 +190,7 @@ Future<UiApp> pumpUi(
       // fixed clock: time-dependent text (greeting, month) must not make goldens flaky
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 28, 20)),
       ...groupsOverrides(),
+      ...categoriesOverrides(),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
       authSessionControllerProvider
           .overrideWith(() => signedIn ? SignedInSession() : NoSession()),

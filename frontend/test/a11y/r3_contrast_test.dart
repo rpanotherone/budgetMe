@@ -6,6 +6,7 @@ import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
+import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
@@ -46,6 +47,7 @@ void main() {
     '/groups/g-business/members': () =>
         const GroupMembersPage(groupId: 'g-business'),
     '/categories': () => const CategoriesPage(),
+    '/categories/sys-groceries/edit': () => const IconManagerPage(categoryId: 'sys-groceries'),
     '/reports': () => const ReportsPage(),
     '/register': () => const RegisterPage(),
     '/otp': () => const OtpPage(),

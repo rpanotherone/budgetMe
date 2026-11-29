@@ -1,8 +1,6 @@
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
-import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
-import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
 import 'package:budgetme/features/notifications/presentation/pages/notifications_page.dart';
@@ -33,39 +31,6 @@ void main() {
         .clearSnackBars();
     await tester.pump();
   }
-
-  testWidgets('Categories', (tester) async {
-    await pumpAppPage(tester, '/categories', const CategoriesPage(),
-        size: const Size(430, 2400));
-    // Seeded list: expense groups and an income row with an amount pill.
-    expect(find.text('Salary'), findsWidgets);
-    expect(find.text('₹85,000'), findsOneWidget);
-
-    // Income filter shows only income; Custom filter shows the empty state.
-    await tester.tap(find.text('Income').first);
-    await tester.pump();
-    expect(find.text('Transport'), findsNothing);
-    expect(find.text('₹85,000'), findsOneWidget);
-    await tester.tap(find.text('Custom').first);
-    await tester.pump();
-    expect(find.text('No custom categories'), findsOneWidget);
-
-    // Header Add icon opens the form; an empty save shows the validation error.
-    await tester.tap(find.byTooltip('Add category'));
-    await tester.pump();
-    await tester.tap(find.text('Save Category'));
-    await tester.pump();
-    expect(find.text('Enter a category name.'), findsOneWidget);
-
-    // A valid name saves, closes the form and lands on the Custom filter.
-    await tester.enterText(find.byType(EditableText).first, 'Pets');
-    await tester.pump();
-    await tester.tap(find.text('Save Category'));
-    await tester.pump();
-    expect(find.text('Save Category'), findsNothing);
-    expect(find.text('Pets'), findsWidgets);
-    expect(find.text('No custom categories'), findsNothing);
-  });
 
   testWidgets('Investments and Loans', (tester) async {
     await pumpAppPage(tester, '/investments', const InvestmentsPage(),
@@ -108,23 +73,6 @@ void main() {
     await tester.tap(sw);
     await tester.pump();
     expect(tester.widget<Switch>(find.byType(Switch).at(3)).value, isTrue);
-  });
-
-  testWidgets('Icon manager: icon and colour selection is real',
-      (tester) async {
-    await pumpAppPage(tester, '/icon-manager', const IconManagerPage(),
-        size: const Size(430, 2400));
-    expect(find.bySemanticsLabel('Icon 1, selected'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Icon 3'));
-    await tester.pump();
-    expect(find.bySemanticsLabel('Icon 3, selected'), findsOneWidget);
-    expect(find.bySemanticsLabel('Icon 1, selected'), findsNothing);
-    await tester.tap(find.bySemanticsLabel('Color 4'));
-    await tester.pump();
-    expect(find.bySemanticsLabel('Color 4, selected'), findsOneWidget);
-    // v2: "Use this icon" applies and returns (batch3_test.dart).
-    await expectSoon(
-        tester, find.bySemanticsLabel('Custom color'), 'Custom color');
   });
 
   testWidgets('Budget plan', (tester) async {

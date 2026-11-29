@@ -21,6 +21,7 @@ const _protected = <String>[
   '/categories',
   '/reports',
   '/export',
+  '/categories/sys-groceries/edit',
   '/icon-manager',
   '/does-not-exist',
   '/home/extra',

@@ -45,7 +45,9 @@ void main() {
     '/loans': () => const LoansPage(),
     '/reports': () => const ReportsPage(),
     '/export': () => const ExportPage(),
-    '/icon-manager': () => const IconManagerPage(),
+    '/categories/sys-groceries/edit': () => const IconManagerPage(categoryId: 'sys-groceries'),
+    '/categories/c-missing/edit': () =>
+        const IconManagerPage(categoryId: 'c-missing'),
     '/notifications': () => const NotificationsPage(),
     '/sync-status': () => const SyncStatusPage(),
   };

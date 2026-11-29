@@ -21,7 +21,7 @@ void main() {
     '/investments': const InvestmentsPage(),
     '/reports': const ReportsPage(),
     '/export': const ExportPage(),
-    '/icon-manager': const IconManagerPage(),
+    '/categories/:id/edit': const IconManagerPage(categoryId: 'sys-groceries'),
   };
 
   for (final e in pages.entries) {
