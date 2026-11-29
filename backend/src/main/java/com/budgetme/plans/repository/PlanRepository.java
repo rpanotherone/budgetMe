@@ -1,5 +1,6 @@
 package com.budgetme.plans.repository;
 
+import com.budgetme.common.enums.PeriodType;
 import com.budgetme.plans.entity.Plan;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,9 +28,14 @@ public interface PlanRepository extends Repository<Plan, UUID> {
     Optional<Plan> findInGroup(@Param("groupId") UUID groupId, @Param("planId") UUID planId);
 
     /** The ACTIVE monthly plan of that month (start_date = first day of the month), if any. */
-    @Query("select p from Plan p where p.group.id = :groupId and p.startDate = :start and p.periodType = "
-            + "com.budgetme.common.enums.PeriodType.MONTHLY and p.archivedAt is null")
-    Optional<Plan> findActiveByMonth(@Param("groupId") UUID groupId, @Param("start") LocalDate start);
+    default Optional<Plan> findActiveByMonth(UUID groupId, LocalDate start) {
+        return findActive(groupId, start, PeriodType.MONTHLY);
+    }
+
+    @Query("select p from Plan p where p.group.id = :groupId and p.startDate = :start and p.periodType = :periodType "
+            + "and p.archivedAt is null")
+    Optional<Plan> findActive(@Param("groupId") UUID groupId, @Param("start") LocalDate start,
+            @Param("periodType") PeriodType periodType);
 
     /** Newest month first, active before archived within a month. */
     @Query("select p from Plan p where p.group.id = :groupId and p.startDate >= :from and p.startDate <= :to "
