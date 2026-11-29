@@ -1,885 +1,369 @@
-import 'package:budgetme/core/widgets/v2/bm_rows.dart';
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:budgetme/core/network/api_error_message.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/core/ui/coming_soon.dart';
-import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/display/bm_dashed_box.dart';
 import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
-import 'package:budgetme/core/widgets/progress/bm_step_indicator.dart';
-import 'package:budgetme/features/categories/data/mock_categories.dart';
-import 'package:budgetme/features/transactions/data/expense_validation.dart';
+import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/features/budgets/application/plan_draft.dart';
+import 'package:budgetme/features/budgets/application/plans_providers.dart';
+import 'package:budgetme/features/budgets/data/plan_failure.dart';
+import 'package:budgetme/features/budgets/data/plan_models.dart';
+import 'package:budgetme/features/budgets/data/plans_repository.dart';
+import 'package:budgetme/features/budgets/presentation/widgets/plan_actions.dart';
+import 'package:budgetme/features/budgets/presentation/widgets/plan_view.dart';
+import 'package:budgetme/features/budgets/presentation/widgets/plan_wizard.dart';
+import 'package:budgetme/features/groups/application/groups_providers.dart';
+import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:budgetme/features/groups/presentation/widgets/group_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Alert thresholds offered for an allocation (UX-THEME-10, CTO round 5): 75 / 80 / 90, default 80.
-const List<int> budgetAlertThresholds = <int>[75, 80, 90];
-const int defaultAlertThreshold = 80;
+/// URL names of the wizard steps (`/budget-plan?step=allocate`). The step is page state mirrored into history so a
+/// browser Back steps back; there is no route per step (CTO decision A).
+const List<String> _stepNames = <String>['details', 'allocate', 'review'];
 
-/// MOCK monthly envelope (module 3/4 will provide real plans).
-const double mockEnvelope = 60000;
-
-/// One category line of the plan being edited (local state until the budgets module exists).
-class PlanAllocation {
-  const PlanAllocation({
-    required this.category,
-    required this.amount,
-    this.threshold = defaultAlertThreshold,
-  });
-
-  final MockCategory category;
-  final double amount;
-  final int threshold;
-
-  PlanAllocation copyWith({double? amount, int? threshold}) => PlanAllocation(
-        category: category,
-        amount: amount ?? this.amount,
-        threshold: threshold ?? this.threshold,
-      );
+int? _stepIndex(String? name) {
+  final i = _stepNames.indexOf(name ?? '');
+  return i < 0 ? null : i;
 }
 
-MockCategory _cat(String id) => mockCategories.firstWhere((c) => c.id == id);
+enum _PlanMenu { edit, archive, delete }
 
-List<PlanAllocation> initialAllocations() => <PlanAllocation>[
-      PlanAllocation(category: _cat('dining'), amount: 10000),
-      PlanAllocation(category: _cat('groceries'), amount: 10000),
-      PlanAllocation(category: _cat('transport'), amount: 8500, threshold: 75),
-      PlanAllocation(category: _cat('utilities'), amount: 10000, threshold: 90),
-    ];
-
-/// MOCK month-to-date spend per category for the Review step.
-const Map<String, double> _mockSpent = <String, double>{
-  'dining': 9200,
-  'groceries': 6500,
-  'transport': 8900,
-  'utilities': 4000,
-};
-
+/// The Plans tab (`/budget-plan`, CTO decision A: the bottom nav stays visible on every state). By default it shows
+/// the plan of the viewed month (current month, with a month switcher) from the Plans API for the current group.
+/// "Create plan" / "Edit plan" open the Details -> Allocate -> Review wizard on the same page; Review saves the plan
+/// and all allocations with one atomic bulk call. VIEWER is read only.
 class BudgetPlanPage extends ConsumerStatefulWidget {
-  const BudgetPlanPage({
-    this.initial,
-    this.reviewing = false,
-    super.key,
-  });
+  const BudgetPlanPage({this.step, super.key});
 
-  /// Starting allocations (tests and previews); defaults to the mock plan.
-  final List<PlanAllocation>? initial;
-  final bool reviewing;
+  /// `details`, `allocate` or `review` from the `?step=` query; null shows the plan.
+  final String? step;
 
   @override
   ConsumerState<BudgetPlanPage> createState() => _BudgetPlanPageState();
 }
 
 class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
-  late final List<PlanAllocation> _allocations =
-      List<PlanAllocation>.of(widget.initial ?? initialAllocations());
-  late bool _review = widget.reviewing;
+  PlanDraft? _draft;
+  int? _step;
+  bool _saving = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A reload on ?step=... has no draft in memory: show the plan again.
+    if (_stepIndex(widget.step) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncUrl(null);
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(BudgetPlanPage old) {
     super.didUpdateWidget(old);
-    // The step lives in the URL (?step=review) so browser history steps back to Allocate; the allocations stay
-    // in this State because /budget-plan keeps the same page identity.
-    if (old.reviewing != widget.reviewing) _review = widget.reviewing;
+    if (old.step == widget.step) return;
+    final i = _stepIndex(widget.step);
+    // Browser history moved: follow it (the draft stays in this State while the page lives).
+    _step = (i != null && _draft != null) ? i : null;
   }
 
-  void _setReview(bool review) {
-    setState(() => _review = review);
-    // Mirror the step into history so browser Back pops Review -> Allocate (web bypasses PopScope).
+  void _syncUrl(int? step) {
     final router = GoRouter.maybeOf(context);
-    router?.go(review ? '/budget-plan?step=review' : '/budget-plan');
+    router?.go(step == null
+        ? '/budget-plan'
+        : '/budget-plan?step=${_stepNames[step]}');
   }
 
-  double get _allocated => _allocations.fold(0, (a, e) => a + e.amount);
-  double get _unallocated => mockEnvelope - _allocated;
-  bool get _over => _unallocated < 0;
+  void _go(int? step) {
+    setState(() => _step = step);
+    _syncUrl(step);
+  }
 
-  Future<void> _edit(int index) async {
-    final result = await showModalBottomSheet<PlanAllocation>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: context.bm.surfaceHigh,
-      barrierColor: context.bm.scrim,
-      constraints: const BoxConstraints(maxWidth: 480),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (_) => _AllocationEditor(allocation: _allocations[index]),
-    );
-    if (result != null) {
-      setState(() => _allocations[index] = result);
+  void _exitWizard() {
+    setState(() {
+      _draft = null;
+      _step = null;
+      _saving = false;
+    });
+    _syncUrl(null);
+  }
+
+  void _startCreate(PlanMonth month) {
+    _draft = PlanDraft.create(month: month);
+    _go(stepDetails);
+  }
+
+  void _startEdit(PlanSummary s) {
+    _draft = PlanDraft.edit(s);
+    _go(stepDetails);
+  }
+
+  Future<void> _copyFromLastMonth(Group group, PlanMonth month) async {
+    setState(() => _busy = true);
+    try {
+      final plan = await ref.read(plansRepositoryProvider).create(group.id,
+          month: month, copyFromPrevious: true);
+      refreshPlans(ref);
+      if (!mounted) return;
+      final copied = plan.copiedAllocations ?? 0;
+      final skipped = plan.skippedAllocations ?? 0;
+      showGroupSnack(
+        context,
+        'Copied $copied ${copied == 1 ? 'allocation' : 'allocations'} from last month'
+        '${skipped > 0 ? ' ($skipped skipped: their category is hidden or archived)' : ''}.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      await reportPlanFailure(context, ref, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _addCategory() async {
-    final used = _allocations.map((a) => a.category.id).toSet();
-    final free = mockCategoriesFor(MoneyEntryType.expense)
-        .where((c) => !used.contains(c.id))
-        .toList();
-    if (free.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-            content: Text('Every category is already in this plan')));
+  Future<void> _archive(Group group, PlanSummary s) async {
+    final ok = await confirmGroupAction(
+      context,
+      title: 'Archive this plan?',
+      message:
+          'The plan becomes read only and ${s.plan.month.label} is free for a new plan. You can restore it later if that month is still free.',
+      confirmLabel: 'Archive',
+    );
+    if (!ok || !mounted) return;
+    await runPlanAction(
+      context,
+      ref,
+      () => ref.read(plansRepositoryProvider).archive(group.id, s.plan.id),
+      success: 'Plan archived.',
+    );
+  }
+
+  Future<void> _delete(Group group, PlanSummary s) async {
+    final ok = await confirmGroupAction(
+      context,
+      title: 'Delete this plan?',
+      message:
+          'This permanently deletes the plan and its allocations. It cannot be undone. A plan that has transactions cannot be deleted; archive it instead.',
+      confirmLabel: 'Delete',
+    );
+    if (!ok || !mounted) return;
+    await runPlanAction(
+      context,
+      ref,
+      () => ref.read(plansRepositoryProvider).delete(group.id, s.plan.id),
+      success: 'Plan deleted.',
+    );
+  }
+
+  /// Review -> Save plan: create the plan if it does not exist yet, then replace its allocations (and total) with ONE
+  /// bulk call. When the bulk call fails after the create, the plan id is kept so a retry only repeats the bulk call.
+  Future<void> _save(Group group) async {
+    final d = _draft;
+    if (d == null || _saving) return;
+    setState(() => _saving = true);
+    final repo = ref.read(plansRepositoryProvider);
+    try {
+      var planId = d.planId;
+      if (planId == null) {
+        final plan = await repo.create(group.id,
+            month: d.month, totalPaise: d.totalPaise, name: d.nameForCreate);
+        planId = plan.id;
+        d.planId = plan.id;
+      }
+      await repo.replaceAllocations(
+        group.id,
+        planId,
+        <AllocationDraft>[for (final a in d.allocations) a.toRequest()],
+        totalPaise: d.totalPaise,
+      );
+      final newName = d.nameChange;
+      if (newName != null) {
+        await repo.update(group.id, planId, name: newName);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final outcome = await reportPlanFailure(context, ref, error);
+      if (!mounted) return;
+      if (outcome == PlanFailureOutcome.groupGone ||
+          outcome == PlanFailureOutcome.planGone ||
+          outcome == PlanFailureOutcome.notAllowed) {
+        _exitWizard();
+      }
       return;
     }
-    final picked = await showModalBottomSheet<MockCategory>(
-      context: context,
-      backgroundColor: context.bm.surfaceHigh,
-      barrierColor: context.bm.scrim,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 480),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Add category', style: context.bmText.pageTitle),
-            ),
-            for (final c in free)
-              ListTile(
-                leading: Icon(c.icon, color: context.bm.glyph(c.tone)),
-                title: Text(c.name,
-                    style: TextStyle(color: context.bm.textPrimary)),
-                onTap: () => Navigator.of(ctx).pop(c),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _allocations.add(PlanAllocation(category: picked, amount: 0));
-    });
-    await _edit(_allocations.length - 1);
-    // an allocation left at 0 is dropped again
-    if (mounted && _allocations.last.amount <= 0) {
-      setState(() => _allocations.removeLast());
+    ref.read(selectedPlanMonthProvider.notifier).select(d.month);
+    refreshPlans(ref);
+    if (!mounted) return;
+    _exitWizard();
+    showGroupSnack(context, 'Plan saved.');
+  }
+
+  Future<void> _refresh(PlanKey key) async {
+    ref.invalidate(currentPlanProvider);
+    try {
+      await ref.read(currentPlanProvider(key).future);
+    } catch (_) {
+      // The error state of the page shows the problem.
     }
+  }
+
+  Widget _header({List<Widget> extra = const <Widget>[]}) {
+    return BmPageHeader(
+      showBack: false,
+      title: 'Budget Plan',
+      actions: <Widget>[
+        BmPill(label: 'Monthly', color: context.bm.accent),
+        // v2 (design/v2/Budget): Reports lives on the Budget header.
+        BmIconAction(
+          icon: Icons.bar_chart_rounded,
+          tooltip: 'Reports',
+          onPressed: () => context.push('/reports'),
+        ),
+        ...extra,
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final month = monthYear(ref.watch(clockProvider)());
-    // Plans tab (CTO decision A): system back / Esc steps back from Review; on the first step it is a tab root.
+    final group = ref.watch(currentGroupProvider);
+    final inWizard = _step != null && _draft != null;
+    // Plans tab (CTO decision A): system back / Esc steps back from Allocate and Review; on the first step it is a tab
+    // root. While saving, back is ignored.
     return PopScope(
-      canPop: !_review,
+      canPop: !_saving && (!inWizard || _step == stepDetails),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _review) _setReview(false);
+        if (didPop || _saving) return;
+        final s = _step;
+        if (inWizard && s != null && s > stepDetails) _go(s - 1);
       },
       child: BmPage(
         bottomNavigationBar: const BmBottomNav(),
-        body: Column(
-          children: <Widget>[
-            BmPageHeader(
-              showBack: false,
-              title: 'Budget Plan',
-              actions: <Widget>[
-                BmPill(label: 'Monthly', color: context.bm.accent),
-                // v2 (design/v2/Budget): Reports lives on the Budget header.
-                BmIconAction(
-                  icon: Icons.bar_chart_rounded,
-                  tooltip: 'Reports',
-                  onPressed: () => context.push('/reports'),
-                ),
-              ],
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    BmStepIndicator(
-                      currentStep: _review ? 2 : 1,
-                      labels: const <String>['Details', 'Allocate', 'Review'],
-                      tappableSteps: const <int>{1},
-                      onStepTap: (_) => _setReview(false),
-                    ),
-                    const SizedBox(height: 18),
-                    _EnvelopeCard(month: month, allocated: _allocated),
-                    const SizedBox(height: 12),
-                    _UnallocatedCard(unallocated: _unallocated),
-                    const SizedBox(height: 18),
-                    if (_review)
-                      ..._reviewChildren(context)
-                    else
-                      ..._allocateChildren(context),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _allocateChildren(BuildContext context) {
-    return <Widget>[
-      Text('Category allocations', style: context.bmText.sectionTitle),
-      const SizedBox(height: 10),
-      if (_allocations.isEmpty)
-        _EmptyAllocations(onAdd: _addCategory)
-      else ...<Widget>[
-        BmCard(
-          padding: EdgeInsets.zero,
-          child: Column(
+        body: group.when(
+          skipError: true,
+          loading: () => Column(
             children: <Widget>[
-              for (var i = 0; i < _allocations.length; i++)
-                _AllocationRow(
-                  allocation: _allocations[i],
-                  last: i == _allocations.length - 1,
-                  onTap: () => _edit(i),
-                ),
+              _header(),
+              const Expanded(child: BmLoading(label: 'Loading budget')),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        _AddCategoryButton(onTap: _addCategory),
-        const SizedBox(height: 12),
-        const _ThresholdNote(),
-      ],
-      if (_over) ...<Widget>[
-        const SizedBox(height: 12),
-        BmErrorBanner(
-          message:
-              'Allocations exceed the total envelope by ${formatInr(-_unallocated)}. Reduce a category to continue.',
-        ),
-      ],
-      const SizedBox(height: 20),
-      // Locked (not tappable) while over-allocated or empty.
-      Opacity(
-        opacity: _over || _allocations.isEmpty ? 0.5 : 1,
-        child: Semantics(
-          enabled: !(_over || _allocations.isEmpty),
-          child: BmButton(
-            label: 'Continue to Review',
-            onPressed:
-                _over || _allocations.isEmpty ? null : () => _setReview(true),
-          ),
-        ),
-      ),
-      const SizedBox(height: 20),
-    ];
-  }
-
-  List<Widget> _reviewChildren(BuildContext context) {
-    return <Widget>[
-      Text('Review', style: context.bmText.sectionTitle),
-      const SizedBox(height: 10),
-      BmCard(
-        child: Column(
-          children: <Widget>[
-            for (var i = 0; i < _allocations.length; i++) ...<Widget>[
-              if (i > 0) const SizedBox(height: 16),
-              _ReviewRow(
-                allocation: _allocations[i],
-                spent: _mockSpent[_allocations[i].category.id] ?? 0,
-              ),
-            ],
-          ],
-        ),
-      ),
-      const SizedBox(height: 10),
-      Text('The vertical tick on each bar marks the alert threshold.',
-          style: context.bmText.caption),
-      const SizedBox(height: 20),
-      BmComingSoonButton(label: 'Save Plan'),
-      const SizedBox(height: 8),
-      BmButton(
-        label: 'Back to allocation',
-        variant: BmButtonVariant.ghost,
-        onPressed: () => _setReview(false),
-      ),
-      const SizedBox(height: 20),
-    ];
-  }
-}
-
-class _EnvelopeCard extends StatelessWidget {
-  const _EnvelopeCard({required this.month, required this.allocated});
-
-  final String month;
-  final double allocated;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final fraction = mockEnvelope <= 0 ? 0.0 : allocated / mockEnvelope;
-    final pct = (fraction * 100).round();
-    final over = fraction > 1;
-    // v2 (design/v2/Budget): "88% allocated" headline, bar, income + not-yet-allocated line.
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.brandContainer,
-        border: Border.all(color: c.brandContainerBorder),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+          error: (error, _) => Column(
             children: <Widget>[
+              _header(),
               Expanded(
-                child: Text(
-                  '$month | Monthly Budget',
-                  style: TextStyle(
-                    color: c.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: BmErrorState(
+                  message: apiErrorMessage(error),
+                  onRetry: () => ref.invalidate(groupsListProvider),
                 ),
-              ),
-              BmIconAction(
-                icon: Icons.edit_rounded,
-                tooltip: 'Edit envelope',
-                color: c.accentText,
-                onPressed: comingSoon(context, 'Edit envelope'),
               ),
             ],
           ),
-          Text(
-            '$pct% allocated',
-            style: TextStyle(
-              color: over ? c.dangerText : c.textPrimary,
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: fraction.clamp(0, 1).toDouble(),
-              minHeight: 8,
-              color: over ? c.danger : c.brand,
-              backgroundColor: c.field,
-              semanticsLabel: '$pct percent allocated',
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text('Total envelope: ${formatInr(mockEnvelope)}',
-              style: TextStyle(color: c.textSecondary, fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Unallocated line: label and colour follow the state (amberText default, successText when zero, dangerText over).
-class _UnallocatedCard extends StatelessWidget {
-  const _UnallocatedCard({required this.unallocated});
-
-  final double unallocated;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final over = unallocated < 0;
-    final done = unallocated == 0;
-    final label = over
-        ? 'Over-allocated by ${formatInr(-unallocated)}'
-        : (done ? 'Everything is allocated' : 'Unallocated');
-    final color = over ? c.dangerText : (done ? c.successText : c.amberText);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.card,
-        border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Flexible(
-              child: Text(label,
-                  style: context.bmText.body.copyWith(color: color)),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              formatInr(unallocated),
-              style: TextStyle(
-                color: color,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
+          data: (g) => inWizard ? _wizard(g) : _viewer(g),
         ),
       ),
     );
   }
-}
 
-class _AllocationRow extends StatelessWidget {
-  const _AllocationRow({
-    required this.allocation,
-    required this.last,
-    required this.onTap,
-  });
-
-  final PlanAllocation allocation;
-  final bool last;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final cat = allocation.category;
-    final spent = _mockSpent[cat.id] ?? 0;
-    final progress = allocation.amount <= 0 ? 0.0 : spent / allocation.amount;
-    return BmTap(
-      label:
-          'Edit ${cat.name} allocation, ${formatInr(allocation.amount)}, alert at ${allocation.threshold}%',
-      onTap: onTap,
-      borderRadius: BorderRadius.zero,
-      child: SizedBox(
-        width: double.infinity,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: last ? null : Border(bottom: BorderSide(color: c.border)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              children: <Widget>[
-                BmInitialAvatar(
-                    text: '', icon: cat.icon, tone: cat.tone, size: 36),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      BmEnvelopeRow(
-                        name: cat.name,
-                        spentLabel: formatInr(spent),
-                        limitLabel: formatInr(allocation.amount),
-                        progress: progress,
-                        tone: cat.tone,
-                      ),
-                      Text('Alert at ${allocation.threshold}%',
-                          style:
-                              TextStyle(color: c.textSecondary, fontSize: 11)),
-                      const SizedBox(height: 4),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyAllocations extends StatelessWidget {
-  const _EmptyAllocations({required this.onAdd});
-
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    return BmCard(
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          children: <Widget>[
-            Icon(Icons.pie_chart_outline_rounded,
-                color: context.bm.accentText, size: 32),
-            const SizedBox(height: 8),
-            Text('No categories yet',
-                textAlign: TextAlign.center,
-                style: context.bmText.sectionTitle),
-            const SizedBox(height: 4),
-            Text(
-              'Add categories to split your ${formatInr(mockEnvelope)} envelope.',
-              textAlign: TextAlign.center,
-              style: context.bmText.caption,
-            ),
-            const SizedBox(height: 12),
-            _AddCategoryButton(onTap: onAdd),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AddCategoryButton extends StatelessWidget {
-  const _AddCategoryButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    return BmTap(
-      label: 'Add category',
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: SizedBox(
-        width: double.infinity,
-        child: BmDashedBox(
-          color: c.borderStrong,
-          radius: AppRadius.md,
-          minHeight: 48,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(Icons.add_rounded, color: c.accentText, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  'Add category',
-                  style: TextStyle(
-                    color: c.accentText,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ThresholdNote extends StatelessWidget {
-  const _ThresholdNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.amber.withValues(alpha: 0.12),
-        border: Border.all(color: c.amber.withValues(alpha: 0.25)),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(Icons.info_outline_rounded, color: c.amberText, size: 18),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Alert threshold triggers a notification when spending reaches that percent of your allocation.',
-                style: TextStyle(
-                    color: c.textSecondary, fontSize: 12, height: 1.45),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Review row: spent / allocation, 8 px bar on `field` (success under the threshold, amber at or past it, danger over
-/// 100%), a 2 px tick at the alert threshold, status text and progressbar semantics.
-class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.allocation, required this.spent});
-
-  final PlanAllocation allocation;
-  final double spent;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final cat = allocation.category;
-    final fraction = allocation.amount <= 0 ? 0.0 : spent / allocation.amount;
-    final percent = (fraction * 100).round();
-    final over = spent > allocation.amount;
-    final atThreshold = !over && percent >= allocation.threshold;
-    final fill = over ? c.danger : (atThreshold ? c.amber : c.success);
-    final statusColor =
-        over ? c.dangerText : (atThreshold ? c.amberText : c.successText);
-    final status = over
-        ? 'Over by ${formatInr(spent - allocation.amount)}'
-        : (atThreshold
-            ? '$percent% used | alert at ${allocation.threshold}% reached'
-            : '$percent% used');
+  Widget _wizard(Group group) {
+    final d = _draft!;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Icon(cat.icon, color: c.glyph(cat.tone), size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(cat.name,
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  )),
-            ),
-            Text.rich(
-              TextSpan(
-                text: formatInr(spent),
-                children: <InlineSpan>[
-                  TextSpan(
-                    text: ' / ${formatInr(allocation.amount)}',
-                    style: context.bmText.caption,
-                  ),
-                ],
-              ),
-              style: TextStyle(
-                color: c.textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          label: '${cat.name} budget used, $percent percent'
-              '${over ? ', over budget' : ''}',
-          value: fraction.clamp(0, 1).toStringAsFixed(2),
-          child: ExcludeSemantics(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final tickX = box.maxWidth * (allocation.threshold / 100);
-                return SizedBox(
-                  height: 8,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: <Widget>[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: fraction.clamp(0, 1),
-                          minHeight: 8,
-                          color: fill,
-                          backgroundColor: c.field,
-                        ),
-                      ),
-                      Positioned(
-                        left: tickX - 1,
-                        top: -3,
-                        bottom: -3,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: c.textSecondary,
-                            borderRadius: BorderRadius.circular(1),
-                          ),
-                          child: const SizedBox(width: 2),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+        _header(),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: PlanWizard(
+              draft: d,
+              step: _step!,
+              group: group,
+              saving: _saving,
+              onStep: _go,
+              onChanged: () => setState(() {}),
+              onSave: () => _save(group),
+              onCancel: _exitWizard,
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(status,
-            style: TextStyle(
-              color: statusColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            )),
       ],
     );
   }
-}
 
-/// Allocation editor sheet (UX-THEME-10): amount + alert threshold (75 / 80 / 90) + Save.
-class _AllocationEditor extends StatefulWidget {
-  const _AllocationEditor({required this.allocation});
-
-  final PlanAllocation allocation;
-
-  @override
-  State<_AllocationEditor> createState() => _AllocationEditorState();
-}
-
-class _AllocationEditorState extends State<_AllocationEditor> {
-  late final TextEditingController _amount = TextEditingController(
-    text: widget.allocation.amount <= 0
-        ? ''
-        : formatInr(widget.allocation.amount).substring(1).replaceAll(',', ''),
-  );
-  late int _threshold = widget.allocation.threshold;
-  String? _error;
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final error = validateAmount(_amount.text);
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    Navigator.of(context).pop(widget.allocation.copyWith(
-      amount: parseMoneyInput(_amount.text)!,
-      threshold: _threshold,
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final cat = widget.allocation.category;
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      label: '${cat.name} allocation',
-      explicitChildNodes: true,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 16, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text('${cat.name} allocation',
-                          style: context.bmText.pageTitle),
+  Widget _viewer(Group group) {
+    final month = ref.watch(viewedPlanMonthProvider);
+    final key = PlanKey(group.id, month);
+    final summary = ref.watch(currentPlanProvider(key));
+    final previousExists = ref
+            .watch(currentPlanProvider(PlanKey(group.id, month.previous)))
+            .valueOrNull !=
+        null;
+    final s = summary.valueOrNull;
+    final menu = (s != null && group.canEditCategories)
+        ? PopupMenuButton<_PlanMenu>(
+            tooltip: 'Plan actions',
+            color: context.bm.cardHigh,
+            onSelected: (a) => switch (a) {
+              _PlanMenu.edit => _startEdit(s),
+              _PlanMenu.archive => _archive(group, s),
+              _PlanMenu.delete => _delete(group, s),
+            },
+            itemBuilder: (_) => <PopupMenuEntry<_PlanMenu>>[
+              for (final (a, label) in const <(_PlanMenu, String)>[
+                (_PlanMenu.edit, 'Edit plan'),
+                (_PlanMenu.archive, 'Archive plan'),
+                (_PlanMenu.delete, 'Delete plan'),
+              ])
+                PopupMenuItem<_PlanMenu>(
+                  value: a,
+                  height: bmMinTapTarget,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: a == _PlanMenu.delete
+                          ? context.bm.dangerText
+                          : context.bm.textPrimary,
                     ),
                   ),
-                  BmIconAction(
-                    icon: Icons.close_rounded,
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text('Amount', style: context.bmText.label),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _amount,
-                autofocus: true,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  LengthLimitingTextInputFormatter(16),
-                ],
-                style: TextStyle(color: c.textPrimary, fontSize: 18),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: InputDecoration(
-                  labelText: 'Amount in rupees',
-                  floatingLabelBehavior: FloatingLabelBehavior.never,
-                  prefixText: '$rupeeSymbol ',
-                  errorText: _error,
-                  errorStyle: TextStyle(color: c.dangerText, fontSize: 12),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text('Alert at', style: context.bmText.label),
-              const SizedBox(height: 6),
-              Semantics(
-                container: true,
-                label: 'Alert at',
-                child: Row(
-                  children: <Widget>[
-                    for (final t in budgetAlertThresholds) ...<Widget>[
-                      Expanded(
-                          child: _ThresholdChoice(
-                        value: t,
-                        selected: t == _threshold,
-                        onTap: () => setState(() => _threshold = t),
-                      )),
-                      if (t != budgetAlertThresholds.last)
-                        const SizedBox(width: 8),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              BmButton(label: 'Save', onPressed: _save),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ThresholdChoice extends StatelessWidget {
-  const _ThresholdChoice({
-    required this.value,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int value;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      selected: selected,
-      child: BmTap(
-        label: '$value%',
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? c.cardHigh : c.field,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(
-              color: selected ? c.accentText : c.borderStrong,
-              width: selected ? 2 : 1,
+            child: SizedBox(
+              width: bmMinTapTarget,
+              height: bmMinTapTarget,
+              child: Icon(Icons.more_vert_rounded,
+                  color: context.bm.textSecondary),
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (selected) ...<Widget>[
-                Icon(Icons.check_rounded, size: 16, color: c.accentText),
-                const SizedBox(width: 4),
-              ],
-              Text('$value%',
-                  style: TextStyle(
-                    color: selected ? c.textPrimary : c.textSecondary,
-                    fontWeight: FontWeight.w800,
-                  )),
-            ],
+          )
+        : null;
+    return Column(
+      children: <Widget>[
+        _header(extra: <Widget>[if (menu != null) menu]),
+        Expanded(
+          child: PlanView(
+            group: group,
+            month: month,
+            summary: summary,
+            previousExists: previousExists,
+            busy: _busy,
+            onMonthChanged: (m) =>
+                ref.read(selectedPlanMonthProvider.notifier).select(m),
+            onCreate: () => _startCreate(month),
+            onCopy: () => _copyFromLastMonth(group, month),
+            onEdit: _startEdit,
+            onRetry: () {
+              final e = summary.error;
+              if (e is PlanNotFoundFailure && e.isGroupMissing) {
+                ref.read(selectedGroupIdProvider.notifier).select(null);
+                ref.invalidate(groupsListProvider);
+              }
+              ref.invalidate(currentPlanProvider);
+            },
+            onRefresh: () => _refresh(key),
           ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -149,6 +149,10 @@ class BmInitialRow extends StatelessWidget {
 }
 
 /// Envelope progress row (Budget / Home): name, spent of limit, bar coloured by state (ok / near / over).
+/// Server-decided state of an envelope (OK / NEARING the alert threshold / OVER the cap). When given to
+/// [BmEnvelopeRow] it replaces the built-in 90% rule, so rows follow each allocation's own 75 / 80 / 90 threshold.
+enum BmEnvelopeState { ok, nearing, over }
+
 class BmEnvelopeRow extends StatelessWidget {
   const BmEnvelopeRow({
     required this.name,
@@ -156,6 +160,8 @@ class BmEnvelopeRow extends StatelessWidget {
     required this.limitLabel,
     required this.progress,
     this.tone = BmTone.brand,
+    this.state,
+    this.color,
     super.key,
   });
 
@@ -167,15 +173,24 @@ class BmEnvelopeRow extends StatelessWidget {
   final double progress;
   final BmTone tone;
 
+  /// Null: colour by [progress] (over above 1, amber from 0.9). Set: colour by this state.
+  final BmEnvelopeState? state;
+
+  /// Bar colour while OK (for example the category colour); defaults to the [tone].
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final bm = context.bm;
-    final over = progress > 1;
-    final near = !over && progress >= 0.9;
-    final barColor = over ? bm.danger : (near ? bm.amber : bm.tone(tone));
+    final over = state == null ? progress > 1 : state == BmEnvelopeState.over;
+    final near = !over &&
+        (state == null ? progress >= 0.9 : state == BmEnvelopeState.nearing);
+    final barColor =
+        over ? bm.danger : (near ? bm.amber : (color ?? bm.tone(tone)));
     final pct = (progress * 100).round();
     return Semantics(
-      label: '$name, $spentLabel of $limitLabel, $pct percent',
+      label: '$name, $spentLabel of $limitLabel, $pct percent'
+          '${state == null ? '' : (over ? ', over budget' : (near ? ', nearing the limit' : ''))}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),

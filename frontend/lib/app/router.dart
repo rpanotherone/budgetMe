@@ -206,7 +206,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/budget-plan',
         name: 'budget-plan',
         builder: (context, state) => BudgetPlanPage(
-          reviewing: state.uri.queryParameters['step'] == 'review',
+          step: state.uri.queryParameters['step'],
         ),
       ),
       GoRoute(

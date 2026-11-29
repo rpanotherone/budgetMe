@@ -38,6 +38,7 @@ import 'package:go_router/go_router.dart';
 import '../support/auth_fakes.dart';
 import '../support/categories_fakes.dart';
 import '../support/groups_fakes.dart';
+import '../support/plans_fakes.dart';
 
 /// Every screen of the app (router.dart minus the splash), keyed by route.
 final Map<String, Widget Function()> allScreens = <String, Widget Function()>{
@@ -191,6 +192,7 @@ Future<UiApp> pumpUi(
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 28, 20)),
       ...groupsOverrides(),
       ...categoriesOverrides(),
+      ...plansOverrides(),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
       authSessionControllerProvider
           .overrideWith(() => signedIn ? SignedInSession() : NoSession()),

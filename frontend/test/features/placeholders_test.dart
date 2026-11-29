@@ -1,5 +1,4 @@
 import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
 import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
 import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
@@ -73,12 +72,6 @@ void main() {
     await tester.tap(sw);
     await tester.pump();
     expect(tester.widget<Switch>(find.byType(Switch).at(3)).value, isTrue);
-  });
-
-  testWidgets('Budget plan', (tester) async {
-    await pumpAppPage(tester, '/budget-plan', const BudgetPlanPage(),
-        size: const Size(430, 2400));
-    await expectSoon(tester, find.byTooltip('Edit envelope'), 'Edit envelope');
   });
 
   testWidgets('Notifications and Sync', (tester) async {

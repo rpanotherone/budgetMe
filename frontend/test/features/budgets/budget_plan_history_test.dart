@@ -1,28 +1,24 @@
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/core/theme/app_theme.dart';
+import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
-import 'package:budgetme/features/categories/data/mock_categories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/auth_fakes.dart';
+import '../../support/categories_fakes.dart';
+import '../../support/groups_fakes.dart';
 import '../../support/page_harness.dart';
+import '../../support/plans_fakes.dart';
 
-/// FE-078: the Review step is a history entry (?step=review) on the single /budget-plan route, so browser Back
-/// (which bypasses PopScope) returns to Allocate, with the allocations kept.
+/// FE-078 (kept): the wizard step is a history entry (?step=...) on the single /budget-plan route, so browser Back
+/// (which bypasses PopScope) returns to the previous step, with the allocations kept. There is no route per step.
 void main() {
   setUpAll(loadRoboto);
-
-  final custom = <PlanAllocation>[
-    PlanAllocation(
-        category: mockCategories.firstWhere((c) => c.id == 'dining'),
-        amount: 12345,
-        threshold: 90),
-  ];
 
   // Mirrors lib/app/router.dart's /budget-plan route.
   GoRouter router() => GoRouter(
@@ -30,10 +26,8 @@ void main() {
         routes: <RouteBase>[
           GoRoute(
             path: '/budget-plan',
-            builder: (c, s) => BudgetPlanPage(
-              initial: custom,
-              reviewing: s.uri.queryParameters['step'] == 'review',
-            ),
+            builder: (c, s) =>
+                BudgetPlanPage(step: s.uri.queryParameters['step']),
           ),
         ],
       );
@@ -48,9 +42,12 @@ void main() {
       overrides: <Override>[
         authSessionControllerProvider.overrideWith(() => FakeSession()),
         secureStorageProvider.overrideWithValue(FakeSecureStorage()),
+        clockProvider.overrideWithValue(() => DateTime(2026, 10, 13, 9)),
+        ...groupsOverrides(),
+        ...categoriesOverrides(),
+        ...plansOverrides(),
       ],
-      child: MaterialApp.router(
-          theme: buildDarkTheme(), routerConfig: r),
+      child: MaterialApp.router(theme: buildDarkTheme(), routerConfig: r),
     ));
     await tester.pumpAndSettle();
     drainOverflow(tester);
@@ -60,39 +57,81 @@ void main() {
   String loc(GoRouter r) =>
       r.routerDelegate.currentConfiguration.uri.toString();
 
-  testWidgets('Continue puts step=review in the URL; history back returns',
+  testWidgets('each step puts ?step= in the URL; history back returns',
       (tester) async {
     final r = await open(tester);
     expect(loc(r), '/budget-plan');
+    await tester.tap(find.text('Edit plan').first);
+    await tester.pumpAndSettle();
+    expect(loc(r), '/budget-plan?step=details');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(loc(r), '/budget-plan?step=allocate');
+    await tester
+        .tap(find.bySemanticsLabel(RegExp('^Edit Dining out allocation')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '12345');
+    await tester.tap(find.bySemanticsLabel('90%'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continue to Review'));
     await tester.pumpAndSettle();
     expect(loc(r), '/budget-plan?step=review');
-    expect(find.text('Save Plan'), findsOneWidget);
-    // Simulate browser Back: the history entry becomes /budget-plan again.
-    r.go('/budget-plan');
+    expect(find.text('Save plan'), findsOneWidget);
+    // Simulate browser Back: the history entry becomes ?step=allocate again.
+    r.go('/budget-plan?step=allocate');
     await tester.pumpAndSettle();
     expect(find.text('Category allocations'), findsOneWidget);
-    expect(find.text('Save Plan'), findsNothing);
+    expect(find.text('Save plan'), findsNothing);
     expect(find.textContaining('/ ₹12,345'), findsOneWidget);
-    expect(find.text('Alert at 90%'), findsOneWidget);
+    expect(find.text('Alert at 90%'), findsNWidgets(2)); // Dining + Housing
+    // and again, to Details
+    r.go('/budget-plan?step=details');
+    await tester.pumpAndSettle();
+    expect(find.text('Plan details'), findsOneWidget);
   });
 
-  testWidgets('footer Back to allocation updates the URL and keeps data',
-      (tester) async {
+  testWidgets('footer Back updates the URL and keeps data', (tester) async {
     final r = await open(tester);
+    await tester.tap(find.text('Edit plan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continue to Review'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Back to allocation'));
+    await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
-    expect(loc(r), '/budget-plan');
-    expect(find.textContaining('/ ₹12,345'), findsOneWidget);
+    expect(loc(r), '/budget-plan?step=allocate');
+    expect(find.textContaining('/ ₹10,000'), findsWidgets);
   });
 
-  testWidgets('reload on ?step=review restores Review; nav stays',
+  testWidgets('Save and Cancel return the URL to /budget-plan',
       (tester) async {
-    await open(tester, '/budget-plan?step=review');
-    expect(find.text('Save Plan'), findsOneWidget);
-    expect(find.text('Back to allocation'), findsOneWidget);
+    final r = await open(tester);
+    await tester.tap(find.text('Edit plan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(loc(r), '/budget-plan');
+    await tester.tap(find.text('Edit plan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue to Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save plan'));
+    await tester.pumpAndSettle();
+    expect(loc(r), '/budget-plan');
+    expect(find.text('Plan saved.'), findsOneWidget);
+  });
+
+  testWidgets('reload on ?step=review has no draft: the plan is shown; nav stays',
+      (tester) async {
+    final r = await open(tester, '/budget-plan?step=review');
+    expect(find.text('Save plan'), findsNothing);
+    expect(find.text('64% allocated'), findsOneWidget);
+    expect(loc(r), '/budget-plan');
     expect(find.byType(BmBottomNav), findsOneWidget);
   });
 }

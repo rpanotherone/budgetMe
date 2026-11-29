@@ -1,4 +1,3 @@
-import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/features/budgets/data/plan_failure.dart';
 import 'package:budgetme/features/budgets/data/plan_models.dart';
 import 'package:budgetme/features/budgets/data/plans_repository.dart';
@@ -285,8 +284,8 @@ class MockPlansRepository implements PlansRepository {
     _enter('create:$groupId:${month.period}${copyFromPrevious ? ':copy' : ''}');
     _writer(groupId);
     if (!month.isSupported) {
-      throw const PlanValidationFailure(
-          'year and month must be between 2020-01 and 2100-12');
+      throw PlanValidationFailure(
+          'year and month must be between $minPlanYear-01 and $maxPlanYear-12');
     }
     if (totalPaise != null) _validateTotal(totalPaise);
     final trimmed = name?.trim();

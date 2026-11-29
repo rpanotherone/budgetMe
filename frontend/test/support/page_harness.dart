@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'auth_fakes.dart';
 import 'categories_fakes.dart';
 import 'groups_fakes.dart';
+import 'plans_fakes.dart';
 
 const _stubPaths = <String>[
   '/home',
@@ -127,6 +128,7 @@ Future<GoRouter> pumpAppPage(
         secureStorageProvider.overrideWithValue(storage ?? FakeSecureStorage()),
         ...groupsOverrides(),
         ...categoriesOverrides(),
+        ...plansOverrides(),
         ...overrides,
       ],
       child: MaterialApp.router(

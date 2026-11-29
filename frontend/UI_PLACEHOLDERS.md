@@ -10,13 +10,11 @@ in-memory `ExpenseDraftSink`), Transactions filters and search, Export "include"
 selection, Sync status banner dismiss, Profile biometric preference (stored on the device; the OS biometric prompt is
 not wired), Appearance (theme mode, persisted with shared_preferences).
 
-Groups (module 1) and Categories with the Icon manager (module 2) are wired to the real API (split screen stays mock-backed). Deferred-module pages (Loans, Investments, Reports, Export) have NO entry points in
+Groups (module 1), Categories with the Icon manager (module 2) and the Budget plan tab with its wizard (modules 3-4, `docs/plans/PLANS_FRONTEND.md`) are wired to the real API (split screen stays mock-backed). Deferred-module pages (Loans, Investments, Reports, Export) have NO entry points in
 the app (FE-042); they are reachable only by deep link until their module ships. Their controls below are placeholders.
 
 | Page (file) | Control / label | What it does when wired | Depends on |
 |---|---|---|---|
-| budgets/budget_plan_page.dart | Continue to Review | go to the Review step with real totals | Module 4 budgets |
-| budgets/budget_plan_page.dart | Edit plan, Add category, Edit <name> allocation | edit the plan envelope, add a category row, edit an allocation (alert thresholds 75/80/90, default 80) | Modules 3-4 plans/budgets |
 | exports/export_page.dart | Generate Export, format cards, date boxes, Share via ... | generate CSV/PDF, pick a range, share | Module 9 reports/export |
 | groups/groups_page.dart | Create group, Open <group>, Invite member, Send reminders | group CRUD, invites, split reminders | Modules 1 and 8 groups/splits |
 | investments/investments_page.dart | Add investment, Holding details | add/open holdings | Module 12 investments |
@@ -31,5 +29,5 @@ the app (FE-042); they are reachable only by deep link until their module ships.
 Mock-backed data (replace with repositories when the module ships): Home dashboard and Transactions list
 (`features/home/data/dashboard_repository.dart`, `features/transactions/data/transactions_repository.dart`, previewable
 with `?mock=loading|empty|error|overBudget|data` in non-release builds), mock categories/plans
-(`features/categories/data/mock_categories.dart`), Budget plan numbers, Group split, Loans, Investments, Reports, Sync,
+(`features/categories/data/mock_categories.dart`, still used by Add expense), Group split, Loans, Investments, Reports, Sync,
 Notifications pages (static sample data, amounts shown with the shared INR formatter or `₹` literals).
