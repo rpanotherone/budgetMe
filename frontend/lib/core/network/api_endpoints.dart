@@ -29,4 +29,20 @@ class ApiEndpoints {
       '/api/v1/groups/$groupId/categories/$id';
   static String groupCategoryAction(String groupId, String id, String action) =>
       '/api/v1/groups/$groupId/categories/$id/$action';
+
+  /// Plans and budget allocations of one group (docs/plans/PLANS_API.md).
+  static String groupPlans(String groupId) => '/api/v1/groups/$groupId/plans';
+  static String groupPlansCurrent(String groupId) =>
+      '/api/v1/groups/$groupId/plans/current';
+  static String groupPlan(String groupId, String planId) =>
+      '/api/v1/groups/$groupId/plans/$planId';
+  static String groupPlanAction(String groupId, String planId, String action) =>
+      '/api/v1/groups/$groupId/plans/$planId/$action';
+  static String groupPlanAllocations(String groupId, String planId) =>
+      '/api/v1/groups/$groupId/plans/$planId/allocations';
+  static String groupPlanAllocation(
+          String groupId, String planId, String categoryId) =>
+      '/api/v1/groups/$groupId/plans/$planId/allocations/$categoryId';
+  static String groupPlanSummary(String groupId, String planId) =>
+      '/api/v1/groups/$groupId/plans/$planId/summary';
 }
