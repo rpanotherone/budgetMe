@@ -39,6 +39,9 @@ enum GroupRole {
 
   bool get isAdmin => this == admin;
 
+  /// ADMIN and EDITOR may change shared data (categories, ...); a VIEWER only reads.
+  bool get canWrite => this != viewer;
+
   static GroupRole parse(Object? raw) {
     final value = '$raw'.toUpperCase();
     for (final r in GroupRole.values) {
@@ -90,6 +93,9 @@ class Group {
 
   // The personal group can only be renamed: it cannot be left, deleted, shared or have its members changed.
   bool get canRename => iAmAdmin;
+
+  /// May create, edit, hide, archive and delete the group's categories (ADMIN, EDITOR).
+  bool get canEditCategories => myRole.canWrite;
   bool get canLeave => !isPersonal;
   bool get canDelete => iAmAdmin && !isPersonal;
   bool get canManageMembers => iAmAdmin && !isPersonal;

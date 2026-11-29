@@ -106,3 +106,20 @@ String? validateGroupName(String? value) {
   }
   return null;
 }
+
+/// Category name (required), mirroring the backend NameRules like [validateGroupName]: not blank, 1-100
+/// characters, no control/format characters, at most 400 UTF-8 bytes.
+String? validateCategoryName(String? value) {
+  final v = (value ?? '').trim();
+  if (v.isEmpty) return 'Enter a category name.';
+  if (v.runes.length > maxNameCodePoints) {
+    return 'Name must be at most $maxNameCodePoints characters.';
+  }
+  if (_control.hasMatch(v)) {
+    return 'Name cannot contain control or invisible characters.';
+  }
+  if (utf8.encode(v).length > maxGroupNameBytes) {
+    return 'Name is too long. Use fewer or simpler characters.';
+  }
+  return null;
+}

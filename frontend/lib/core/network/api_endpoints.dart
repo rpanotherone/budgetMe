@@ -21,4 +21,12 @@ class ApiEndpoints {
   static String groupMember(String id, String userId) =>
       '/api/v1/groups/$id/members/$userId';
   static String groupLeave(String id) => '/api/v1/groups/$id/leave';
+
+  /// Categories of one group (docs/categories/CATEGORIES_API.md).
+  static String groupCategories(String groupId) =>
+      '/api/v1/groups/$groupId/categories';
+  static String groupCategory(String groupId, String id) =>
+      '/api/v1/groups/$groupId/categories/$id';
+  static String groupCategoryAction(String groupId, String id, String action) =>
+      '/api/v1/groups/$groupId/categories/$id/$action';
 }
