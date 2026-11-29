@@ -147,6 +147,21 @@ class BmColors extends ThemeExtension<BmColors> {
   /// Categorical colours for charts and pickers.
   final List<Color> chartPalette;
 
+  /// The category colours the Categories API stores (strict `#RRGGBB`): the theme independent members of the chart
+  /// palette (everything but `chartBlue`, index 0), in palette order. Kept next to the palette so a test can prove they
+  /// agree. docs/categories/CATEGORIES_API.md, `CategoryColors.PALETTE` on the backend.
+  static const List<String> categoryHexPalette = <String>[
+    '#6C2EFA',
+    '#10B981',
+    '#F59E0B',
+    '#EF4444',
+    '#3B82F6',
+    '#EC4899',
+    '#8B5CF6',
+    '#06B6D4',
+    '#64748B',
+  ];
+
   static const List<Color> _chartDark = <Color>[
     Color(0xFF93C5FD), // chartBlue
     Color(0xFF6C2EFA),
