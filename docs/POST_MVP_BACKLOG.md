@@ -22,3 +22,12 @@ Decided 2026-11-28: the team is focused on the MVP. Items here are good ideas th
 | U-3 | Add expense Save is enabled before the form is valid | Confirm the intended behaviour |
 | U-4 | Mockup gaps | Login Sign in / Create account control, Onboarding envelope illustration, OTP masked-number line, Forgot password single view with Confirm field, Add expense payment-method field, Reports Week/Month/Year control, Categories seed list, Profile counts and stats |
 | U-5 | Mock data consistency | e.g. Transport shows ₹4,800 of ₹10,000 on Home but ₹8,900 of ₹8,500 on Budget; goes away when real data is wired |
+
+## Categories (raised in P1 Categories backend review)
+| # | Item | Current MVP behaviour | Later |
+|---|------|-----------------------|-------|
+| C-1 | Custom colours | Any valid `#RRGGBB` is accepted; the approved palette is only used by the seed | Restrict to the approved palette if design wants it |
+| C-2 | Cross-group delete rule | Hard delete is only possible inside a category's own group | Revisit if categories become shareable between groups |
+| C-3 | Performance | A group's categories are loaded with two queries and filtered in memory | Revisit if a group ever has thousands of categories |
+| C-4 | Exotic-character name matching | Service check (Java lower-case) runs first, DB index is a backstop | Align Java and Postgres case rules for unusual scripts |
+| C-5 | Shared icons | Seed uses the closest of the 18 offered icons, so some categories share one | Add dedicated icons for Insurance, Personal care, Refunds, Other, etc. (done in the frontend step where possible) |
