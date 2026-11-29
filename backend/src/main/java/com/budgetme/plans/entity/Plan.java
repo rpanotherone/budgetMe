@@ -12,7 +12,9 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -47,6 +49,14 @@ public class Plan extends UuidEntity {
 
     @Column(name = "end_date")
     private LocalDate endDate;
+
+    /** The total envelope of the month; the allocations may not add up to more than this. */
+    @Column(name = "total_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal totalAmount = BigDecimal.ZERO;
+
+    /** Soft archive marker: an archived plan no longer occupies its month. */
+    @Column(name = "archived_at")
+    private OffsetDateTime archivedAt;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "dashboard_config", columnDefinition = "jsonb")
@@ -114,5 +124,25 @@ public class Plan extends UuidEntity {
 
     public void setDashboardConfig(Map<String, Object> dashboardConfig) {
         this.dashboardConfig = dashboardConfig;
+    }
+
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
+
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public OffsetDateTime getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void setArchivedAt(OffsetDateTime archivedAt) {
+        this.archivedAt = archivedAt;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
     }
 }
