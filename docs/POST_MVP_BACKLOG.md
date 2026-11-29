@@ -42,3 +42,9 @@ Decided 2026-11-28: the team is focused on the MVP. Items here are good ideas th
 | B-5 | Default plan name | Server builds e.g. "November 2026 budget" when none is sent | Keep or move to the client |
 | B-6 | Query plan | Index use reasoned from the schema, no EXPLAIN run | Check with EXPLAIN on real data volumes |
 | B-7 | Soft-delete of transactions | transactions has no delete marker, so none is excluded | Transactions module (5) must add the predicate to PlanSpendRepository.spentByCategory if it adds one |
+
+## Transactions (module 5)
+- T-1: Restore endpoint for soft-deleted transactions.
+- T-2: Decide whether an editor demoted to viewer should keep edit rights on their own rows (currently loses them, role check first).
+- T-3: "Verified" tag, Receipt and Recurring indicators on Activity have no backing data until modules 10 and 8.
+- T-4: Measure list/summary performance on a large table (EXPLAIN); indexes exist but untested at scale.
