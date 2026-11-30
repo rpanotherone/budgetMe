@@ -67,11 +67,9 @@ public class TransactionValidator {
         return scaled;
     }
 
-    /** From 2000-01-01 up to one year after {@code today}. */
-    public LocalDate validateDate(LocalDate date, LocalDate today) {
-        if (date == null) {
-            throw new BadRequestException("txnDate must not be blank");
-        }
+    /** From 2000-01-01 up to one year after {@code today}; a missing date defaults to {@code today} (create only). */
+    public LocalDate validateDate(LocalDate raw, LocalDate today) {
+        LocalDate date = raw == null ? today : raw;
         if (date.isBefore(MIN_DATE)) {
             throw new BadRequestException(DATE_MIN_MESSAGE);
         }

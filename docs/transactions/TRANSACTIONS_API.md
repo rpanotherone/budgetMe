@@ -12,7 +12,7 @@ IDs are UUIDs (a malformed UUID in the path or query is `400 Invalid request par
 - **Tenancy.** Every row has `group_id` (NOT NULL, FK). All access goes through `GroupAccessService`; the repositories extend `Repository` (no `findById`), so a transaction is only loadable through a query that names the caller's group. A non-member (unknown, foreign, archived group) gets the same `404 Group not found` as for a group that never existed. A transaction id of another group, or of a deleted row, is `404 Transaction not found`.
 - **Shared budget visibility.** Every member (also VIEWER) sees all transactions of the group. Each one carries `createdBy: {id, name}` (display name only, never the e-mail).
 - **Roles.** Create: ADMIN, EDITOR. Edit/delete: ADMIN any row; EDITOR only rows they created (`403 You can only change your own transactions`). VIEWER: reads only, every write is `403`. Writes lock the group row (`SELECT ... FOR UPDATE`, like Categories and Plans). `canModify` in every response tells the client whether PATCH/DELETE would be allowed for the caller.
-- **Plan link (`planId`).** For an EXPENSE the server links the transaction to the group's ACTIVE (not archived) plan of the month of `txnDate`, or leaves it null. The client never sends `planId` (ignored if sent). INCOME is never linked. On PATCH the link is recomputed ONLY when `txnDate` changes (an amount edit keeps the link, even if the plan was archived meanwhile). A plan created or restored later does NOT pick up old transactions (out of scope, see "Known gap" below).
+- **Plan link (`planId`).** For an EXPENSE the server links the transaction to the group's ACTIVE (not archived) plan of the month of `txnDate`, or leaves it null. The client never sends `planId` (ignored if sent). INCOME is never linked. On PATCH the link is recomputed ONLY when `txnDate` changes (an amount edit keeps the link, even if the plan was archived meanwhile). The link no longer drives plan spend: a plan created or restored later still counts old expenses of its month (see "Module 4 interplay" below).
 - **Soft delete.** `DELETE` sets `deleted_at` and `deleted_by`; the row stays in the table. Deleted rows are excluded from get, list, totals, the summary endpoint and the plan summary spend (`PlanSpendRepository.spentByCategory` has `deleted_at is null`, backlog item B-7). A second delete is `404`. Restore is out of scope. Deleted rows still reference their plan and category, so `Plan delete` ("has transactions, archive it instead") and `Category delete` ("in use") keep blocking, deliberately.
 - **Optimistic concurrency.** A new column `transactions.version` (bigint, starts at 0, +1 on every real change, JPA `@Version`) is used; `sync_version` stays reserved for the offline sync module (13). `PATCH` must carry the `version` the client read; a mismatch is `409 This transaction was changed by someone else. Reload it and try again`. Writes of one group are serialised by the group lock, so of two parallel PATCHes with the same version exactly one wins (also guarded by `@Version` itself).
 - **Reserved fields.** `receiptUrl`, `isRecurring`/`recurring`, `recurrenceRule`, `syncDeviceId`, `syncVersion` (and `planId`, `groupId`, `userId`) are ignored when sent on create/update and are never validated. Responses show `receiptUrl: null`, `recurring: false`, `recurrenceRule: null` (modules 8, 10, 13 own them). The Activity tags "Receipt" and "Recurring" are therefore not derivable yet; "Verified" has no backing field in the MVP.
@@ -21,7 +21,7 @@ IDs are UUIDs (a malformed UUID in the path or query is `400 Invalid request par
 
 | Method and path | Who | Success | Notes |
 |---|---|---|---|
-| `POST /groups/{gid}/transactions` | ADMIN, EDITOR | 201 transaction | body `{type, amount, categoryId, txnDate, description?}` |
+| `POST /groups/{gid}/transactions` | ADMIN, EDITOR | 201 transaction | body `{type, amount, categoryId, txnDate?, description?}` (`txnDate` optional: when omitted the server uses today in its business timezone, the same clock Plans uses for the current month; an explicit date is validated as before) |
 | `GET /groups/{gid}/transactions` | any member | 200 page | filters and paging below |
 | `GET /groups/{gid}/transactions/summary?from=&to=` | any member | 200 summary | both dates required, inclusive |
 | `GET /groups/{gid}/transactions/{id}` | any member | 200 transaction | |
@@ -33,6 +33,8 @@ IDs are UUIDs (a malformed UUID in the path or query is `400 Invalid request par
 ```json
 { "type": "EXPENSE", "amount": 250.50, "categoryId": "...", "txnDate": "2026-11-10", "description": "Weekly vegetables" }
 ```
+
+
 
 ### Transaction response
 
@@ -120,13 +122,9 @@ One row per (type, stored category), NOT rolled up (use `parentCategoryId` to gr
 - Partial indexes on live rows: `idx_transactions_group_date_id (group_id, txn_date DESC, id DESC) WHERE deleted_at IS NULL` (list order), `idx_transactions_group_user`, `idx_transactions_group_category`. The V1 `idx_transactions_plan_txn_date` still serves the plan summary.
 - Statements per list page: current user, membership, category scope (2), totals (1 grouped), page (1, category, parent and creator fetched in the same statement: no N+1), day totals (1, only when the page is not empty).
 
-## Module 4 (plan summary) interplay and known gap
+## Module 4 (plan summary) interplay
 
-The plan summary counts spend by `plan_id` AND `txn_date` inside the plan period, now also `deleted_at is null` (behaviour otherwise unchanged). Gaps that follow from "link at write time" (module 4 deliberately NOT changed):
-
-1. Transactions dated in a month BEFORE that month's plan exists keep `plan_id = null` and are never counted when the plan is created later (also not after restoring an archived plan whose transactions were created while another plan or none was active).
-2. Archive plan A, create plan B for the same month: old expenses stay linked to A, so B shows 0 spent until new expenses arrive.
-3. Spend is therefore not "by (group, month, category)". Counting by `group_id`, month of `txn_date` and category would remove all three gaps and would make `plan_id` unnecessary for spend; it needs an index such as `(group_id, txn_date)` (already present as a partial index) and a change in `PlanSpendRepository` (owner decision, post-MVP backlog candidate).
+The plan summary counts EXPENSE spend by (`group_id`, month of `txn_date` inside the plan period, category), excluding soft-deleted rows (`PlanSpendRepository.spentByCategory`, filter served by the partial `(group_id, txn_date)` index). `plan_id` is no longer used for spend; the link stays on the row for display only. Consequences: expenses written before the plan exists, or while another plan of that month was archived, are counted by the current plan of that month; other groups' rows are never counted; category parent/child roll-up is unchanged.
 
 ## Tests
 
@@ -140,5 +138,5 @@ Backend only; Postgres from `ScratchDb` (`BUDGETME_TEST_REQUIRE_PG=true`), memor
 | `TransactionsApiE2ETest` | every endpoint on the real app and Postgres: create/validation/category rules, plan link, each filter and combinations, wildcard escaping, boundary dates and amounts, stable paging with 23 rows on one date, whole-set totals and day totals, patch/version, roles, soft delete, summary |
 | `TransactionsCrossTenantE2ETest` | outsider gets the identical 404 as for a ghost group on every endpoint and changes nothing; ids and categories of group A under group B are 404; lists and summaries contain only the caller's group |
 | `TransactionsConcurrencyE2ETest` | parallel PATCHes with one version (exactly one 200), many writers, delete vs update, parallel deletes (one 200), parallel creates |
-| `TransactionsPlanSpendE2ETest` | plan summary spend after create, edit, date move and soft delete; plan delete still blocked by deleted rows |
+| `TransactionsPlanSpendE2ETest` | plan summary spend after create, edit, date move and soft delete; expense before the plan exists; archived plan A then plan B same month; other group excluded; plan delete still blocked by deleted rows |
 | `TransactionsV6MigrationTest` | V6 on top of V1-V5 with rows (backfill paths), NOT NULL, new columns, failure and rollback for an unassignable row, constraints |

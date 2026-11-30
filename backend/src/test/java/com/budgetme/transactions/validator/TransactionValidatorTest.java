@@ -51,7 +51,7 @@ class TransactionValidatorTest {
         assertThat(v.validateDate(TODAY.plusYears(1), TODAY)).isEqualTo(TODAY.plusYears(1));
         assertThatThrownBy(() -> v.validateDate(LocalDate.of(1999, 12, 31), TODAY)).hasMessage("txnDate must not be before 2000-01-01");
         assertThatThrownBy(() -> v.validateDate(TODAY.plusYears(1).plusDays(1), TODAY)).hasMessage("txnDate must not be more than 1 year in the future");
-        assertThatThrownBy(() -> v.validateDate(null, TODAY)).isInstanceOf(BadRequestException.class);
+        assertThat(v.validateDate(null, TODAY)).isEqualTo(TODAY); // missing date defaults to today
         // leap day: one year after 2028-02-29 is 2029-02-28
         assertThat(v.validateDate(LocalDate.of(2029, 2, 28), LocalDate.of(2028, 2, 29))).isNotNull();
         assertThatThrownBy(() -> v.validateDate(LocalDate.of(2029, 3, 1), LocalDate.of(2028, 2, 29))).isInstanceOf(BadRequestException.class);

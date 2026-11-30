@@ -208,7 +208,6 @@ class TransactionsApiE2ETest {
         assertFailure(post(f, f.admin(), txnBody("", 5, GROCERIES, "2026-11-10", null)), 400);
         assertFailure(post(f, f.admin(), body("amount", 5, "categoryId", GROCERIES, "txnDate", "2026-11-10")), 400); // no type
         assertFailure(post(f, f.admin(), body("type", "EXPENSE", "amount", 5, "txnDate", "2026-11-10")), 400);       // no category
-        assertFailure(post(f, f.admin(), body("type", "EXPENSE", "amount", 5, "categoryId", GROCERIES)), 400);       // no date
         assertFailure(post(f, f.admin(), txnBody("EXPENSE", 5, GROCERIES, "10/11/2026", null)), 400);
         assertFailure(post(f, f.admin(), txnBody("EXPENSE", 5, GROCERIES, "2026-02-30", null)), 400);
         assertFailure(post(f, f.admin(), txnBody("EXPENSE", 5, "not-a-uuid", "2026-11-10", null)), 400);
@@ -224,6 +223,19 @@ class TransactionsApiE2ETest {
         var late = post(f, f.admin(), txnBody("EXPENSE", 5, GROCERIES, limit.plusDays(1).toString(), null));
         assertFailure(late, 400);
         assertThat(message(late)).isEqualTo("txnDate must not be more than 1 year in the future");
+    }
+
+    @Test
+    void missingTxnDateDefaultsToTodayAndAnExplicitDateStillWins() {
+        Family f = family("datedef");
+        var omitted = post(f, f.admin(), body("type", "EXPENSE", "amount", 5, "categoryId", GROCERIES));
+        assertThat(omitted.statusCode()).as(omitted.body()).isEqualTo(201);
+        assertThat(data(omitted).path("txnDate").asText()).isEqualTo(LocalDate.now().toString());
+        var nulled = post(f, f.admin(), txnBody("EXPENSE", 5, GROCERIES, null, null));
+        assertThat(nulled.statusCode()).as(nulled.body()).isEqualTo(201);
+        assertThat(data(nulled).path("txnDate").asText()).isEqualTo(LocalDate.now().toString());
+        var explicit = post(f, f.admin(), txnBody("EXPENSE", 5, GROCERIES, "2026-03-04", null));
+        assertThat(data(explicit).path("txnDate").asText()).isEqualTo("2026-03-04");
     }
 
     @Test
@@ -321,7 +333,7 @@ class TransactionsApiE2ETest {
         var toNoPlan = patch(f, f.admin(), a.path("id").asText(), body("version", 2, "txnDate", "2027-01-02"));
         assertThat(data(toNoPlan).path("planId").isNull()).isTrue();
 
-        // an archived plan is not linked any more; a plan created later does not link old rows (documented gap)
+        // an archived plan is not linked any more; a plan created later does not link old rows
         api.post("/groups/" + f.gid() + "/plans/" + nov + "/archive", null, f.admin());
         JsonNode d = api.expense(f.admin(), f.gid(), 10, GROCERIES, "2026-11-20", null);
         assertThat(d.path("planId").isNull()).isTrue();
