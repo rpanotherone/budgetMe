@@ -217,8 +217,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/transactions',
         name: 'transactions',
-        builder: (context, state) =>
-            TransactionsPage(scenario: _mockScenario(state)),
+        builder: (context, state) => const TransactionsPage(),
       ),
       GoRoute(
         path: '/sync-status',

@@ -14,6 +14,7 @@ import 'auth_fakes.dart';
 import 'categories_fakes.dart';
 import 'groups_fakes.dart';
 import 'plans_fakes.dart';
+import 'transactions_fakes.dart';
 
 const _stubPaths = <String>[
   '/home',
@@ -129,6 +130,7 @@ Future<GoRouter> pumpAppPage(
         ...groupsOverrides(),
         ...categoriesOverrides(),
         ...plansOverrides(),
+        ...transactionsOverrides(),
         ...overrides,
       ],
       child: MaterialApp.router(

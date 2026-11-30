@@ -2,10 +2,17 @@ import 'package:budgetme/core/theme/app_theme.dart';
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/categories/data/mock_categories.dart';
-import 'package:budgetme/features/transactions/data/expense_draft_sink.dart';
+import 'package:budgetme/features/budgets/application/plans_providers.dart';
+import 'package:budgetme/features/budgets/data/mock_plans_repository.dart';
+import 'package:budgetme/features/budgets/data/plan_models.dart';
+import 'package:budgetme/features/categories/data/category_failure.dart';
+import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:budgetme/features/categories/data/mock_categories_repository.dart';
+import 'package:budgetme/features/groups/application/groups_providers.dart';
 import 'package:budgetme/features/transactions/data/expense_validation.dart';
-import 'package:budgetme/features/transactions/data/money_entry.dart';
+import 'package:budgetme/features/transactions/data/mock_transactions_repository.dart';
+import 'package:budgetme/features/transactions/data/transaction_failure.dart';
+import 'package:budgetme/features/transactions/data/transaction_models.dart';
 import 'package:budgetme/features/transactions/presentation/pages/add_expense_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,26 +20,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/auth_fakes.dart';
+import '../../support/categories_fakes.dart';
+import '../../support/groups_fakes.dart';
 import '../../support/page_harness.dart';
-
-class _CapturingSink implements ExpenseDraftSink {
-  final List<ExpenseDraft> drafts = <ExpenseDraft>[];
-  Object? failWith;
-
-  @override
-  Future<void> submit(ExpenseDraft draft) async {
-    if (failWith != null) throw failWith!;
-    drafts.add(draft);
-  }
-}
+import '../../support/plans_fakes.dart';
+import '../../support/transactions_fakes.dart';
 
 final _now = DateTime(2026, 3, 15, 10, 30);
 
-/// Pumps HOME_STUB with the Add Expense page pushed on top, so back-stack behaviour is real.
-Future<(GoRouter, ProviderContainer)> _open(
+class _Env {
+  _Env(this.router, this.container, this.cats, this.txns, this.plans);
+  final GoRouter router;
+  final ProviderContainer container;
+  final MockCategoriesRepository cats;
+  final MockTransactionsRepository txns;
+  final MockPlansRepository plans;
+}
+
+/// Pumps HOME_STUB with the Add Expense page pushed on top, so back-stack behaviour is real. `/transactions` is a
+/// stub so the post-save navigation can be asserted.
+Future<_Env> _open(
   WidgetTester tester, {
-  _CapturingSink? sink,
-  ReceiptPlaceholder? receipt,
+  String? group,
+  MockCategoriesRepository? cats,
 }) async {
   tester.view.physicalSize = const Size(430, 1700);
   tester.view.devicePixelRatio = 1;
@@ -45,20 +55,29 @@ Future<(GoRouter, ProviderContainer)> _open(
         builder: (_, __) => const Scaffold(body: Text('HOME_STUB')),
       ),
       GoRoute(
-        path: '/add-expense',
-        builder: (_, __) => AddExpensePage(initialReceipt: receipt),
+        path: '/transactions',
+        builder: (_, __) => const Scaffold(body: Text('ACTIVITY_STUB')),
       ),
       GoRoute(
-        path: '/receipt',
-        builder: (_, __) => const Scaffold(body: Text('RECEIPT_STUB')),
+        path: '/add-expense',
+        builder: (_, __) => const AddExpensePage(),
       ),
     ],
   );
+  final categories = cats ?? MockCategoriesRepository();
+  final txns = MockTransactionsRepository(categories: categories)
+    ..today = DateTime(2026, 3, 15);
+  final plans = MockPlansRepository(seedMonth: const PlanMonth(2026, 3));
   final container = ProviderContainer(overrides: [
     authSessionControllerProvider.overrideWith(() => FakeSession()),
     secureStorageProvider.overrideWithValue(FakeSecureStorage()),
     clockProvider.overrideWithValue(() => _now),
-    if (sink != null) expenseDraftSinkProvider.overrideWithValue(sink),
+    ...groupsOverrides(),
+    ...categoriesOverrides(categories),
+    ...plansOverrides(plans),
+    ...transactionsOverrides(repo: txns),
+    if (group != null)
+      selectedGroupIdProvider.overrideWith(() => PickedGroup(group)),
   ]);
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(
@@ -68,7 +87,7 @@ Future<(GoRouter, ProviderContainer)> _open(
   await tester.pumpAndSettle();
   router.push('/add-expense');
   await tester.pumpAndSettle();
-  return (router, container);
+  return _Env(router, container, categories, txns, plans);
 }
 
 Finder get _amountField => find.byType(TextField).first;
@@ -84,6 +103,9 @@ Future<void> _pickCategory(WidgetTester tester, String name) async {
   await tester.tap(find.bySemanticsLabel(name).first);
   await tester.pumpAndSettle();
 }
+
+Future<TransactionPage> _all(_Env e, [String group = 'g-personal']) =>
+    e.txns.list(group, TransactionFilters.none);
 
 void main() {
   setUpAll(loadRoboto);
@@ -112,16 +134,49 @@ void main() {
     });
   });
 
-  testWidgets('starts empty: Save enabled, no errors yet, date is today',
+  testWidgets(
+      'starts empty: real categories, date is today, no fake tags, Save enabled',
       (tester) async {
     await _open(tester);
     expect(_saveButton(tester).onPressed, isNotNull);
     expect(find.text('Enter an amount greater than ₹0.'), findsNothing);
     expect(find.text('Choose a category.'), findsNothing);
     expect(find.text('Today, 15 Mar 2026'), findsOneWidget);
-    expect(find.text('March 2026'),
-        findsOneWidget); // header subtitle follows the clock
-    expect(find.textContaining('28 May'), findsNothing);
+    expect(find.text('March 2026'), findsOneWidget);
+    expect(find.text('Saving to Personal'), findsOneWidget);
+    // categories come from the Categories API (the mock repository), not the old hard-coded list
+    expect(find.text('Housing & rent'), findsOneWidget);
+    expect(find.text('Groceries'), findsOneWidget);
+    expect(find.text('Dining out'), findsOneWidget);
+    expect(find.text('Shopping'), findsNothing);
+    expect(find.textContaining('Verified'), findsNothing);
+    // the old mock plan picker and budget-impact line are gone
+    expect(find.text('Budget plan'), findsNothing);
+    expect(find.textContaining('will be at'), findsNothing);
+  });
+
+  testWidgets('Receipt and Recurring are visibly disabled Coming soon',
+      (tester) async {
+    final e = await _open(tester);
+    expect(find.text('Coming soon'), findsNWidgets(2));
+    final semantics = tester.ensureSemantics();
+    for (final label in <String>[
+      'Recurring, coming soon',
+      'Add receipt (photo or PDF), coming soon',
+    ]) {
+      expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(hasEnabledState: true, isEnabled: false, isButton: true));
+    }
+    semantics.dispose();
+    // tapping them does nothing: no frequency chips, no navigation, no snack bar
+    await tester.tap(find.text('Recurring'));
+    await tester.tap(find.text('Add receipt (photo or PDF)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Add expense'), findsOneWidget);
+    expect((await _all(e)).items, isEmpty);
   });
 
   testWidgets('inline amount validation and numeric input filtering',
@@ -129,7 +184,6 @@ void main() {
     await _open(tester);
     await tester.enterText(_amountField, 'abc');
     await tester.pump();
-    expect(find.text('abc'), findsNothing); // letters are filtered out
     expect(tester.widget<TextField>(_amountField).controller!.text, isEmpty);
 
     await tester.enterText(_amountField, '0');
@@ -143,8 +197,6 @@ void main() {
     await tester.enterText(_amountField, '680.50');
     await tester.pump();
     expect(find.text('Use at most 2 decimal places'), findsNothing);
-    // amount ok but no category yet
-    expect(find.text('Choose a category.'), findsNothing); // shown on Save
     await tester.tap(find.text('Save Expense'));
     await tester.pump();
     expect(find.text('Choose a category.'), findsOneWidget);
@@ -155,70 +207,75 @@ void main() {
     expect(field.decoration!.prefixText, '₹ ');
   });
 
-  testWidgets('note longer than 200 chars is rejected', (tester) async {
-    await _open(tester);
+  testWidgets('note longer than 200 chars is rejected, newlines are filtered',
+      (tester) async {
+    final e = await _open(tester);
     await tester.enterText(_amountField, '10');
-    await _pickCategory(tester, 'Dining');
-    expect(_saveButton(tester).onPressed, isNotNull);
+    await _pickCategory(tester, 'Dining out');
+    await tester.enterText(_noteField, 'a\nb');
+    await tester.pump();
+    expect(tester.widget<TextField>(_noteField).controller!.text, 'ab');
     await tester.enterText(_noteField, 'x' * 201);
     await tester.pump();
     expect(find.text('Note must be at most 200 characters'), findsOneWidget);
     await tester.tap(find.text('Save Expense'));
     await tester.pump();
     expect(find.text('Expense saved'), findsNothing);
+    expect((await _all(e)).items, isEmpty);
   });
 
-  testWidgets('income/expense toggle swaps categories, labels and title',
+  testWidgets('income/expense toggle swaps the real categories and titles',
       (tester) async {
     await _open(tester);
-    await _pickCategory(tester, 'Dining');
-    // selected tile shows a check badge and is exposed as selected
+    await _pickCategory(tester, 'Dining out');
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Income'));
     await tester.pumpAndSettle();
     expect(find.text('Add income'), findsOneWidget);
     expect(find.text('Save Income'), findsOneWidget);
-    // the expense category was cleared because it does not apply to income: no tile is selected
-    expect(find.byIcon(Icons.check_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_rounded), findsNothing); // selection cleared
     expect(find.text('Salary'), findsOneWidget);
-    expect(find.text('Freelance'), findsOneWidget);
-    expect(find.text('Dining'), findsNothing);
+    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('Dining out'), findsNothing);
   });
 
-  testWidgets('save: hands the draft to the sink, shows success, pops',
+  testWidgets('hidden and archived categories are not offered', (tester) async {
+    final cats = MockCategoriesRepository();
+    await cats.hide('g-personal', 'sys-groceries');
+    final made = await cats.create('g-personal',
+        name: 'Old stuff', type: CategoryType.expense);
+    await cats.archive('g-personal', made.id);
+    await _open(tester, cats: cats);
+    expect(find.text('Groceries'), findsNothing);
+    expect(find.text('Old stuff'), findsNothing);
+    expect(find.text('Dining out'), findsOneWidget);
+  });
+
+  testWidgets(
+      'save: POSTs type, exact paise, category, chosen date and description; success goes to Activity',
       (tester) async {
-    final sink = _CapturingSink();
-    await _open(tester, sink: sink);
+    final e = await _open(tester);
     await tester.enterText(_amountField, '1,250.50');
     await _pickCategory(tester, 'Groceries');
     await tester.enterText(_noteField, '  Weekly shop  ');
-    await tester.tap(find.text('Recurring'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Weekly'));
-    await tester.pumpAndSettle();
-    expect(_saveButton(tester).onPressed, isNotNull);
-
     await tester.tap(find.text('Save Expense'));
     await tester.pumpAndSettle();
 
-    expect(find.text('HOME_STUB'), findsOneWidget); // popped
-    expect(find.text('Expense saved'), findsOneWidget); // SnackBar
-    expect(sink.drafts, hasLength(1));
-    final d = sink.drafts.single;
-    expect(d.type, MoneyEntryType.expense);
-    expect(d.amount, 1250.5);
-    expect(d.category.id, 'groceries');
-    expect(d.note, 'Weekly shop');
-    expect(d.recurring, isTrue);
-    expect(d.frequency, RecurrenceFrequency.weekly);
-    expect(d.date, DateTime(2026, 3, 15));
-    expect(d.plan.id, 'monthly');
+    expect(find.text('ACTIVITY_STUB'), findsOneWidget);
+    expect(find.text('Expense saved'), findsOneWidget);
+    expect(e.txns.calls, contains('create:g-personal'));
+    final rows = (await _all(e)).items;
+    expect(rows, hasLength(1));
+    expect(rows.single.type, CategoryType.expense);
+    expect(rows.single.amountPaise, 125050);
+    expect(rows.single.categoryId, 'sys-groceries');
+    expect(rows.single.description, 'Weekly shop');
+    expect(rows.single.date, DateTime(2026, 3, 15));
   });
 
-  testWidgets('income save wires type INCOME and the in-memory sink',
-      (tester) async {
-    final (_, container) = await _open(tester);
+  testWidgets('income save wires type INCOME', (tester) async {
+    final e = await _open(tester);
     await tester.tap(find.bySemanticsLabel('Income'));
     await tester.pumpAndSettle();
     await tester.enterText(_amountField, '85000');
@@ -226,30 +283,120 @@ void main() {
     await tester.tap(find.text('Save Income'));
     await tester.pumpAndSettle();
     expect(find.text('Income saved'), findsOneWidget);
-    final saved = container.read(savedEntriesProvider);
-    expect(saved, hasLength(1));
-    expect(saved.single.type, MoneyEntryType.income);
-    expect(saved.single.type.wire, 'INCOME');
-    expect(saved.single.signedAmount, 85000);
+    final row = (await _all(e)).items.single;
+    expect(row.type, CategoryType.income);
+    expect(row.amountPaise, 8500000);
+    expect(row.description, isNull);
   });
 
-  testWidgets('a failing sink keeps the user on the form with an error',
-      (tester) async {
-    final sink = _CapturingSink()..failWith = Exception('boom');
-    await _open(tester, sink: sink);
-    await tester.enterText(_amountField, '5');
-    await _pickCategory(tester, 'Dining');
+  testWidgets('a sub-category from More can be saved', (tester) async {
+    final e = await _open(tester);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restaurants'), findsOneWidget); // indented child row
+    await tester.tap(find.text('Restaurants'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.enterText(_amountField, '99');
     await tester.tap(find.text('Save Expense'));
     await tester.pumpAndSettle();
-    expect(find.text('HOME_STUB'), findsNothing);
-    expect(find.text('Add expense'), findsOneWidget);
-    expect(find.byType(SnackBar), findsOneWidget);
-    expect(_saveButton(tester).onPressed, isNotNull); // can retry
+    expect((await _all(e)).items.single.categoryId, 'sys-restaurants');
   });
 
-  testWidgets('date picker changes the date', (tester) async {
-    final sink = _CapturingSink();
-    await _open(tester, sink: sink);
+  testWidgets(
+      'after a save the plan summaries are invalidated (Budget reflects it)',
+      (tester) async {
+    final e = await _open(tester);
+    const key = PlanKey('g-personal', PlanMonth(2026, 3));
+    final sub = e.container.listen(currentPlanProvider(key), (_, __) {});
+    addTearDown(sub.close);
+    await e.container.read(currentPlanProvider(key).future);
+    final before = e.plans.calls.where((c) => c.startsWith('current:')).length;
+    await tester.enterText(_amountField, '5');
+    await _pickCategory(tester, 'Dining out');
+    await tester.tap(find.text('Save Expense'));
+    await tester.pumpAndSettle();
+    await e.container.read(currentPlanProvider(key).future);
+    final after = e.plans.calls.where((c) => c.startsWith('current:')).length;
+    expect(after, greaterThan(before));
+  });
+
+  group('failures keep the user on the form', () {
+    Future<void> fill(WidgetTester tester) async {
+      await tester.enterText(_amountField, '5');
+      await _pickCategory(tester, 'Dining out');
+      await tester.tap(find.text('Save Expense'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('400 shows the server message and keeps the form',
+        (tester) async {
+      final e = await _open(tester);
+      e.txns.failNext =
+          const TransactionValidationFailure('amount must be more than 0');
+      await fill(tester);
+      expect(find.text('ACTIVITY_STUB'), findsNothing);
+      expect(find.text('amount must be more than 0'), findsOneWidget);
+      expect(_saveButton(tester).onPressed, isNotNull); // can retry
+      await tester.tap(find.text('Save Expense'));
+      await tester.pumpAndSettle();
+      expect(find.text('ACTIVITY_STUB'), findsOneWidget); // retry works
+    });
+
+    testWidgets('409 archived category: dialog, selection cleared',
+        (tester) async {
+      final e = await _open(tester);
+      e.txns.failNext =
+          const TransactionConflictFailure('That category is archived');
+      await fill(tester);
+      expect(find.text('This cannot be done yet'), findsOneWidget);
+      expect(find.text('That category is archived'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_rounded), findsNothing);
+      expect(find.text('Add expense'), findsOneWidget);
+    });
+
+    testWidgets('404 category: message shown, selection cleared',
+        (tester) async {
+      final e = await _open(tester);
+      e.txns.failNext = const TransactionNotFoundFailure('Category not found');
+      await fill(tester);
+      expect(find.text('Category not found'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsNothing);
+    });
+
+    testWidgets('403: Not allowed dialog with the role hint', (tester) async {
+      final e = await _open(tester);
+      e.txns.failNext = const TransactionForbiddenFailure(
+          'You do not have permission to do this in this group');
+      await fill(tester);
+      expect(find.text('Not allowed'), findsOneWidget);
+      expect(
+          find.textContaining('Your role may have changed.'), findsOneWidget);
+    });
+
+    testWidgets('404 group: the user is told and the selection resets',
+        (tester) async {
+      final e = await _open(tester);
+      e.txns.failNext = const TransactionNotFoundFailure('Group not found');
+      await fill(tester);
+      expect(find.text('That group is no longer available to you.'),
+          findsOneWidget);
+    });
+
+    testWidgets('network error shows a snack bar', (tester) async {
+      final e = await _open(tester);
+      e.txns.failNext = const TransactionUnavailableFailure(
+          'Could not connect to the server.');
+      await fill(tester);
+      expect(find.text('Could not connect to the server.'), findsOneWidget);
+      expect(find.text('Add expense'), findsOneWidget);
+    });
+  });
+
+  testWidgets('date picker changes the date that is sent', (tester) async {
+    final e = await _open(tester);
     await tester.tap(find.bySemanticsLabel(RegExp('^Date:')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('10'));
@@ -257,32 +404,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('10 Mar 2026'), findsOneWidget);
     await tester.enterText(_amountField, '5');
-    await _pickCategory(tester, 'Dining');
+    await _pickCategory(tester, 'Dining out');
     await tester.tap(find.text('Save Expense'));
     await tester.pumpAndSettle();
-    expect(sink.drafts.single.date, DateTime(2026, 3, 10));
+    expect((await _all(e)).items.single.date, DateTime(2026, 3, 10));
   });
 
-  testWidgets('v2: Add receipt opens the Receipt screen', (tester) async {
-    await _open(tester);
-    await tester.tap(find.bySemanticsLabel('Add receipt (photo or PDF)'));
+  testWidgets('a VIEWER cannot add: read-only state, no Save', (tester) async {
+    final e = await _open(tester, group: 'g-flat');
+    expect(find.text('View only'), findsOneWidget);
+    expect(find.textContaining('Viewer'), findsWidgets);
+    expect(find.text('Save Expense'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(e.txns.calls.where((c) => c.startsWith('create')), isEmpty);
+  });
+
+  testWidgets('category load error shows Retry and recovers', (tester) async {
+    final cats = MockCategoriesRepository();
+    await _open(tester, cats: cats);
+    cats.failure = const CategoryUnavailableFailure('Categories are down');
+    await tester.tap(find.bySemanticsLabel('Income'));
     await tester.pumpAndSettle();
-    expect(find.text('RECEIPT_STUB'), findsOneWidget);
+    expect(find.text('Categories are down'), findsOneWidget);
+    cats.failure = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salary'), findsOneWidget);
   });
 
   group('UX-THEME-9 states', () {
     testWidgets('Save on an empty form shows both messages, with icons',
         (tester) async {
-      final sink = _CapturingSink();
-      await _open(tester, sink: sink);
+      final e = await _open(tester);
       await tester.tap(find.text('Save Expense'));
       await tester.pump();
       expect(find.text('Enter an amount greater than ₹0.'), findsOneWidget);
       expect(find.text('Choose a category.'), findsOneWidget);
       expect(find.byIcon(Icons.error_outline_rounded), findsNWidgets(2));
-      expect(find.text('Tap to edit'), findsNothing);
-      expect(sink.drafts, isEmpty);
-      // Description is optional and never errors.
+      expect(e.txns.calls.where((c) => c.startsWith('create')), isEmpty);
       expect(find.text('Description (optional)'), findsOneWidget);
     });
 
@@ -293,64 +452,11 @@ void main() {
       await tester.enterText(_amountField, '5');
       await tester.pump();
       expect(find.text('Enter an amount greater than ₹0.'), findsNothing);
-      await _pickCategory(tester, 'Dining');
+      await _pickCategory(tester, 'Dining out');
       expect(find.text('Choose a category.'), findsNothing);
     });
 
-    testWidgets('category tiles (v2): 7 + More in a 4-column grid, radio group',
-        (tester) async {
-      await _open(tester);
-      expect(find.text('More'), findsOneWidget);
-      expect(find.text('Shopping'), findsOneWidget); // v2: up to 7 tiles shown
-      await _pickCategory(tester, 'Dining');
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
-      expect(find.text('Shopping'), findsNWidgets(2)); // grid + picker sheet
-      await tester.tap(find.text('Shopping').last);
-      await tester.pumpAndSettle();
-      // the picked category is surfaced in the grid
-      expect(find.text('Shopping'), findsOneWidget);
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    });
-
-    testWidgets('recurring shows frequency chips and Ends', (tester) async {
-      await _open(tester);
-      expect(find.text('Daily'), findsNothing);
-      await tester.tap(find.text('Recurring'));
-      await tester.pumpAndSettle();
-      for (final l in <String>['Daily', 'Weekly', 'Monthly', 'Yearly']) {
-        expect(find.text(l), findsOneWidget);
-      }
-      expect(find.text('Ends'), findsOneWidget);
-      expect(find.text('Never'), findsOneWidget);
-    });
-
-    testWidgets('receipt drop area text and attached row', (tester) async {
-      await _open(tester,
-          receipt: const ReceiptPlaceholder('receipt_pizza_palace.jpg', 1258291));
-      expect(find.text('receipt_pizza_palace.jpg'), findsOneWidget);
-      expect(find.text('1.2 MB'), findsOneWidget);
-      await tester.tap(find.byTooltip('Remove receipt'));
-      await tester.pumpAndSettle();
-      expect(find.text('Add receipt (photo or PDF)'), findsOneWidget);
-      expect(
-          find.text(
-              'Placeholder: capture and upload arrive with the receipts module'),
-          findsOneWidget);
-    });
-
-    testWidgets('receipt over 10 MB shows the error', (tester) async {
-      await _open(tester,
-          receipt: const ReceiptPlaceholder('big.pdf', 11 * 1024 * 1024));
-      expect(
-          find.text('That file is larger than 10 MB. Choose a smaller photo or PDF.'),
-          findsOneWidget);
-      expect(find.text('Add receipt (photo or PDF)'), findsOneWidget);
-    });
-
-    testWidgets('header: Close top-left, month pill, no bottom nav',
-        (tester) async {
+    testWidgets('header: Close top-left, month pill', (tester) async {
       await _open(tester);
       expect(find.byTooltip('Close'), findsOneWidget);
       expect(find.text('March 2026'), findsOneWidget);
@@ -400,26 +506,13 @@ void main() {
     });
 
     testWidgets('saved form does not ask when leaving', (tester) async {
-      await _open(tester, sink: _CapturingSink());
+      await _open(tester);
       await tester.enterText(_amountField, '5');
-      await _pickCategory(tester, 'Dining');
+      await _pickCategory(tester, 'Dining out');
       await tester.tap(find.text('Save Expense'));
       await tester.pumpAndSettle();
       expect(find.text('Discard changes?'), findsNothing);
-      expect(find.text('HOME_STUB'), findsOneWidget);
+      expect(find.text('ACTIVITY_STUB'), findsOneWidget);
     });
-  });
-
-  testWidgets('v2 layout: Expense first, amount caption, inline budget impact',
-      (tester) async {
-    await _open(tester);
-    expect(find.text('Add expense'), findsOneWidget);
-    expect(find.text('Amount in rupees'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('Expense')).dx,
-        lessThan(tester.getTopLeft(find.text('Income')).dx));
-    await tester.enterText(_amountField, '500');
-    await _pickCategory(tester, 'Dining');
-    expect(find.textContaining('Dining will be at'), findsOneWidget);
-    expect(find.textContaining('after this'), findsOneWidget);
   });
 }

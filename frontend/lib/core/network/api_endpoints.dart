@@ -45,4 +45,12 @@ class ApiEndpoints {
       '/api/v1/groups/$groupId/plans/$planId/allocations/$categoryId';
   static String groupPlanSummary(String groupId, String planId) =>
       '/api/v1/groups/$groupId/plans/$planId/summary';
+
+  /// Transactions (income and expense) of one group (docs/transactions/TRANSACTIONS_API.md).
+  static String groupTransactions(String groupId) =>
+      '/api/v1/groups/$groupId/transactions';
+  static String groupTransactionsSummary(String groupId) =>
+      '/api/v1/groups/$groupId/transactions/summary';
+  static String groupTransaction(String groupId, String id) =>
+      '/api/v1/groups/$groupId/transactions/$id';
 }

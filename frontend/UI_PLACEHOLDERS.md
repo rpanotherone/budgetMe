@@ -22,12 +22,11 @@ the app (FE-042); they are reachable only by deep link until their module ships.
 | notifications/notifications_page.dart | Notification settings, Mark all read, Alerts/Insights/System filters, View budget, Dismiss | channel prefs, read state, filters, actions | Module 7 notifications |
 | reports/reports_page.dart | Previous month, quarter, Custom range | switch the report period | Module 9 reports |
 | sync/sync_status_page.dart | Sync when online, Keep mine, Use server | manual sync, conflict resolution | Module 13 offline sync |
-| transactions/add_expense_page.dart | Attach receipt | capture/upload a receipt (max 10 MB) | Module 10 receipts |
-| transactions/transactions_page.dart | More filters | category/date/amount filters | Module 5 transactions |
+| transactions/add_expense_page.dart | Recurring, Add receipt (both disabled, tagged "Coming soon") | repeat rule; capture/upload a receipt (max 10 MB) | Modules 8 and 10 recurring, receipts |
 | users/profile_page.dart | Currency, Notification preferences, Language, Change Password | edit those settings | Module 16 extras / auth change-password endpoint |
 
-Mock-backed data (replace with repositories when the module ships): Home dashboard and Transactions list
-(`features/home/data/dashboard_repository.dart`, `features/transactions/data/transactions_repository.dart`, previewable
-with `?mock=loading|empty|error|overBudget|data` in non-release builds), mock categories/plans
-(`features/categories/data/mock_categories.dart`, still used by Add expense), Group split, Loans, Investments, Reports, Sync,
+Mock-backed data (replace with repositories when the module ships): Home dashboard
+(`features/home/data/dashboard_repository.dart`, previewable
+with `?mock=loading|empty|error|overBudget|data` in non-release builds), mock categories/plans for Home
+(`features/categories/data/mock_categories.dart`, still used by Home; Activity and Add expense now use the Transactions and Categories APIs), Group split, Loans, Investments, Reports, Sync,
 Notifications pages (static sample data, amounts shown with the shared INR formatter or `₹` literals).
