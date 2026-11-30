@@ -11,8 +11,8 @@ Decided 2026-11-28: the team is focused on the MVP. Items here are good ideas th
 | G-4 | Rejoin after leave/removal | Allowed straight away with the current code (rotating the code blocks them) | Optional block list or "removed users cannot rejoin until invited" |
 | G-5 | Account deletion | Not built; the FK blocks deleting a user who owns a personal group | Delete-account flow must archive/transfer the user's groups first |
 | G-6 | Other invite channels | Shareable code only | Email / phone invites (service is built so they can be added without a rewrite) |
-| G-7 | Join rate limit on live Redis | Tested against the in-memory store only | Add an integration test against real Redis 7.4 |
-| G-8 | Registration-transaction failure test | Covered by a unit test only | Add an integration test that forces a failure inside the real transaction |
+| G-7 | Join rate limit on live Redis | DONE (17-lite): `GroupJoinRedisE2ETest` runs against real Redis | - |
+| G-8 | Registration-transaction failure test | DONE (17-lite): `RegistrationFailureE2ETest` forces a DB failure inside the real transaction | - |
 
 ## Frontend / UI redesign v2 (from the 2026-11 test rounds)
 | # | Item | Notes |

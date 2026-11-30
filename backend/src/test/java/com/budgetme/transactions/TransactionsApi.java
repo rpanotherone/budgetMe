@@ -57,6 +57,7 @@ final class TransactionsApi implements AutoCloseable {
                 "--spring.datasource.username=" + db.user(),
                 "--spring.datasource.password=" + db.password(),
                 "--server.port=0",
+                "--budgetme.security.rate-limiter.enabled=false", // suites that are not about rate limiting share one IP
                 "--spring.main.banner-mode=off",
                 "--spring.jpa.show-sql=false",
                 "--logging.level.com.budgetme=WARN",

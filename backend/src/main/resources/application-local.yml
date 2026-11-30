@@ -10,6 +10,12 @@ spring:
   jpa:
     show-sql: true
 
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+
 logging:
   level:
     com.budgetme: DEBUG

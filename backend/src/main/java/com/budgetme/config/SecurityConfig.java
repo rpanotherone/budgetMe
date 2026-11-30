@@ -2,6 +2,7 @@ package com.budgetme.config;
 
 import com.budgetme.auth.security.ApiSecurityErrorHandler;
 import com.budgetme.auth.security.JwtAuthenticationFilter;
+import com.budgetme.auth.security.RateLimitFilter;
 import com.budgetme.config.properties.BudgetMeProperties;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -26,14 +27,17 @@ public class SecurityConfig {
 
     private final String apiBasePath;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final ApiSecurityErrorHandler securityErrorHandler;
 
     public SecurityConfig(
             @Value("${budgetme.api.base-path:/api/v1}") String apiBasePath,
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            RateLimitFilter rateLimitFilter,
             ApiSecurityErrorHandler securityErrorHandler) {
         this.apiBasePath = normalizeBasePath(apiBasePath);
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.rateLimitFilter = rateLimitFilter;
         this.securityErrorHandler = securityErrorHandler;
     }
 
@@ -52,8 +56,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, apiBasePath + "/auth/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        // OpenAPI/Swagger routes exist only when springdoc is enabled (off by default outside local).
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(rateLimitFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 

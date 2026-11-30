@@ -41,6 +41,14 @@ public class GroupInviteServiceImpl implements GroupInviteService {
     private final GroupValidator validator;
     private final GroupMapper mapper;
 
+    /** Optional (setter-injected so unit tests that construct the service directly keep working). */
+    private com.budgetme.audit.service.SecurityAuditService audit;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAudit(com.budgetme.audit.service.SecurityAuditService audit) {
+        this.audit = audit;
+    }
+
     public GroupInviteServiceImpl(CurrentUserService currentUserService, GroupAccessService accessService,
             GroupMemberService memberService, GroupRepository groupRepository, GroupMemberRepository memberRepository,
             InviteCodeGenerator inviteCodeGenerator, GroupJoinThrottle joinThrottle, GroupValidator validator,
@@ -74,6 +82,10 @@ public class GroupInviteServiceImpl implements GroupInviteService {
         GroupMember member = memberService.addMember(group, user, MemberRole.VIEWER, null);
         long count = memberRepository.countByGroupId(group.getId());
         log.info("group.joined groupId={} userId={}", group.getId(), user.getId());
+        if (audit != null) {
+            audit.success(com.budgetme.audit.service.SecurityAuditService.GROUP_JOIN, user.getId(), group.getId(), null,
+                    clientIp);
+        }
         return new JoinResult(mapper.toResponse(group, member.getRole(), count), true);
     }
 
