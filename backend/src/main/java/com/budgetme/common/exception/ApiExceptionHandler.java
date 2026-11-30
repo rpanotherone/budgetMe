@@ -24,6 +24,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    /** Optional hook (see ErrorReporter); absent when the advice is built without the Spring context. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.budgetme.common.monitoring.ErrorReporter errorReporter;
+
     @ExceptionHandler(FeatureNotImplementedException.class)
     public ResponseEntity<ApiResponse<Void>> handleFeatureNotImplemented(FeatureNotImplementedException ex) {
         return ResponseEntity
@@ -126,7 +130,7 @@ public class ApiExceptionHandler {
      * the security layer (401/403 handlers) answers them.
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception ex) throws Exception {
+    public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception ex, jakarta.servlet.http.HttpServletRequest request) throws Exception {
         if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
             throw ex;
         }
@@ -137,6 +141,14 @@ public class ApiExceptionHandler {
                     .body(ApiResponse.failure(resolved == null ? "Request failed" : resolved.getReasonPhrase()));
         }
         LoggerFactory.getLogger(ApiExceptionHandler.class).error("Unhandled exception", ex);
+        if (errorReporter != null) {
+            try {
+                errorReporter.report(ex, request.getMethod() + " " + request.getRequestURI());
+            } catch (RuntimeException reporterFailed) {
+                LoggerFactory.getLogger(ApiExceptionHandler.class).warn("Error reporter failed: {}",
+                        reporterFailed.getClass().getSimpleName());
+            }
+        }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure("Unexpected error. Please try again later."));
     }
