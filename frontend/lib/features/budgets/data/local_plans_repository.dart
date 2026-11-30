@@ -21,7 +21,7 @@ const String _duplicate = 'Each category can appear only once in a plan';
 const String _categoryArchived = 'This category is archived and cannot get a new allocation';
 const String _categoryHidden = 'This category is hidden and cannot get a new allocation';
 const String _noPlan = 'No plan for this month';
-const String _monthFormat = 'month must look like YYYY-MM (for example 2026-11)';
+const String _monthFormat = 'month must look like YYYY-MM (for example YYYY-MM)';
 
 /// One spend line: [categoryId] is null for a transaction without a category.
 class SpendRow {
