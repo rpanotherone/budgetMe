@@ -22,7 +22,7 @@ class FlywayMigrationTest {
 
     private static final List<String> TABLES = List.of("users", "groups", "group_members", "categories", "plans",
             "budget_allocations", "transactions", "investments", "loans", "notifications", "sync_log", "audit_log",
-            "category_group_settings");
+            "category_group_settings", "security_audit_event");
 
     private ScratchDb db;
 
@@ -75,9 +75,9 @@ class FlywayMigrationTest {
     void appliesCleanlyAndRecordsHistory() throws SQLException {
         var result = flyway(false).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(6);
+        assertThat(result.migrationsExecuted).isEqualTo(7);
         assertThat(col("select version || '|' || success from flyway_schema_history where version is not null order by installed_rank"))
-                .containsExactly("1|true", "2|true", "3|true", "4|true", "5|true", "6|true");
+                .containsExactly("1|true", "2|true", "3|true", "4|true", "5|true", "6|true", "7|true");
         assertThat(flyway(false).info().current().getState()).isEqualTo(MigrationState.SUCCESS);
     }
 
@@ -90,7 +90,7 @@ class FlywayMigrationTest {
                 "txn_type", "sync_operation", "notification_channel");
         assertThat(col("select count(*) from information_schema.columns where column_name='id' and "
                 + "data_type='uuid' and column_default like '%gen_random_uuid()%' and table_schema='public'"))
-                .containsExactly("13");
+                .containsExactly("14");
     }
 
     @Test
@@ -146,7 +146,7 @@ class FlywayMigrationTest {
         flyway(false).migrate();
         var second = flyway(false).migrate();
         assertThat(second.migrationsExecuted).isZero();
-        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("6");
+        assertThat(col("select count(*) from flyway_schema_history")).containsExactly("7");
     }
 
     @Test
@@ -157,9 +157,9 @@ class FlywayMigrationTest {
         exec("insert into users(email,password_hash) values('legacy@x.com','h')");
         var result = flyway(true).migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isEqualTo(5); // V1 baselined, V2 to V6 run
-        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3", "4", "5", "6");
-        assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL", "SQL", "SQL", "SQL", "SQL");
+        assertThat(result.migrationsExecuted).isEqualTo(6); // V1 baselined, V2 to V7 run
+        assertThat(col("select version from flyway_schema_history order by installed_rank")).containsExactly("1", "2", "3", "4", "5", "6", "7");
+        assertThat(col("select type from flyway_schema_history order by installed_rank")).containsExactly("BASELINE", "SQL", "SQL", "SQL", "SQL", "SQL", "SQL");
         assertThat(col("select count(*) from groups where type='PERSONAL'")).containsExactly("1"); // V3 backfill ran
     }
 

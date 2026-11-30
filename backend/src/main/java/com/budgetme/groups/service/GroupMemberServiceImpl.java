@@ -44,6 +44,14 @@ public class GroupMemberServiceImpl implements GroupMemberService {
     private final GroupValidator validator;
     private final GroupMapper mapper;
 
+    /** Optional (setter-injected so unit tests that construct the service directly keep working). */
+    private com.budgetme.audit.service.SecurityAuditService audit;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAudit(com.budgetme.audit.service.SecurityAuditService audit) {
+        this.audit = audit;
+    }
+
     public GroupMemberServiceImpl(CurrentUserService currentUserService, GroupAccessService accessService,
             GroupMemberRepository memberRepository, GroupValidator validator, GroupMapper mapper) {
         this.currentUserService = currentUserService;
@@ -81,6 +89,10 @@ public class GroupMemberServiceImpl implements GroupMemberService {
             memberRepository.saveAndFlush(target);
             log.info("group.member.role_changed groupId={} actorId={} targetId={} role={}", groupId, user.getId(),
                     targetUserId, newRole);
+            if (audit != null) {
+                audit.success(com.budgetme.audit.service.SecurityAuditService.GROUP_ROLE_CHANGE, user.getId(), groupId,
+                        targetUserId, null);
+            }
         }
         return mapper.toMember(target, true);
     }
@@ -104,6 +116,11 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         memberRepository.delete(target);
         log.info("group.member.{} groupId={} actorId={} targetId={}", self ? "left" : "removed", groupId, user.getId(),
                 targetUserId);
+        if (audit != null) {
+            audit.success(self ? com.budgetme.audit.service.SecurityAuditService.GROUP_LEAVE
+                    : com.budgetme.audit.service.SecurityAuditService.GROUP_MEMBER_REMOVED,
+                    user.getId(), groupId, targetUserId, null);
+        }
     }
 
     @Override

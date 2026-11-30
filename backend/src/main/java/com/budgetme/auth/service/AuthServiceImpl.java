@@ -1,5 +1,6 @@
 package com.budgetme.auth.service;
 
+import com.budgetme.audit.service.SecurityAuditService;
 import com.budgetme.auth.dto.AuthTokenResponse;
 import com.budgetme.auth.dto.ForgotPasswordRequest;
 import com.budgetme.auth.dto.LoginRequest;
@@ -69,6 +70,13 @@ public class AuthServiceImpl implements AuthService {
     private final String dummyPasswordHash;
     private final BudgetMeProperties properties;
     private final SecureRandom secureRandom = new SecureRandom();
+    /** Optional (setter-injected so direct construction in unit tests keeps working): null = no audit. */
+    private SecurityAuditService audit;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAudit(SecurityAuditService audit) {
+        this.audit = audit;
+    }
 
     public AuthServiceImpl(
             UserRepository userRepository,
@@ -138,9 +146,15 @@ public class AuthServiceImpl implements AuthService {
         } catch (UnauthorizedException failed) {
             // wrong password, unknown, inactive, control characters: all counted identically
             loginThrottle.recordFailure(identifier, ip);
+            if (audit != null) {
+                audit.failure(SecurityAuditService.LOGIN, null, ip);
+            }
             throw failed;
         }
         loginThrottle.recordSuccess(identifier, ip);
+        if (audit != null) {
+            audit.success(SecurityAuditService.LOGIN, user.getId(), null, null, ip);
+        }
         return createTokenResponse(user);
     }
 
@@ -310,8 +324,13 @@ public class AuthServiceImpl implements AuthService {
         // Remaining lifetime, read just before the consume, so a failed reset can put the token back with it.
         Duration remaining = verificationCodeStore.remainingTtl(resetKey).orElse(RESET_TOKEN_TTL);
         // Consume FIRST (atomic, single use): this is what keeps concurrent use of one token to exactly one success.
-        String userId = verificationCodeStore.consume(resetKey)
-                .orElseThrow(() -> new BadRequestException("Password reset token is invalid or expired"));
+        String userId = verificationCodeStore.consume(resetKey).orElse(null);
+        if (userId == null) {
+            if (audit != null) {
+                audit.failure(SecurityAuditService.PASSWORD_RESET, null, null);
+            }
+            throw new BadRequestException("Password reset token is invalid or expired");
+        }
         UUID id;
         try {
             id = UUID.fromString(userId);
@@ -335,6 +354,9 @@ public class AuthServiceImpl implements AuthService {
                 throw unavailable;
             }
             throw new SessionStoreUnavailableException("Session store unavailable");
+        }
+        if (audit != null) {
+            audit.success(SecurityAuditService.PASSWORD_RESET, id, null, null, null);
         }
         return new PasswordResetResponse(true, null);
     }
@@ -368,6 +390,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void logout(LogoutRequest request) {
         refreshTokenStore.revoke(request.refreshToken().trim());
+        if (audit != null) {
+            audit.success(SecurityAuditService.LOGOUT, null, null, null, null);
+        }
     }
 
     private AuthTokenResponse createTokenResponse(User user) {

@@ -42,6 +42,14 @@ public class GroupServiceImpl implements GroupService {
     private final GroupValidator validator;
     private final GroupMapper mapper;
 
+    /** Optional (setter-injected so unit tests that construct the service directly keep working). */
+    private com.budgetme.audit.service.SecurityAuditService audit;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAudit(com.budgetme.audit.service.SecurityAuditService audit) {
+        this.audit = audit;
+    }
+
     public GroupServiceImpl(CurrentUserService currentUserService, GroupAccessService accessService,
             GroupRepository groupRepository, GroupMemberRepository memberRepository,
             InviteCodeGenerator inviteCodeGenerator, GroupValidator validator, GroupMapper mapper) {
@@ -126,5 +134,8 @@ public class GroupServiceImpl implements GroupService {
         group.setDeletedAt(OffsetDateTime.now());
         groupRepository.saveAndFlush(group);
         log.info("group.deleted groupId={} actorId={}", groupId, user.getId());
+        if (audit != null) {
+            audit.success(com.budgetme.audit.service.SecurityAuditService.GROUP_DELETE, user.getId(), groupId, null, null);
+        }
     }
 }
