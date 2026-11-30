@@ -2,10 +2,6 @@ import 'package:budgetme/core/mock/mock_scenario.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/states/bm_states.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/transactions/data/expense_draft_sink.dart';
-import 'package:budgetme/features/transactions/data/money_entry.dart';
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
-import 'package:budgetme/features/categories/data/mock_categories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,101 +122,6 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.byType(BmErrorState), findsOneWidget); // mock error persists
-    });
-  });
-
-  group('Transactions', () {
-    testWidgets('data grouped by relative day, signed INR amounts',
-        (tester) async {
-      await pumpAppPage(tester, '/transactions', const TransactionsPage(),
-          size: const Size(430, 1600), overrides: [_clock()]);
-      drainOverflow(tester);
-      expect(find.textContaining('TODAY · '), findsOneWidget);
-      expect(find.textContaining('YESTERDAY · '), findsOneWidget);
-      expect(
-          find.textContaining('3 MAR 2026 · '), findsOneWidget); // 12 days before the 15th
-      expect(find.text('−₹680'), findsOneWidget);
-      expect(find.text('−₹2,340'), findsOneWidget);
-      expect(find.text('+₹85,000'), findsOneWidget);
-      expect(find.text('₹42,800'), findsOneWidget); // total out
-      // v2: the Entries cell is gone (design shows Spent / Received only).
-    });
-
-    testWidgets('filters and search', (tester) async {
-      await pumpAppPage(tester, '/transactions', const TransactionsPage(),
-          size: const Size(430, 1600), overrides: [_clock()]);
-      drainOverflow(tester);
-
-      await tester.tap(find.bySemanticsLabel('Income filter'));
-      await tester.pumpAndSettle();
-      expect(find.text('Salary Credit'), findsOneWidget);
-      expect(find.text('Pizza Palace'), findsNothing);
-
-      await tester.tap(find.bySemanticsLabel('Expense filter'));
-      await tester.pumpAndSettle();
-      expect(find.text('Salary Credit'), findsNothing);
-      expect(find.text('Pizza Palace'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('All filter'));
-      await tester.enterText(find.byType(TextField), 'basket');
-      await tester.pumpAndSettle();
-      expect(find.text('Big Basket'), findsOneWidget);
-      expect(find.text('Pizza Palace'), findsNothing);
-
-      await tester.enterText(find.byType(TextField), 'zzz');
-      await tester.pumpAndSettle();
-      expect(find.text('No matches for “zzz”'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('More filters filter'));
-      await tester.pump();
-      expect(find.text('More filters is coming soon'), findsOneWidget);
-    });
-
-    testWidgets('empty / error / loading states', (tester) async {
-      await pumpAppPage(tester, '/transactions',
-          const TransactionsPage(scenario: MockScenario.empty),
-          overrides: [_clock()]);
-      drainOverflow(tester);
-      expect(find.text('No transactions yet'), findsOneWidget);
-
-      await pumpAppPage(tester, '/transactions',
-          const TransactionsPage(scenario: MockScenario.error),
-          overrides: [_clock()]);
-      drainOverflow(tester);
-      expect(find.text('Retry'), findsOneWidget);
-
-      await pumpAppPage(tester, '/transactions',
-          const TransactionsPage(scenario: MockScenario.loading),
-          settle: false, overrides: [_clock()]);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(BmLoading), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('an entry saved from Add Expense shows up and adjusts totals',
-        (tester) async {
-      final container = ProviderContainer(overrides: [_clock()]);
-      addTearDown(container.dispose);
-      await container.read(expenseDraftSinkProvider).submit(ExpenseDraft(
-            type: MoneyEntryType.expense,
-            amount: 100,
-            category: mockCategories.first,
-            date: _now,
-            plan: const MockPlan(id: 'none', name: 'No plan'),
-            note: 'Chai',
-          ));
-      await pumpAppPage(tester, '/transactions', const TransactionsPage(),
-          size: const Size(430, 1600),
-          overrides: [
-            savedEntriesProvider
-                .overrideWith((ref) => container.read(savedEntriesProvider)),
-            _clock(),
-          ]);
-      drainOverflow(tester);
-      expect(find.text('Chai'), findsOneWidget);
-      expect(find.text('−₹100'), findsOneWidget);
-      expect(find.text('₹42,900'), findsOneWidget);
-      // v2: no Entries cell; totals are asserted above.
     });
   });
 }

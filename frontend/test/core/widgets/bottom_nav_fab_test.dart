@@ -1,5 +1,8 @@
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
+import '../../support/categories_fakes.dart';
+import '../../support/groups_fakes.dart';
+import '../../support/transactions_fakes.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +44,9 @@ void main() {
           ProviderScope(
             overrides: [
               authSessionControllerProvider.overrideWith(() => _NoSession()),
+              ...groupsOverrides(),
+              ...categoriesOverrides(),
+              ...transactionsOverrides(),
             ],
             child: MaterialApp.router(routerConfig: router),
           ),
@@ -83,6 +89,9 @@ void _fabA11yAndClearanceTests() {
         ProviderScope(
           overrides: [
             authSessionControllerProvider.overrideWith(() => _NoSession()),
+            ...groupsOverrides(),
+            ...categoriesOverrides(),
+            ...transactionsOverrides(),
           ],
           child: MaterialApp.router(
             routerConfig: _router(entry.key, entry.value),
@@ -122,6 +131,9 @@ void _fabA11yAndClearanceTests() {
         ProviderScope(
           overrides: [
             authSessionControllerProvider.overrideWith(() => _NoSession()),
+            ...groupsOverrides(),
+            ...categoriesOverrides(),
+            ...transactionsOverrides(),
           ],
           child: MaterialApp.router(
             routerConfig: _router(entry.key, entry.value),

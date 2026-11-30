@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/page_harness.dart';
+import '../../support/transactions_fakes.dart';
 
 /// Conformance with the approved UX-THEME-7 (Home) and UX-THEME-8 (Transactions) frames.
 void main() {
@@ -84,6 +85,7 @@ void main() {
           size: const Size(430, 1600), overrides: overrides);
       drainOverflow(tester);
       await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.text('No matches for “zzz”'), findsOneWidget);
       expect(find.text('Try a different word or clear the filters.'),
@@ -95,23 +97,22 @@ void main() {
     });
 
     testWidgets('empty: approved copy and Add expense action', (tester) async {
-      await pumpAppPage(tester, '/transactions',
-          const TransactionsPage(scenario: MockScenario.empty),
-          overrides: overrides);
+      await pumpAppPage(tester, '/transactions', const TransactionsPage(),
+          overrides: [...overrides, ...transactionsOverrides(seeded: false)]);
       drainOverflow(tester);
       expect(
           find.text('Add your first expense to see it here.'), findsOneWidget);
       expect(find.text('Add expense'), findsWidgets);
     });
-
-    testWidgets('rows carry meta text with a decorative glyph and are grouped',
+    testWidgets(
+        'rows are grouped by day and show no fake Receipt / Recurring / Verified tags',
         (tester) async {
       await pumpAppPage(tester, '/transactions', const TransactionsPage(),
           size: const Size(430, 1600), overrides: overrides);
       drainOverflow(tester);
-      expect(find.text('Receipt'), findsOneWidget);
-      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.autorenew_rounded), findsOneWidget);
+      expect(find.text('Receipt'), findsNothing);
+      expect(find.text('Recurring'), findsNothing);
+      expect(find.text('Verified'), findsNothing);
       expect(find.textContaining('TODAY · '), findsOneWidget);
       expect(find.textContaining('YESTERDAY · '), findsOneWidget);
     });
