@@ -32,7 +32,7 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 14 | Rules engine | feature/rules-engine | ⬜ | ⬜ | ⬜ | ⬜ |
 | 15 | AI insights | feature/ai-insights | ⬜ | ⬜ | ⬜ | ⬜ |
 | 16 | SMS/WhatsApp OTP, icon manager, configurable widgets | feature/extras | ⬜ | ⬜ | ⬜ | ⬜ |
-| 17 | Production readiness (rate limit, audit, Swagger, Dockerfile, CI, coverage) | feature/prod-readiness | ⬜ | ⬜ | ⬜ | ⬜ |
+| 17 | Production readiness: **17-lite done** on feature/prod-lite (rate limit, audit log, Swagger, Dockerfile + compose, CI, G-7/G-8 tests, release checklist); full module (coverage gates, load test, hardening review) stays phase 2 | feature/prod-lite | ✅ | ✅ | ⬜ | ⬜ |
 
 ## P0 CLOSED - 2026-10-13
 Integration branch `v_0.0.1`; hardening merge commit `6634f8b` (merge of `feature/p0-hardening` @ c0e641d); local tag `p0-complete`. Nothing pushed.
