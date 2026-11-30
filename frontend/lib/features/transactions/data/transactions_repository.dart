@@ -1,137 +1,175 @@
-import 'dart:async';
-
-import 'package:budgetme/core/mock/mock_scenario.dart';
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/categories/data/mock_categories.dart';
-import 'package:budgetme/features/transactions/data/expense_draft_sink.dart';
-import 'package:budgetme/features/transactions/data/money_entry.dart';
+import 'package:budgetme/core/formatting/money.dart';
+import 'package:budgetme/core/network/api_endpoints.dart';
+import 'package:budgetme/core/network/api_response.dart';
+import 'package:budgetme/core/network/dio_provider.dart';
+import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:budgetme/features/transactions/data/transaction_failure.dart';
+import 'package:budgetme/features/transactions/data/transaction_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class TransactionsData {
-  const TransactionsData({
-    required this.entries,
-    required this.totalOut,
-    required this.totalIn,
-    required this.count,
+/// Page size of the Activity list (the API default; maximum 100).
+const int transactionsPageSize = 20;
+
+/// The Transactions API (docs/transactions/TRANSACTIONS_API.md), always inside one group. Money is integer paise on
+/// this side. Every method throws a [TransactionFailure] on an API or network error.
+abstract class TransactionsRepository {
+  /// Any member. Newest date first; [filters] map to the query parameters.
+  Future<TransactionPage> list(
+    String groupId,
+    TransactionFilters filters, {
+    int page = 0,
+    int size = transactionsPageSize,
   });
 
-  final List<MoneyEntry> entries;
-  final double totalOut;
-  final double totalIn;
-  final int count;
+  /// ADMIN, EDITOR. The server links the active plan of the month of [date]; the client never sends a plan.
+  Future<Transaction> create(
+    String groupId, {
+    required CategoryType type,
+    required int amountPaise,
+    required String categoryId,
+    required DateTime date,
+    String? description,
+  });
+
+  /// Any member.
+  Future<Transaction> get(String groupId, String id);
+
+  /// ADMIN any row, EDITOR own rows. [version] is the one the client read (409 when stale). Null fields stay
+  /// unchanged; a blank [description] clears it. The type cannot change.
+  Future<Transaction> update(
+    String groupId,
+    String id, {
+    required int version,
+    int? amountPaise,
+    String? categoryId,
+    DateTime? date,
+    String? description,
+  });
+
+  /// Soft delete; ADMIN any row, EDITOR own rows. A second delete is 404.
+  Future<void> delete(String groupId, String id);
+
+  /// Any member. Both dates inclusive.
+  Future<TransactionSummary> summary(
+      String groupId, DateTime from, DateTime to);
 }
 
-abstract class TransactionsRepository {
-  Future<TransactionsData> load();
-}
+/// Real implementation over the shared authenticated Dio client.
+class HttpTransactionsRepository implements TransactionsRepository {
+  const HttpTransactionsRepository(this._dio);
 
-/// MOCK data relative to "now" (see UI_PLACEHOLDERS.md). Replace with the Expense API repository in module 5.
-class MockTransactionsRepository implements TransactionsRepository {
-  MockTransactionsRepository(this._now, this._scenario);
+  final Dio _dio;
 
-  final DateTime Function() _now;
-  final MockScenario _scenario;
-
-  MockCategory _cat(String id) => mockCategories.firstWhere((c) => c.id == id);
+  Future<T> _run<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on DioException catch (e) {
+      throw mapTransactionError(e);
+    }
+  }
 
   @override
-  Future<TransactionsData> load() async {
-    switch (_scenario) {
-      case MockScenario.loading:
-        return Completer<TransactionsData>().future; // never completes
-      case MockScenario.error:
-        throw DioException(
-          requestOptions: RequestOptions(path: '/mock'),
-          type: DioExceptionType.connectionError,
+  Future<TransactionPage> list(
+    String groupId,
+    TransactionFilters filters, {
+    int page = 0,
+    int size = transactionsPageSize,
+  }) =>
+      _run(() async {
+        final q = filters.query.trim();
+        final r = await _dio.get<Object?>(
+          ApiEndpoints.groupTransactions(groupId),
+          queryParameters: <String, dynamic>{
+            if (filters.type != null) 'type': filters.type!.apiValue,
+            if (filters.categoryId != null) 'categoryId': filters.categoryId,
+            if (filters.from != null) 'from': isoDate(filters.from!),
+            if (filters.to != null) 'to': isoDate(filters.to!),
+            if (q.isNotEmpty) 'q': q,
+            'page': page,
+            'size': size,
+          },
         );
-      case MockScenario.empty:
-        return const TransactionsData(
-          entries: <MoneyEntry>[],
-          totalOut: 0,
-          totalIn: 0,
-          count: 0,
+        return parseData(r.data, TransactionPage.fromJson);
+      });
+
+  @override
+  Future<Transaction> create(
+    String groupId, {
+    required CategoryType type,
+    required int amountPaise,
+    required String categoryId,
+    required DateTime date,
+    String? description,
+  }) =>
+      _run(() async {
+        final r = await _dio.post<Object?>(
+          ApiEndpoints.groupTransactions(groupId),
+          data: <String, dynamic>{
+            'type': type.apiValue,
+            'amount': paiseToWire(amountPaise),
+            'categoryId': categoryId,
+            'txnDate': isoDate(date),
+            if (description != null && description.trim().isNotEmpty)
+              'description': description.trim(),
+          },
         );
-      case MockScenario.data:
-      case MockScenario.overBudget:
-        final now = _now();
-        final today = DateTime(now.year, now.month, now.day);
-        return TransactionsData(
-          entries: <MoneyEntry>[
-            MoneyEntry(
-              id: 'm1',
-              title: 'Pizza Palace',
-              category: _cat('dining'),
-              type: MoneyEntryType.expense,
-              amount: 680,
-              date: today.add(const Duration(hours: 19, minutes: 30)),
-              meta: 'Receipt',
-            ),
-            MoneyEntry(
-              id: 'm2',
-              title: 'Big Basket',
-              category: _cat('groceries'),
-              type: MoneyEntryType.expense,
-              amount: 2340,
-              date: today
-                  .subtract(const Duration(days: 1))
-                  .add(const Duration(hours: 14, minutes: 15)),
-              meta: 'Recurring',
-            ),
-            MoneyEntry(
-              id: 'm3',
-              title: 'BESCOM Bill',
-              category: _cat('utilities'),
-              type: MoneyEntryType.expense,
-              amount: 1800,
-              date: today
-                  .subtract(const Duration(days: 1))
-                  .add(const Duration(hours: 10)),
-            ),
-            MoneyEntry(
-              id: 'm4',
-              title: 'Salary Credit',
-              category: _cat('salary'),
-              type: MoneyEntryType.income,
-              amount: 85000,
-              date: today
-                  .subtract(const Duration(days: 12))
-                  .add(const Duration(hours: 9)),
-              meta: 'Verified',
-            ),
-          ],
-          totalOut: 42800,
-          totalIn: 85000,
-          count: 42,
+        return parseData(r.data, Transaction.fromJson);
+      });
+
+  @override
+  Future<Transaction> get(String groupId, String id) => _run(() async {
+        final r =
+            await _dio.get<Object?>(ApiEndpoints.groupTransaction(groupId, id));
+        return parseData(r.data, Transaction.fromJson);
+      });
+
+  @override
+  Future<Transaction> update(
+    String groupId,
+    String id, {
+    required int version,
+    int? amountPaise,
+    String? categoryId,
+    DateTime? date,
+    String? description,
+  }) =>
+      _run(() async {
+        final r = await _dio.patch<Object?>(
+          ApiEndpoints.groupTransaction(groupId, id),
+          data: <String, dynamic>{
+            'version': version,
+            if (amountPaise != null) 'amount': paiseToWire(amountPaise),
+            if (categoryId != null) 'categoryId': categoryId,
+            if (date != null) 'txnDate': isoDate(date),
+            if (description != null) 'description': description.trim(),
+          },
         );
-    }
-  }
+        return parseData(r.data, Transaction.fromJson);
+      });
+
+  @override
+  Future<void> delete(String groupId, String id) => _run(() async {
+        await _dio.delete<Object?>(ApiEndpoints.groupTransaction(groupId, id));
+      });
+
+  @override
+  Future<TransactionSummary> summary(
+          String groupId, DateTime from, DateTime to) =>
+      _run(() async {
+        final r = await _dio.get<Object?>(
+          ApiEndpoints.groupTransactionsSummary(groupId),
+          queryParameters: <String, dynamic>{
+            'from': isoDate(from),
+            'to': isoDate(to),
+          },
+        );
+        return parseData(r.data, TransactionSummary.fromJson);
+      });
 }
 
-final transactionsRepositoryProvider =
-    Provider.family<TransactionsRepository, MockScenario>(
-  (ref, scenario) =>
-      MockTransactionsRepository(ref.watch(clockProvider), scenario),
+/// The repository the app uses. Tests override it with `MockTransactionsRepository`.
+final Provider<TransactionsRepository> transactionsRepositoryProvider =
+    Provider<TransactionsRepository>(
+  (Ref ref) => HttpTransactionsRepository(ref.watch(dioProvider)),
 );
-
-final transactionsProvider = FutureProvider.autoDispose
-    .family<TransactionsData, MockScenario>((ref, scenario) async {
-  final data = await ref.watch(transactionsRepositoryProvider(scenario)).load();
-  final saved = ref.watch(savedEntriesProvider);
-  if (saved.isEmpty) return data;
-  var out = data.totalOut;
-  var inn = data.totalIn;
-  for (final e in saved) {
-    if (e.type == MoneyEntryType.income) {
-      inn += e.amount;
-    } else {
-      out += e.amount;
-    }
-  }
-  return TransactionsData(
-    entries: <MoneyEntry>[...saved, ...data.entries],
-    totalOut: out,
-    totalIn: inn,
-    count: data.count + saved.length,
-  );
-});
