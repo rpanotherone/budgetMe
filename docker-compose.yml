@@ -41,6 +41,33 @@ services:
       timeout: 3s
       retries: 10
 
+  # Backend API image. NOT started by a plain `docker compose up` (profile "app"), so the postgres + redis dev setup above
+  # is unchanged. Run: JWT_SECRET=<32+ random chars> CORS_ALLOWED_ORIGINS=http://localhost:8081 docker compose --profile app up --build
+  # Prod profile: it needs real secrets and refuses to start without them (blank values fail startup by design).
+  backend:
+    profiles: ["app"]
+    build:
+      context: ./backend
+    container_name: budgetme-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-budgetMe_0.0.1}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+
 volumes:
   postgres_data:
   redis_data:
