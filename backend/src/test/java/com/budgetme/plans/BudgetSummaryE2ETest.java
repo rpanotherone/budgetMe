@@ -104,7 +104,7 @@ class BudgetSummaryE2ETest {
         spend(plan, HEALTH, admin, "100.01", "2026-11-16");          // over by one paisa
         spend(plan, null, admin, "50.00", "2026-11-17");             // no category: only in the total
         api.insertTransaction(plan, GROCERIES, admin.id(), "5000", "INCOME", "2026-11-18");        // income ignored
-        api.insertTransaction(otherPlan, GROCERIES, admin.id(), "777", "EXPENSE", "2026-11-18");   // other plan ignored
+        api.insertTransaction(otherPlan, GROCERIES, admin.id(), "777", "EXPENSE", "2026-10-18");   // other month (other plan): outside the period, ignored
 
         JsonNode s = summary(admin, gid, plan);
         assertThat(s.path("totalAmount").decimalValue()).isEqualByComparingTo("10000");
@@ -149,10 +149,9 @@ class BudgetSummaryE2ETest {
         JsonNode edu = row(s, EDUCATION);
         assertThat(edu.path("spentAmount").decimalValue()).isEqualByComparingTo("0");
         assertThat(edu.path("status").asText()).isEqualTo("OK");
-
-        // the other plan sees only its own spending
+        // the October plan counts the group's October expenses by date (777 on 10-18 and 999 on 10-31), nothing from November
         JsonNode so = summary(admin, gid, otherPlan);
-        assertThat(so.path("spentAmount").decimalValue()).isEqualByComparingTo("0"); // 2026-11-18 is outside October
+        assertThat(so.path("spentAmount").decimalValue()).isEqualByComparingTo("1776");
     }
 
     @Test

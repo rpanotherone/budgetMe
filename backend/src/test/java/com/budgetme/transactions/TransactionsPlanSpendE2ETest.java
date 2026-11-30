@@ -118,4 +118,62 @@ class TransactionsPlanSpendE2ETest {
         var del = api.delete(plans(gid) + "/" + plan, admin);
         assertThat(del.statusCode()).isEqualTo(409); // plans keep the rule "has transactions, archive instead" (soft-deleted rows included)
     }
+
+    private static java.math.BigDecimal spent(Person p, String gid, String plan) {
+        return summary(p, gid, plan).path("spentAmount").decimalValue();
+    }
+
+    @Test
+    void expenseWrittenBeforeThePlanExistsIsCountedWhenThePlanIsCreated() {
+        Person admin = api.newPerson("spend-pre");
+        String gid = api.createGroup(admin, "Spend pre", "FAMILY").path("id").asText();
+        JsonNode t = api.expense(admin, gid, "120.00", GROCERIES, "2026-11-05", null);
+        assertThat(t.path("planId").isNull()).isTrue(); // no plan, so no link
+        String plan = api.createPlan(admin, gid, 2026, 11, 5000).path("id").asText();
+        api.putAllocation(admin, gid, plan, GROCERIES, 1000);
+        JsonNode s = summary(admin, gid, plan);
+        assertThat(s.path("spentAmount").decimalValue()).isEqualByComparingTo("120.00");
+        assertThat(row(s, GROCERIES).path("spentAmount").decimalValue()).isEqualByComparingTo("120.00");
+    }
+
+    @Test
+    void archivedPlanThenNewPlanSameMonthCountsTheFirstPlansExpenses() {
+        Person admin = api.newPerson("spend-arch");
+        String gid = api.createGroup(admin, "Spend arch", "FAMILY").path("id").asText();
+        String a = api.createPlan(admin, gid, 2026, 11, 5000).path("id").asText();
+        api.expense(admin, gid, "100.00", GROCERIES, "2026-11-03", null); // linked to A
+        assertThat(api.post(plans(gid) + "/" + a + "/archive", null, admin).statusCode()).isEqualTo(200);
+        api.expense(admin, gid, "40.00", FUEL, "2026-11-04", null);        // written while no plan is active, unlinked
+        String b = api.createPlan(admin, gid, 2026, 11, 6000).path("id").asText();
+        api.putAllocation(admin, gid, b, GROCERIES, 1000);
+        JsonNode s = summary(admin, gid, b);
+        assertThat(s.path("spentAmount").decimalValue()).isEqualByComparingTo("140.00");
+        assertThat(row(s, GROCERIES).path("spentAmount").decimalValue()).isEqualByComparingTo("100.00");
+        assertThat(s.path("spentOutsideAllocations").decimalValue()).isEqualByComparingTo("40.00");
+    }
+
+    @Test
+    void softDeletedRowsAreExcludedEvenWhenThePlanLinkIsMissing() {
+        Person admin = api.newPerson("spend-sd");
+        String gid = api.createGroup(admin, "Spend sd", "FAMILY").path("id").asText();
+        JsonNode t = api.expense(admin, gid, "80.00", GROCERIES, "2026-11-05", null);
+        api.expense(admin, gid, "20.00", GROCERIES, "2026-11-06", null);
+        String plan = api.createPlan(admin, gid, 2026, 11, 5000).path("id").asText();
+        assertThat(spent(admin, gid, plan)).isEqualByComparingTo("100.00");
+        assertThat(api.delete(txns(gid) + "/" + t.path("id").asText(), admin).statusCode()).isEqualTo(200);
+        assertThat(spent(admin, gid, plan)).isEqualByComparingTo("20.00");
+    }
+
+    @Test
+    void anotherGroupsExpensesAreNeverCounted() {
+        Person admin = api.newPerson("spend-g1");
+        Person other = api.newPerson("spend-g2");
+        String g1 = api.createGroup(admin, "Spend g1", "FAMILY").path("id").asText();
+        String g2 = api.createGroup(other, "Spend g2", "FAMILY").path("id").asText();
+        String p1 = api.createPlan(admin, g1, 2026, 11, 5000).path("id").asText();
+        api.createPlan(other, g2, 2026, 11, 5000);
+        api.expense(admin, g1, "30.00", GROCERIES, "2026-11-05", null);
+        api.expense(other, g2, "999.00", GROCERIES, "2026-11-05", null);
+        assertThat(spent(admin, g1, p1)).isEqualByComparingTo("30.00");
+    }
 }

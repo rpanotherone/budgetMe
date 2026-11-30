@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Creates one transaction. {@code type} is EXPENSE or INCOME; {@code categoryId} must be a visible category of the same
- * type. The server sets the group (path), the creator (token), the plan link and the version. Fields of later modules
+ * type. {@code txnDate} is optional: when absent the server uses today in its business timezone. The server sets the group (path), the creator (token), the plan link and the version. Fields of later modules
  * (planId, receiptUrl, isRecurring, recurrenceRule, syncDeviceId, syncVersion) are ignored if sent.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -20,7 +20,7 @@ public record CreateTransactionRequest(
         @NotBlank @Size(max = 16) String type,
         @NotNull BigDecimal amount,
         @NotNull UUID categoryId,
-        @NotNull LocalDate txnDate,
+        LocalDate txnDate,
         @NoControlChars @MaxUtf8Bytes(2000) String description
 ) {
 }

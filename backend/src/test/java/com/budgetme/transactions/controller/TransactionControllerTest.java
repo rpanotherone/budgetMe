@@ -121,12 +121,21 @@ class TransactionControllerTest {
     }
 
     @Test
+    void createAcceptsAMissingTxnDateAndPassesNullToTheService() throws Exception {
+        when(service.create(any(), eq(gid), any(CreateTransactionRequest.class))).thenReturn(response());
+        json(post(base), "{\"type\":\"EXPENSE\",\"amount\":5,\"categoryId\":\"" + cid + "\"}")
+                .andExpect(status().isCreated());
+        ArgumentCaptor<CreateTransactionRequest> c = ArgumentCaptor.forClass(CreateTransactionRequest.class);
+        verify(service).create(any(), eq(gid), c.capture());
+        assertThat(c.getValue().txnDate()).isNull();
+    }
+
+    @Test
     void createRejectsMissingAndMalformedFieldsBeforeTheService() throws Exception {
         for (String body : List.of("{}", "{\"type\":\"EXPENSE\"}",
                 "{\"type\":\"\",\"amount\":5,\"categoryId\":\"" + cid + "\",\"txnDate\":\"2026-11-10\"}",
                 "{\"type\":\"EXPENSE\",\"categoryId\":\"" + cid + "\",\"txnDate\":\"2026-11-10\"}",
                 "{\"type\":\"EXPENSE\",\"amount\":5,\"txnDate\":\"2026-11-10\"}",
-                "{\"type\":\"EXPENSE\",\"amount\":5,\"categoryId\":\"" + cid + "\"}",
                 "{\"type\":\"EXPENSE\",\"amount\":5,\"categoryId\":\"" + cid + "\",\"txnDate\":\"10-11-2026\"}",
                 "{\"type\":\"EXPENSE\",\"amount\":\"abc\",\"categoryId\":\"" + cid + "\",\"txnDate\":\"2026-11-10\"}",
                 "{\"type\":\"EXPENSE\",\"amount\":5,\"categoryId\":\"nope\",\"txnDate\":\"2026-11-10\"}",

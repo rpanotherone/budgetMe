@@ -92,7 +92,7 @@ public class BudgetSummaryServiceImpl implements BudgetSummaryService {
         Map<UUID, BigDecimal> byCategory = new HashMap<>();
         Map<UUID, BigDecimal> byParent = new HashMap<>();
         BigDecimal totalSpent = BigDecimal.ZERO;
-        for (PlanSpendRepository.SpendRow row : spendRepository.spentByCategory(plan.getId(), plan.getStartDate(),
+        for (PlanSpendRepository.SpendRow row : spendRepository.spentByCategory(groupId, plan.getStartDate(),
                 plan.getEndDate())) {
             totalSpent = totalSpent.add(row.getSpent());
             if (row.getCategoryId() != null) {
