@@ -3,6 +3,7 @@ import 'package:budgetme/features/transactions/presentation/pages/transactions_p
 import '../../support/categories_fakes.dart';
 import '../../support/groups_fakes.dart';
 import '../../support/home_fakes.dart';
+import '../../support/plans_fakes.dart';
 import '../../support/transactions_fakes.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/users/data/user_profile.dart';
@@ -48,6 +49,7 @@ void main() {
               ...groupsOverrides(),
               ...categoriesOverrides(),
               ...transactionsOverrides(),
+              ...plansOverrides(),
               ...homeOverrides(),
             ],
             child: MaterialApp.router(routerConfig: router),
@@ -94,6 +96,7 @@ void _fabA11yAndClearanceTests() {
             ...groupsOverrides(),
             ...categoriesOverrides(),
             ...transactionsOverrides(),
+            ...plansOverrides(),
             ...homeOverrides(),
           ],
           child: MaterialApp.router(
@@ -137,6 +140,7 @@ void _fabA11yAndClearanceTests() {
             ...groupsOverrides(),
             ...categoriesOverrides(),
             ...transactionsOverrides(),
+            ...plansOverrides(),
             ...homeOverrides(),
           ],
           child: MaterialApp.router(

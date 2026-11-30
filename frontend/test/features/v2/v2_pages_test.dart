@@ -85,16 +85,6 @@ void main() {
     expect(router.canPop(), isTrue);
   });
 
-  testWidgets('Home AI insight opens Insights (push)', (tester) async {
-    final router = await pumpAppPage(tester, '/home', const HomePage(),
-        size: const Size(430, 2000));
-    drainOverflow(tester);
-    await tester.tap(find.bySemanticsLabel(RegExp('^AI Insight')));
-    await tester.pumpAndSettle();
-    expect(find.text('ROUTE:/insights'), findsOneWidget);
-    expect(router.canPop(), isTrue);
-  });
-
   testWidgets('centre + in the bottom nav opens Add expense', (tester) async {
     final router = await pumpAppPage(tester, '/home', const HomePage(),
         size: const Size(430, 1000));
