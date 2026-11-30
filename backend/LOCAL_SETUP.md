@@ -200,7 +200,7 @@ before the password (a correct password during a lockout is refused too), wrong/
 identically, a success resets only the username+IP counter, and the lock ends with the window (no permanent lock). The
 client IP is `request.getRemoteAddr()`; behind a reverse proxy set `server.forward-headers-strategy` (the app never parses
 `X-Forwarded-For` by hand), otherwise every user looks like the proxy. The general request rate limiter
-(`rate-limiter.*`) is not implemented yet (module 17).
+(`rate-limiter.*`, 17-lite) limits `POST /auth/**` per IP and writes per user and per IP (429 + `Retry-After`, Redis-backed; see `docs/ops/RELEASE_CHECKLIST.md` for the settings). Security events are written to `security_audit_event` (V7). OpenAPI/Swagger (`/v3/api-docs`, `/swagger-ui.html`) is on in the `local` profile and off elsewhere unless `SWAGGER_ENABLED=true`.
 
 CORS exposes the `Authorization` and `Retry-After` response headers to browsers (configured in `SecurityConfig`); web clients need `Retry-After` to show the login-lockout and OTP-resend countdowns.
 

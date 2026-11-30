@@ -31,6 +31,13 @@ spring:
       password: ${REDIS_PASSWORD:}
       timeout: ${REDIS_TIMEOUT_MS:2000}
 
+springdoc:
+  # OpenAPI JSON + Swagger UI. Off unless SWAGGER_ENABLED=true (the local profile turns it on); never served by default in prod.
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
 server:
   port: ${SERVER_PORT:8080}
 
@@ -77,11 +84,13 @@ budgetme:
       max-failures-per-identifier-ip: ${LOGIN_MAX_FAILURES:10}
       max-failures-per-identifier: ${LOGIN_MAX_FAILURES_IDENTIFIER:50}
       max-failures-per-ip: ${LOGIN_MAX_FAILURES_IP:100}
-    # NOTE: rate-limiter.* is NOT implemented yet (no Bucket4j in the code base); it is planned for module 17
-    # (production readiness: general per-IP limiter for register / forgot-password / otp-send).
+    # General request limiter (RateLimitFilter): fixed window, 429 + Retry-After. Auth: per IP; writes: per user and per IP.
     rate-limiter:
       enabled: ${RATE_LIMITER_ENABLED:true}
+      window-seconds: ${RATE_LIMITER_WINDOW_SECONDS:60}
+      auth-requests-per-window-per-ip: ${RATE_LIMITER_AUTH_PER_IP:30}
       requests-per-minute: ${RATE_LIMITER_REQUESTS_PER_MINUTE:120}
+      write-requests-per-window-per-ip: ${RATE_LIMITER_WRITE_PER_IP:600}
 
   storage:
     provider: ${STORAGE_PROVIDER:disabled}

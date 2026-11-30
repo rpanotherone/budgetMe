@@ -272,9 +272,20 @@ public class BudgetMeProperties {
         }
     }
 
+    /**
+     * General request limiter ({@code RateLimitFilter}): fixed window on the same atomic store as the login lockout
+     * (Redis, or memory when {@code budgetme.stores.type=memory}). Auth endpoints are limited per client IP; write
+     * requests (POST/PUT/PATCH/DELETE outside /auth) per authenticated user and per client IP.
+     */
     public static class RateLimiter {
         private boolean enabled = true;
+        private int windowSeconds = 60;
+        /** POST /auth/** requests per IP per window. */
+        private int authRequestsPerWindowPerIp = 30;
+        /** Write requests per authenticated user per window. */
         private int requestsPerMinute = 120;
+        /** Write requests per IP per window (all users behind one address, e.g. NAT). */
+        private int writeRequestsPerWindowPerIp = 600;
 
         public boolean isEnabled() {
             return enabled;
@@ -284,12 +295,36 @@ public class BudgetMeProperties {
             this.enabled = enabled;
         }
 
+        public int getWindowSeconds() {
+            return windowSeconds;
+        }
+
+        public void setWindowSeconds(int windowSeconds) {
+            this.windowSeconds = windowSeconds;
+        }
+
+        public int getAuthRequestsPerWindowPerIp() {
+            return authRequestsPerWindowPerIp;
+        }
+
+        public void setAuthRequestsPerWindowPerIp(int v) {
+            this.authRequestsPerWindowPerIp = v;
+        }
+
         public int getRequestsPerMinute() {
             return requestsPerMinute;
         }
 
         public void setRequestsPerMinute(int requestsPerMinute) {
             this.requestsPerMinute = requestsPerMinute;
+        }
+
+        public int getWriteRequestsPerWindowPerIp() {
+            return writeRequestsPerWindowPerIp;
+        }
+
+        public void setWriteRequestsPerWindowPerIp(int v) {
+            this.writeRequestsPerWindowPerIp = v;
         }
     }
 
