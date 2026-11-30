@@ -1,3 +1,4 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/network/api_endpoints.dart';
 import 'package:budgetme/core/network/api_response.dart';
 import 'package:budgetme/core/network/dio_provider.dart';
@@ -165,5 +166,7 @@ class HttpCategoriesRepository implements CategoriesRepository {
 /// The repository the app uses. Tests override it with `MockCategoriesRepository`.
 final Provider<CategoriesRepository> categoriesRepositoryProvider =
     Provider<CategoriesRepository>(
-  (Ref ref) => HttpCategoriesRepository(ref.watch(dioProvider)),
+  (Ref ref) => ref.watch(dataSourceProvider) == DataSource.local
+      ? ref.watch(localCategoriesRepositoryProvider)
+      : HttpCategoriesRepository(ref.watch(dioProvider)),
 );

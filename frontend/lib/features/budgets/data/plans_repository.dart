@@ -1,3 +1,4 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/network/api_endpoints.dart';
 import 'package:budgetme/core/network/api_response.dart';
@@ -264,5 +265,7 @@ class HttpPlansRepository implements PlansRepository {
 /// The repository the app uses. Tests override it with `MockPlansRepository`.
 final Provider<PlansRepository> plansRepositoryProvider =
     Provider<PlansRepository>(
-  (Ref ref) => HttpPlansRepository(ref.watch(dioProvider)),
+  (Ref ref) => ref.watch(dataSourceProvider) == DataSource.local
+      ? ref.watch(localPlansRepositoryProvider)
+      : HttpPlansRepository(ref.watch(dioProvider)),
 );

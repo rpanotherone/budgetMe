@@ -1,3 +1,4 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/formatting/money.dart';
 import 'package:budgetme/core/network/api_endpoints.dart';
 import 'package:budgetme/core/network/api_response.dart';
@@ -171,5 +172,7 @@ class HttpTransactionsRepository implements TransactionsRepository {
 /// The repository the app uses. Tests override it with `MockTransactionsRepository`.
 final Provider<TransactionsRepository> transactionsRepositoryProvider =
     Provider<TransactionsRepository>(
-  (Ref ref) => HttpTransactionsRepository(ref.watch(dioProvider)),
+  (Ref ref) => ref.watch(dataSourceProvider) == DataSource.local
+      ? ref.watch(localTransactionsRepositoryProvider)
+      : HttpTransactionsRepository(ref.watch(dioProvider)),
 );

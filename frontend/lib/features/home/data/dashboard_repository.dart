@@ -1,3 +1,4 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/network/api_endpoints.dart';
 import 'package:budgetme/core/network/api_response.dart';
 import 'package:budgetme/core/network/dio_provider.dart';
@@ -39,5 +40,7 @@ class HttpDashboardRepository implements DashboardRepository {
 /// The repository the app uses. Tests override it with `MockDashboardRepository`.
 final Provider<DashboardRepository> dashboardRepositoryProvider =
     Provider<DashboardRepository>(
-  (Ref ref) => HttpDashboardRepository(ref.watch(dioProvider)),
+  (Ref ref) => ref.watch(dataSourceProvider) == DataSource.local
+      ? ref.watch(localDashboardRepositoryProvider)
+      : HttpDashboardRepository(ref.watch(dioProvider)),
 );
