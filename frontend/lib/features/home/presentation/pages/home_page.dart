@@ -1,11 +1,8 @@
-import 'package:budgetme/core/ui/coming_soon.dart';
-import 'package:budgetme/core/widgets/v2/bm_rows.dart';
-import 'package:flutter/services.dart';
+import 'package:budgetme/core/formatting/money.dart';
+import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/mock/mock_scenario.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/core/widgets/buttons/bm_button.dart';
 import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
@@ -14,83 +11,173 @@ import 'package:budgetme/core/widgets/display/bm_pill.dart';
 import 'package:budgetme/core/widgets/layout/bm_page.dart';
 import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:budgetme/core/widgets/v2/bm_rows.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/categories/data/mock_categories.dart';
-import 'package:budgetme/features/home/data/dashboard_repository.dart';
-import 'package:budgetme/features/transactions/data/money_entry.dart';
+import 'package:budgetme/features/budgets/data/plan_models.dart';
+import 'package:budgetme/features/groups/application/groups_providers.dart';
+import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:budgetme/features/groups/presentation/widgets/group_widgets.dart';
+import 'package:budgetme/features/home/application/dashboard_providers.dart';
+import 'package:budgetme/features/home/data/dashboard_failure.dart';
+import 'package:budgetme/features/home/data/dashboard_models.dart';
+import 'package:budgetme/features/icons/presentation/widgets/category_visuals.dart';
+import 'package:budgetme/features/transactions/data/transaction_models.dart';
+import 'package:budgetme/features/transactions/presentation/widgets/transaction_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// Home: the dashboard of the current group for the current month, from `GET /groups/{gid}/dashboard`
+/// (docs/home/HOME_API.md). One read feeds the budget card (remaining, spent, percent used, status; a "Create plan"
+/// call to action when the month has no plan), the income / expense / net cards, the top categories, the budget
+/// alerts (hidden when empty) and the 5 latest transactions (a tap opens the same detail sheet as Activity).
+/// Pull to refresh reloads it. A VIEWER sees everything read only. There are no sample numbers on this screen.
 class HomePage extends ConsumerWidget {
-  const HomePage({this.scenario = MockScenario.data, super.key});
-
-  /// Which mock state to show (loading / empty / error / data). Router passes `?mock=` in non-release builds.
-  final MockScenario scenario;
+  const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dashboard = ref.watch(dashboardProvider(scenario));
+    final group = ref.watch(currentGroupProvider);
     return BmPage(
-      // One merged node: the label and the tap action live on the same node (a nested duplicate would break lookups).
-      // v2: the Add button lives in the centre of BmBottomNav.
-      // In bottomNavigationBar (not the body) so the FAB floats ABOVE the nav instead of covering its last item.
       bottomNavigationBar: const BmBottomNav(),
-      body: _body(context, ref, dashboard),
+      body: group.when(
+        skipError: true,
+        loading: () => const Column(children: <Widget>[
+          _HomeHeader(),
+          Expanded(child: _HomeSkeleton(scrolls: false)),
+        ]),
+        // No group at all ("You are not in any group yet.") or the groups list failed: the same error state as the
+        // other modules, retry reloads the groups.
+        error: (error, _) => Column(children: <Widget>[
+          const _HomeHeader(),
+          Expanded(
+            child: BmErrorState(
+              message: apiErrorMessage(error),
+              onRetry: () => ref.invalidate(groupsListProvider),
+            ),
+          ),
+        ]),
+        data: (g) => _HomeBody(group: g),
+      ),
     );
   }
+}
 
-  Widget _body(
-    BuildContext context,
-    WidgetRef ref,
-    AsyncValue<DashboardData> dashboard,
-  ) {
-    // Above 1.3x text (or on short screens) the header scrolls with the content (UX-THEME-7 v1.1).
+class _HomeBody extends ConsumerWidget {
+  const _HomeBody({required this.group});
+
+  final Group group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = ref.watch(homeMonthProvider);
+    final key = DashboardKey(group.id, month);
+    final async = ref.watch(dashboardProvider(key));
+    ref.listen<AsyncValue<Dashboard>>(dashboardProvider(key), (prev, next) {
+      final err = next.error;
+      // Only a picked group can be "lost"; the personal group failing again must not loop.
+      if (err is DashboardNotFoundFailure &&
+          err.isGroupMissing &&
+          ref.read(selectedGroupIdProvider) != null) {
+        ref.read(selectedGroupIdProvider.notifier).select(null);
+        ref.invalidate(groupsListProvider);
+        showGroupSnack(context, 'That group is no longer available to you.');
+      }
+    });
+    final data = async.valueOrNull;
     final scrollAll = bmScrollWholePage(context);
-    final view = AsyncValueView<DashboardData>(
-      value: dashboard,
-      onRetry: () => ref.invalidate(dashboardProvider(scenario)),
-      data: (d) => _HomeContent(data: d, scrollable: !scrollAll),
-    );
+
+    Future<void> refresh() async {
+      ref.invalidate(dashboardProvider(key));
+      try {
+        await ref.read(dashboardProvider(key).future);
+      } catch (_) {
+        // The error state shows the failure.
+      }
+    }
+
+    final summary = data == null
+        ? null
+        : _SummaryBlock(
+            data: data,
+            month: month,
+            canWrite: group.myRole.canWrite,
+          );
+
+    final Widget body;
+    if (data != null) {
+      body = _HomeContent(
+        data: data,
+        group: group,
+        summary: scrollAll ? summary : null,
+      );
+    } else if (async.hasError) {
+      body = ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 320),
+        child: BmErrorState(
+          message: async.error.toString(),
+          onRetry: () => ref.invalidate(dashboardProvider(key)),
+        ),
+      );
+    } else {
+      body = const _HomeSkeleton(scrolls: true);
+    }
+
+    // Above 1.3x text (or on short screens) the header scrolls with the content (UX-THEME-7 v1.1).
     if (scrollAll) {
-      return _FocusableScroll(
-        child: Column(children: <Widget>[const _HomeHeader(), view]),
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: _FocusableScroll(
+          child: Column(children: <Widget>[const _HomeHeader(), body]),
+        ),
       );
     }
     // Fixed header carries the summary card and the stat cards (UX-THEME-7 frame 1).
     return Column(
       children: <Widget>[
-        _HomeHeader(data: dashboard.valueOrNull),
-        Expanded(child: view),
+        _HomeHeader(summary: summary),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: refresh,
+            child: _FocusableScroll(child: body),
+          ),
+        ),
       ],
     );
   }
 }
 
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.data, this.scrollable = true});
+  const _HomeContent({
+    required this.data,
+    required this.group,
+    this.summary,
+  });
 
-  final DashboardData data;
+  final Dashboard data;
+  final Group group;
 
-  /// False when an ancestor scrolls the whole page (header included).
-  final bool scrollable;
+  /// Set when the page scrolls whole (the summary lives in the body); otherwise it is in the fixed header.
+  final Widget? summary;
 
   @override
   Widget build(BuildContext context) {
-    final content = Padding(
+    final canWrite = group.myRole.canWrite;
+    return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Scroll-everything layout: the summary lives in the body; otherwise it is in the fixed header.
-          if (!scrollable) ...<Widget>[
-            _SummaryBlock(data: data),
+          if (summary != null) ...<Widget>[
+            summary!,
             const SizedBox(height: 16),
           ],
-          const _QuickActions(),
+          _QuickActions(canWrite: canWrite),
           const SizedBox(height: 16),
-          if (data.insight != null) ...<Widget>[
-            _AiInsightBanner(text: data.insight!),
+          if (data.alerts.isNotEmpty) ...<Widget>[
+            const _SectionHeader(title: 'Budget alerts'),
+            _AlertsCard(alerts: data.alerts),
             const SizedBox(height: 16),
           ],
           _SectionHeader(
@@ -98,53 +185,62 @@ class _HomeContent extends StatelessWidget {
             seeAllLabel: 'See all budget plans',
             onSeeAll: () => context.go('/budget-plan'),
           ),
-          const SizedBox(height: 8),
-          _TopCategoriesCard(categories: data.topCategories),
+          _TopCategoriesCard(categories: data.topCategories, month: data.month),
           const SizedBox(height: 16),
           _SectionHeader(
             title: 'Recent Transactions',
             seeAllLabel: 'See all transactions',
             onSeeAll: () => context.go('/transactions'),
           ),
-          const SizedBox(height: 8),
-          _RecentTransactionsList(entries: data.recent),
+          _RecentTransactionsList(
+            transactions: data.recent,
+            group: group,
+          ),
           const SizedBox(height: 84),
         ],
       ),
     );
-    return scrollable ? _FocusableScroll(child: content) : content;
   }
 }
 
-/// Summary card + the three stat cards (UX-THEME-7): in the fixed header, or in the body when the page scrolls whole.
+/// Budget card + the three stat cards (UX-THEME-7): in the fixed header, or in the body when the page scrolls whole.
 class _SummaryBlock extends StatelessWidget {
-  const _SummaryBlock({required this.data});
+  const _SummaryBlock({
+    required this.data,
+    required this.month,
+    required this.canWrite,
+  });
 
-  final DashboardData data;
+  final Dashboard data;
+  final PlanMonth month;
+  final bool canWrite;
 
   @override
   Widget build(BuildContext context) {
     final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
+    final net = data.totals.netPaise;
     final stats = <Widget>[
       _QuickStatCard(
         label: 'Income',
-        value: formatInr(data.income),
+        value: formatPaise(data.totals.incomePaise),
         color: context.bm.successText,
       ),
       _QuickStatCard(
         label: 'Expense',
-        value: formatInr(data.spent),
+        value: formatPaise(data.totals.expensePaise),
         color: context.bm.dangerText,
       ),
       _QuickStatCard(
-        label: 'Savings',
-        value: formatInr(data.savings),
-        color: context.bm.accentText,
+        label: 'Net',
+        value: formatPaise(net),
+        color: net < 0 ? context.bm.dangerText : context.bm.accentText,
       ),
     ];
     return Column(
       children: <Widget>[
-        _BudgetSummaryCard(data: data),
+        data.budget == null
+            ? _NoPlanCard(month: month, canWrite: canWrite)
+            : _BudgetSummaryCard(budget: data.budget!, month: month),
         const SizedBox(height: 12),
         // Stat cards stack at 1.5x text and above (UX-THEME-7 v1.1).
         if (stack)
@@ -171,10 +267,10 @@ class _SummaryBlock extends StatelessWidget {
 }
 
 class _HomeHeader extends ConsumerWidget {
-  const _HomeHeader({this.data});
+  const _HomeHeader({this.summary});
 
-  /// When set, the summary card and stat cards sit in the (fixed) header under the greeting row.
-  final DashboardData? data;
+  /// When set, the budget card and stat cards sit in the (fixed) header under the greeting row.
+  final Widget? summary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -189,7 +285,7 @@ class _HomeHeader extends ConsumerWidget {
         16,
         MediaQuery.paddingOf(context).top + bmHeaderTopGap,
         16,
-        data == null ? 12 : 16,
+        summary == null ? 12 : 16,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -226,37 +322,19 @@ class _HomeHeader extends ConsumerWidget {
                   ],
                 ),
               ),
+              // No unread dot: notifications are not wired yet, so there is no real count to show.
               BmTap(
                 label: 'Notifications',
                 onTap: () => context.push('/notifications'),
                 borderRadius: BorderRadius.circular(24),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: context.bm.card,
-                      child: Icon(
-                        Icons.notifications_rounded,
-                        color: context.bm.textSecondary,
-                        size: 18,
-                      ),
-                    ),
-                    Positioned(
-                      top: 1,
-                      right: 2,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: context.bm.danger,
-                          border:
-                              Border.all(color: context.bm.surface, width: 1),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: context.bm.card,
+                  child: Icon(
+                    Icons.notifications_rounded,
+                    color: context.bm.textSecondary,
+                    size: 18,
+                  ),
                 ),
               ),
               BmTap(
@@ -288,10 +366,10 @@ class _HomeHeader extends ConsumerWidget {
               ),
             ],
           ),
-          if (data != null)
+          if (summary != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
-              child: _SummaryBlock(data: data!),
+              child: summary!,
             ),
         ],
       ),
@@ -299,89 +377,156 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-class _BudgetSummaryCard extends StatelessWidget {
-  const _BudgetSummaryCard({required this.data});
+String _statusLabel(BudgetStatus s) => switch (s) {
+      BudgetStatus.ok => 'On track',
+      BudgetStatus.nearing => 'Nearing limit',
+      BudgetStatus.over => 'Over budget',
+    };
 
-  final DashboardData data;
+class _BudgetSummaryCard extends StatelessWidget {
+  const _BudgetSummaryCard({required this.budget, required this.month});
+
+  final DashboardBudget budget;
+  final PlanMonth month;
 
   @override
   Widget build(BuildContext context) {
-    final percent = data.percentUsed;
-    final over = data.overBudget;
-    final stack = MediaQuery.of(context).textScaler.scale(1) >= 1.5;
-    final amount = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text('${data.monthLabel} Budget',
-            style: context.bmText.caption
-                .copyWith(color: context.bm.textSecondary)),
-        const SizedBox(height: 4),
-        // v2 hero (design/v2/Main): what is LEFT is the headline; spent and budget sit underneath.
-        Text(
-          formatInr(over ? data.overBy : data.left),
-          style: TextStyle(
-            color: over ? context.bm.dangerText : context.bm.textPrimary,
-            fontSize: 32,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
-          ),
-        ),
-        Text(
-          data.budget > 0
-              ? '${over ? 'over' : 'left of'} ${formatInr(data.budget)} · ${formatInr(data.spent)} spent'
-              : '${formatInr(data.spent)} spent',
-          style: TextStyle(
-            color: context.bm.textSecondary,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-    final pill = BmPill(
-      label: '$percent% used',
-      color: over
-          ? context.bm.danger
-          : (data.spent <= 0 ? context.bm.accent : context.bm.amber),
-      icon: over ? Icons.error_outline_rounded : Icons.info_rounded,
-    );
-    final barColor = over ? context.bm.danger : context.bm.amber;
+    final c = context.bm;
+    final over = budget.isOver;
+    final percent = budget.percentLabel;
+    final statusColor = switch (budget.status) {
+      BudgetStatus.over => c.danger,
+      BudgetStatus.nearing => c.amber,
+      BudgetStatus.ok => c.success,
+    };
+    final shown = over ? -budget.remainingPaise : budget.remainingPaise;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.bm.brandContainer,
-        border: Border.all(color: context.bm.brandContainerBorder),
+        color: c.brandContainer,
+        border: Border.all(color: c.brandContainerBorder),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // at 1.5x text and above the pill wraps below the amount (UX-THEME-7 v1.1)
-            if (stack)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[amount, const SizedBox(height: 8), pill],
-              )
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[Expanded(child: amount), pill],
+            Text('${month.label} Budget',
+                style: context.bmText.caption.copyWith(color: c.textSecondary)),
+            const SizedBox(height: 4),
+            // v2 hero (design/v2/Main): what is LEFT is the headline; spent and budget sit underneath.
+            Text(
+              formatPaise(shown),
+              style: TextStyle(
+                color: over ? c.dangerText : c.textPrimary,
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
               ),
+            ),
+            Text(
+              '${over ? 'over' : 'left of'} ${formatPaise(budget.totalPaise)}'
+              ' · ${formatPaise(budget.spentPaise)} spent',
+              style: TextStyle(
+                color: c.textSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                BmPill(
+                  label: '$percent% used',
+                  color: statusColor,
+                  icon: over ? Icons.error_outline_rounded : Icons.info_rounded,
+                ),
+                BmPill(label: _statusLabel(budget.status), color: statusColor),
+              ],
+            ),
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: LinearProgressIndicator(
-                value: data.usedFraction,
+                value: budget.fraction,
                 minHeight: 7,
-                color: barColor,
+                color: statusColor,
                 semanticsLabel: over
                     ? 'Budget used, $percent percent, over budget'
                     : 'Budget used, $percent percent',
-                semanticsValue: data.usedFraction.toStringAsFixed(2),
-                backgroundColor: context.bm.textPrimary.withValues(alpha: 0.12),
+                semanticsValue: budget.fraction.toStringAsFixed(2),
+                backgroundColor: c.textPrimary.withValues(alpha: 0.12),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The month has no active plan: say so and (for ADMIN / EDITOR) offer "Create plan", which opens the Budget tab.
+class _NoPlanCard extends StatelessWidget {
+  const _NoPlanCard({required this.month, required this.canWrite});
+
+  final PlanMonth month;
+  final bool canWrite;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.brandContainer,
+        border: Border.all(color: c.brandContainerBorder),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('${month.label} Budget',
+                  style:
+                      context.bmText.caption.copyWith(color: c.textSecondary)),
+              const SizedBox(height: 4),
+              Semantics(
+                header: true,
+                child: Text(
+                  'No budget plan yet',
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                canWrite
+                    ? 'Create a plan to see what is left to spend this month.'
+                    : 'There is no budget plan for ${month.label} yet.',
+                style: TextStyle(
+                  color: c.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              if (canWrite) ...<Widget>[
+                const SizedBox(height: 12),
+                BmButton(
+                  label: 'Create plan',
+                  fullWidth: false,
+                  icon: Icons.add_rounded,
+                  onPressed: () => context.go('/budget-plan'),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -422,75 +567,6 @@ class _QuickStatCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AiInsightBanner extends StatelessWidget {
-  const _AiInsightBanner({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    // v2: the insight card opens the Insights screen.
-    return Semantics(
-      button: true,
-      label: 'AI Insight. ',
-      hint: 'Opens insights',
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: () => context.push('/insights'),
-        child: _banner(context),
-      ),
-    );
-  }
-
-  Widget _banner(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.bm.amber.withValues(alpha: 0.12),
-        border: Border.all(color: context.bm.amber.withValues(alpha: 0.25)),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: <Widget>[
-            Icon(
-              Icons.auto_awesome_rounded,
-              color: context.bm.amberText,
-              size: 24,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'AI Insight',
-                    style: TextStyle(
-                      color: context.bm.amberText,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    text,
-                    style: TextStyle(
-                      color: context.bm.textSecondary,
-                      fontSize: 12,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -550,10 +626,17 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _TopCategoriesCard extends StatelessWidget {
-  const _TopCategoriesCard({required this.categories});
+Color _statusTextColor(BuildContext context, BudgetStatus? s) => switch (s) {
+      BudgetStatus.over => context.bm.dangerText,
+      BudgetStatus.nearing => context.bm.amberText,
+      _ => context.bm.textSecondary,
+    };
 
-  final List<MockCategory> categories;
+class _TopCategoriesCard extends StatelessWidget {
+  const _TopCategoriesCard({required this.categories, required this.month});
+
+  final List<DashboardCategory> categories;
+  final PlanMonth month;
 
   @override
   Widget build(BuildContext context) {
@@ -561,7 +644,8 @@ class _TopCategoriesCard extends StatelessWidget {
       return _EmptyCard(
         icon: Icons.receipt_long_rounded,
         title: 'No spending yet',
-        message: 'Your top categories appear here once you add expenses.',
+        message:
+            'Your top categories for ${month.label} appear here once you add expenses.',
       );
     }
     return BmCard(
@@ -582,34 +666,31 @@ class _TopCategoriesCard extends StatelessWidget {
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({required this.category, required this.last});
 
-  final MockCategory category;
+  final DashboardCategory category;
   final bool last;
 
   @override
   Widget build(BuildContext context) {
-    final progress =
-        category.budget <= 0 ? 0.0 : (category.spent / category.budget);
-    final percent = (progress * 100).round();
+    final c = context.bm;
+    final budgeted = category.isBudgeted;
+    final percent = category.percentLabel;
+    final barColor = switch (category.status) {
+      BudgetStatus.over => c.danger,
+      BudgetStatus.nearing => c.amber,
+      _ => categoryColorOrNeutral(context, category.categoryColor),
+    };
     return DecoratedBox(
       decoration: BoxDecoration(
-        border:
-            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
+        border: last ? null : Border(bottom: BorderSide(color: c.border)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: <Widget>[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.bm.tone(category.tone).withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-              ),
-              child: SizedBox(
-                width: 34,
-                height: 34,
-                child: Icon(category.icon,
-                    color: context.bm.glyph(category.tone), size: 19),
-              ),
+            CategoryGlyph(
+              icon: category.categoryIcon,
+              color: category.categoryColor,
+              size: 34,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -617,27 +698,31 @@ class _CategoryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    category.name,
+                    category.categoryName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: context.bm.textPrimary,
+                      color: c.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: progress.clamp(0, 1),
-                      minHeight: 4,
-                      semanticsLabel:
-                          '${category.name} budget used, $percent percent',
-                      semanticsValue: progress.clamp(0, 1).toStringAsFixed(2),
-                      color: context.bm.glyph(category.tone),
-                      backgroundColor:
-                          context.bm.textPrimary.withValues(alpha: 0.08),
+                  // Unbudgeted category (status null): no bar, nothing to measure against.
+                  if (budgeted) ...<Widget>[
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: category.fraction,
+                        minHeight: 4,
+                        semanticsLabel:
+                            '${category.categoryName} budget used, $percent percent',
+                        semanticsValue: category.fraction.toStringAsFixed(2),
+                        color: barColor,
+                        backgroundColor: c.textPrimary.withValues(alpha: 0.08),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -646,18 +731,20 @@ class _CategoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
                 Text(
-                  formatInr(category.spent),
+                  formatPaise(category.spentPaise),
                   style: TextStyle(
-                    color: context.bm.textPrimary,
+                    color: c.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$percent% of ${formatInr(category.budget)}',
+                  budgeted
+                      ? '$percent% of ${formatPaise(category.allocatedPaise!)}'
+                      : 'No budget set',
                   style: TextStyle(
-                    color: context.bm.legible(context.bm.tone(category.tone)),
+                    color: _statusTextColor(context, category.status),
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -671,30 +758,143 @@ class _CategoryRow extends StatelessWidget {
   }
 }
 
-class _RecentTransactionsList extends ConsumerWidget {
-  const _RecentTransactionsList({required this.entries});
+class _AlertsCard extends StatelessWidget {
+  const _AlertsCard({required this.alerts});
 
-  final List<MoneyEntry> entries;
+  final List<DashboardCategory> alerts;
+
+  @override
+  Widget build(BuildContext context) {
+    return BmCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Column(
+        children: <Widget>[
+          for (var i = 0; i < alerts.length; i++)
+            _AlertRow(alert: alerts[i], last: i == alerts.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlertRow extends StatelessWidget {
+  const _AlertRow({required this.alert, required this.last});
+
+  final DashboardCategory alert;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    final over = alert.status == BudgetStatus.over;
+    final allocated = alert.allocatedPaise ?? 0;
+    final headline = over
+        ? 'Over budget by ${formatPaise(alert.overByPaise)}'
+        : '${alert.percentLabel}% used (alert at ${alert.alertThresholdPct ?? defaultAlertThreshold}%)';
+    final amounts =
+        '${formatPaise(alert.spentPaise)} of ${formatPaise(allocated)}';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: c.border)),
+      ),
+      child: BmTap(
+        label:
+            '${alert.categoryName}, $headline, $amounts. Opens the budget plan',
+        onTap: () => context.go('/budget-plan'),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: <Widget>[
+                CategoryGlyph(
+                  icon: alert.categoryIcon,
+                  color: alert.categoryColor,
+                  size: 34,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        alert.categoryName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        headline,
+                        style: TextStyle(
+                          color: _statusTextColor(context, alert.status),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      amounts,
+                      style: context.bmText.caption
+                          .copyWith(color: c.textSecondary),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentTransactionsList extends ConsumerWidget {
+  const _RecentTransactionsList({
+    required this.transactions,
+    required this.group,
+  });
+
+  final List<Transaction> transactions;
+  final Group group;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
-    if (entries.isEmpty) {
+    if (transactions.isEmpty) {
+      final canWrite = group.myRole.canWrite;
       return _EmptyCard(
         icon: Icons.receipt_long_rounded,
         title: 'No transactions yet',
-        message: 'Add your first expense to see it here.',
-        actionLabel: 'Add expense',
-        onAction: () => context.push('/add-expense'),
+        message: canWrite
+            ? 'Add your first expense to see it here.'
+            : 'Nothing has been added to ${group.name} yet.',
+        actionLabel: canWrite ? 'Add expense' : null,
+        onAction: canWrite ? () => context.push('/add-expense') : null,
       );
     }
     return BmCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Column(
         children: <Widget>[
-          for (var i = 0; i < entries.length; i++)
+          for (var i = 0; i < transactions.length; i++)
             _TransactionRow(
-                entry: entries[i], now: now, last: i == entries.length - 1),
+              txn: transactions[i],
+              now: now,
+              showCreator: group.type != GroupType.personal,
+              last: i == transactions.length - 1,
+            ),
         ],
       ),
     );
@@ -702,70 +902,79 @@ class _RecentTransactionsList extends ConsumerWidget {
 }
 
 class _TransactionRow extends StatelessWidget {
-  const _TransactionRow(
-      {required this.entry, required this.now, required this.last});
+  const _TransactionRow({
+    required this.txn,
+    required this.now,
+    required this.showCreator,
+    required this.last,
+  });
 
-  final MoneyEntry entry;
+  final Transaction txn;
   final DateTime now;
+  final bool showCreator;
   final bool last;
 
   @override
   Widget build(BuildContext context) {
-    final color = context.bm.tone(entry.category.tone);
-    final income = entry.type == MoneyEntryType.income;
-    final day = relativeDayLabel(entry.date, now);
-    final when = day == 'Today' ? 'Today ${timeOfDayLabel(entry.date)}' : day;
+    final c = context.bm;
+    final amount = formatPaise(txn.signedPaise, showPlus: txn.isIncome);
+    final by = showCreator ? txn.createdByName : null;
+    final subtitle =
+        '${txn.categoryName} | ${relativeDayLabel(txn.date, now)}${by == null ? '' : ' | by $by'}';
     return DecoratedBox(
       decoration: BoxDecoration(
-        border:
-            last ? null : Border(bottom: BorderSide(color: context.bm.border)),
+        border: last ? null : Border(bottom: BorderSide(color: c.border)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          children: <Widget>[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(AppRadius.xs),
-              ),
-              child: SizedBox(
-                width: 34,
-                height: 34,
-                child: Icon(entry.category.icon,
-                    color: context.bm.glyph(entry.category.tone), size: 19),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    entry.title,
-                    style: TextStyle(
-                      color: context.bm.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
+      child: BmTap(
+        label:
+            '${txn.title}, ${txn.categoryName}, $amount, ${dayMonthYear(txn.date)}. Open details',
+        onTap: () => showTransactionSheet(context, txn),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: <Widget>[
+                CategoryGlyph(
+                  icon: txn.categoryIcon,
+                  color: txn.categoryColor,
+                  size: 34,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        txn.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          style: context.bmText.caption
+                              .copyWith(color: c.textSecondary)),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text('${entry.category.name} | $when',
-                      style: context.bmText.caption
-                          .copyWith(color: context.bm.textSecondary)),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  amount,
+                  style: TextStyle(
+                    color: txn.isIncome ? c.successText : c.dangerText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              formatInr(entry.signedAmount, showPlus: income),
-              style: TextStyle(
-                color: income ? context.bm.successText : context.bm.dangerText,
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -821,8 +1030,57 @@ class _EmptyCard extends StatelessWidget {
   }
 }
 
+/// Loading placeholder shaped like the dashboard (budget card, three stat cards, list rows).
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton({required this.scrolls});
+
+  /// False inside a bounded area (it then clips instead of overflowing).
+  final bool scrolls;
+
+  @override
+  Widget build(BuildContext context) {
+    const content = Padding(
+      padding: EdgeInsets.all(16),
+      child: Column(
+        children: <Widget>[
+          BmSkeleton(height: 150, radius: 16),
+          SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              Expanded(child: BmSkeleton(height: 58)),
+              SizedBox(width: 8),
+              Expanded(child: BmSkeleton(height: 58)),
+              SizedBox(width: 8),
+              Expanded(child: BmSkeleton(height: 58)),
+            ],
+          ),
+          SizedBox(height: 16),
+          BmSkeleton(height: 72),
+          SizedBox(height: 12),
+          BmSkeleton(height: 72),
+          SizedBox(height: 12),
+          BmSkeleton(height: 72),
+        ],
+      ),
+    );
+    return Semantics(
+      label: 'Loading dashboard',
+      container: true,
+      liveRegion: true,
+      child: ExcludeSemantics(
+        child: scrolls
+            ? content
+            : const SingleChildScrollView(
+                physics: NeverScrollableScrollPhysics(),
+                child: content,
+              ),
+      ),
+    );
+  }
+}
+
 /// FE-070: a scrollable region must be keyboard reachable (axe scrollable-region-focusable): Tab focuses it and
-/// the arrow / page keys scroll it.
+/// the arrow / page keys scroll it. Always scrollable so pull to refresh works on short content.
 class _FocusableScroll extends StatefulWidget {
   const _FocusableScroll({required this.child});
 
@@ -864,6 +1122,7 @@ class _FocusableScrollState extends State<_FocusableScroll> {
       onKeyEvent: _onKey,
       child: SingleChildScrollView(
         controller: _controller,
+        physics: const AlwaysScrollableScrollPhysics(),
         // The engine renders the scroll view as its own DOM element (overflow:scroll) that nothing can merge into;
         // axe accepts it when a focusable node lives inside it, so the focusable "Home content" node is the content
         // wrapper (a descendant of the scroller), not an ancestor (FE-070).
@@ -879,63 +1138,122 @@ class _FocusableScrollState extends State<_FocusableScroll> {
   }
 }
 
-/// v2 quick actions (design/v2/Main): Expense, Income, Split, Bills.
+/// v2 quick actions (design/v2/Main): Expense and Income open Add expense with the type preset (ADMIN and EDITOR; a
+/// VIEWER sees them disabled). Split and Bills are not built yet: shown disabled with "Coming soon", no navigation.
 class _QuickActions extends StatelessWidget {
-  const _QuickActions();
+  const _QuickActions({required this.canWrite});
+
+  final bool canWrite;
 
   @override
   Widget build(BuildContext context) {
-    final items = <(IconData, String, BmTone, VoidCallback)>[
-      (
-        Icons.remove_rounded,
-        'Expense',
-        BmTone.danger,
-        () => context.push('/add-expense')
+    const soon = 'Coming soon';
+    final items = <_QuickAction>[
+      _QuickAction(
+        icon: Icons.remove_rounded,
+        label: 'Expense',
+        tone: BmTone.danger,
+        onTap:
+            canWrite ? () => context.push('/add-expense?type=expense') : null,
+        note: canWrite ? null : 'View only',
       ),
-      (
-        Icons.add_rounded,
-        'Income',
-        BmTone.success,
-        comingSoon(context, 'Add income')
+      _QuickAction(
+        icon: Icons.add_rounded,
+        label: 'Income',
+        tone: BmTone.success,
+        onTap: canWrite ? () => context.push('/add-expense?type=income') : null,
+        note: canWrite ? null : 'View only',
       ),
-      (
-        Icons.call_split_rounded,
-        'Split',
-        BmTone.accent,
-        () => context.push('/group-split')
+      const _QuickAction(
+        icon: Icons.call_split_rounded,
+        label: 'Split',
+        tone: BmTone.accent,
+        note: soon,
       ),
-      (
-        Icons.event_repeat_rounded,
-        'Bills',
-        BmTone.amber,
-        () => context.push('/recurring')
+      const _QuickAction(
+        icon: Icons.event_repeat_rounded,
+        label: 'Bills',
+        tone: BmTone.amber,
+        note: soon,
       ),
     ];
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        for (final it in items)
-          Expanded(
-            child: BmTap(
-              label: it.$2,
-              onTap: it.$4,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  children: <Widget>[
-                    BmInitialAvatar(
-                        text: '', icon: it.$1, tone: it.$3, size: 48),
-                    const SizedBox(height: 6),
-                    Text(it.$2,
-                        style: TextStyle(
-                            color: context.bm.textSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600)),
-                  ],
+        for (final it in items) Expanded(child: it),
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.tone,
+    this.onTap,
+    this.note,
+  });
+
+  final IconData icon;
+  final String label;
+  final BmTone tone;
+
+  /// Null = disabled (no tap, no navigation).
+  final VoidCallback? onTap;
+
+  /// Caption under a disabled action ("Coming soon", "View only").
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bm;
+    final enabled = onTap != null;
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: <Widget>[
+          if (enabled)
+            BmInitialAvatar(text: '', icon: icon, tone: tone, size: 48)
+          else
+            ExcludeSemantics(
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: c.field,
+                  borderRadius: BorderRadius.circular(48 * 0.32),
                 ),
+                child: Icon(icon, color: c.textTertiary, size: 24),
               ),
             ),
-          ),
-      ],
+          const SizedBox(height: 6),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: c.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600)),
+          if (note != null)
+            Text(note!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: c.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+    if (enabled) {
+      return BmTap(label: label, onTap: onTap, child: body);
+    }
+    return Semantics(
+      container: true,
+      enabled: false,
+      button: true,
+      label: '$label, ${note!.toLowerCase()}',
+      excludeSemantics: true,
+      child: body,
     );
   }
 }

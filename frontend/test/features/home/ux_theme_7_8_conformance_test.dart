@@ -1,10 +1,11 @@
-import 'package:budgetme/core/mock/mock_scenario.dart';
 import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/features/home/presentation/pages/home_page.dart';
 import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/home_fakes.dart';
 import '../../support/page_harness.dart';
 import '../../support/transactions_fakes.dart';
 
@@ -16,23 +17,28 @@ void main() {
   ];
 
   group('UX-THEME-7 Home', () {
+    final home = <Override>[
+      ...overrides,
+      ...homeOverrides(StaticDashboardRepository(sampleDashboard())),
+    ];
+
     testWidgets('summary + stat cards sit in the fixed header (do not scroll)',
         (tester) async {
       await pumpAppPage(tester, '/home', const HomePage(),
-          size: const Size(430, 900), overrides: overrides);
+          size: const Size(430, 900), overrides: home);
       drainOverflow(tester);
       final summary = tester.getTopLeft(find.text('March 2026 Budget')).dy;
       final scrollView = find.byType(SingleChildScrollView);
       expect(scrollView, findsOneWidget);
       final scrollTop = tester.getTopLeft(scrollView).dy;
       expect(summary, lessThan(scrollTop),
-          reason: 'the summary card is above the scrolling body');
+          reason: 'the budget card is above the scrolling body');
     });
 
     testWidgets('above 1.3x text the whole page scrolls (header included)',
         (tester) async {
       await pumpAppPage(tester, '/home', const HomePage(),
-          size: const Size(430, 900), textScale: 1.5, overrides: overrides);
+          size: const Size(430, 900), textScale: 1.5, overrides: home);
       drainOverflow(tester);
       final scrollTop =
           tester.getTopLeft(find.byType(SingleChildScrollView)).dy;
@@ -43,35 +49,10 @@ void main() {
           greaterThan(tester.getTopLeft(find.text('Income').first).dy + 20));
     });
 
-    testWidgets('over budget: red pill, Over by in INR', (tester) async {
-      await pumpAppPage(
-          tester, '/home', const HomePage(scenario: MockScenario.overBudget),
-          size: const Size(430, 900), overrides: overrides);
-      drainOverflow(tester);
-      expect(find.text('111% used'), findsOneWidget);
-      expect(find.text('₹6,800'), findsOneWidget);
-    });
-
-    testWidgets('empty: zero state copy, both sections, one action',
-        (tester) async {
-      await pumpAppPage(
-          tester, '/home', const HomePage(scenario: MockScenario.empty),
-          size: const Size(430, 1600), overrides: overrides);
-      drainOverflow(tester);
-      expect(find.text('0% used'), findsOneWidget);
-      expect(find.text('₹60,000'), findsOneWidget);
-      expect(find.text('No spending yet'), findsOneWidget);
-      expect(
-          find.text('Your top categories appear here once you add expenses.'),
-          findsOneWidget);
-      expect(find.text('No transactions yet'), findsOneWidget);
-      expect(find.text('Add expense'), findsWidgets);
-    });
-
-    testWidgets('Top Categories has a See all, recent rows share one card',
+    testWidgets('Top Categories has a See all, sections have headers',
         (tester) async {
       await pumpAppPage(tester, '/home', const HomePage(),
-          size: const Size(430, 1600), overrides: overrides);
+          size: const Size(430, 1600), overrides: home);
       drainOverflow(tester);
       expect(find.bySemanticsLabel('See all budget plans'), findsOneWidget);
       expect(find.bySemanticsLabel('See all transactions'), findsOneWidget);

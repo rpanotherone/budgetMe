@@ -38,6 +38,7 @@ import 'package:go_router/go_router.dart';
 import '../support/auth_fakes.dart';
 import '../support/categories_fakes.dart';
 import '../support/groups_fakes.dart';
+import '../support/home_fakes.dart';
 import '../support/plans_fakes.dart';
 import '../support/transactions_fakes.dart';
 
@@ -195,6 +196,7 @@ Future<UiApp> pumpUi(
       ...categoriesOverrides(),
       ...plansOverrides(),
       ...transactionsOverrides(),
+      ...homeOverrides(),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
       authSessionControllerProvider
           .overrideWith(() => signedIn ? SignedInSession() : NoSession()),

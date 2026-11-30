@@ -27,7 +27,10 @@ import 'package:go_router/go_router.dart';
 /// (docs/transactions/TRANSACTIONS_API.md); the server links the plan of the month. Receipt and Recurring are shown
 /// as disabled "Coming soon" controls (modules 8 and 10).
 class AddExpensePage extends ConsumerStatefulWidget {
-  const AddExpensePage({super.key});
+  const AddExpensePage({this.initialType = CategoryType.expense, super.key});
+
+  /// The type the form opens with (Home quick actions preset it through `?type=income`).
+  final CategoryType initialType;
 
   @override
   ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
@@ -39,7 +42,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
   late final DateTime _today;
   late DateTime _date;
-  CategoryType _type = CategoryType.expense;
+  late CategoryType _type = widget.initialType;
   Category? _category;
   bool _touched = false;
   bool _submitted = false;
@@ -68,7 +71,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       _amount.text.trim().isNotEmpty ||
       _note.text.trim().isNotEmpty ||
       _category != null ||
-      _type != CategoryType.expense ||
+      _type != widget.initialType ||
       _date != _today;
 
   String? get _amountError {

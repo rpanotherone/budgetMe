@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'auth_fakes.dart';
 import 'categories_fakes.dart';
 import 'groups_fakes.dart';
+import 'home_fakes.dart';
 import 'plans_fakes.dart';
 import 'transactions_fakes.dart';
 
@@ -131,6 +132,7 @@ Future<GoRouter> pumpAppPage(
         ...categoriesOverrides(),
         ...plansOverrides(),
         ...transactionsOverrides(),
+        ...homeOverrides(),
         ...overrides,
       ],
       child: MaterialApp.router(

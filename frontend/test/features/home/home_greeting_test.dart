@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/groups_fakes.dart';
+import '../../support/home_fakes.dart';
+
 class _FakeSession extends AuthSessionController {
   _FakeSession(this._profile);
   final UserProfile? _profile;
@@ -22,6 +25,8 @@ Future<void> _pump(WidgetTester tester, UserProfile? profile) async {
     ProviderScope(
       overrides: [
         authSessionControllerProvider.overrideWith(() => _FakeSession(profile)),
+        ...groupsOverrides(),
+        ...homeOverrides(StaticDashboardRepository(sampleDashboard())),
       ],
       child: MaterialApp.router(
         routerConfig: GoRouter(routes: <RouteBase>[

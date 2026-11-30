@@ -2,6 +2,7 @@ import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.d
 import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:budgetme/features/categories/data/category_models.dart';
 import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
 import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
 import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
@@ -28,8 +29,6 @@ import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
 import 'package:budgetme/features/auth/application/auth_session_controller.dart';
 import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
 import 'package:budgetme/features/splash/presentation/pages/splash_page.dart';
-import 'package:budgetme/core/mock/mock_scenario.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -118,10 +117,6 @@ String _entry(bool onboardingSeen, bool sessionKeptOffline, [String? target]) {
       : '$loginPath&from=${Uri.encodeQueryComponent(target)}';
 }
 
-/// `?mock=loading|empty|error|data` previews the shared states on mock-backed pages. Ignored in release builds.
-MockScenario _mockScenario(GoRouterState state) => kReleaseMode
-    ? MockScenario.data
-    : MockScenario.fromQuery(state.uri.queryParameters['mock']);
 
 /// Only in-app absolute paths are honoured as a post-splash target.
 String? _safeFrom(String? from) {
@@ -200,7 +195,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/home',
         name: 'home',
-        builder: (context, state) => HomePage(scenario: _mockScenario(state)),
+        builder: (context, state) => const HomePage(),
       ),
       GoRoute(
         path: '/budget-plan',
@@ -212,7 +207,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/add-expense',
         name: 'add-expense',
-        builder: (context, state) => const AddExpensePage(),
+        builder: (context, state) => AddExpensePage(
+          initialType: state.uri.queryParameters['type'] == 'income'
+              ? CategoryType.income
+              : CategoryType.expense,
+        ),
       ),
       GoRoute(
         path: '/transactions',

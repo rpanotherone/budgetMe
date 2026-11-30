@@ -2,6 +2,7 @@ import 'package:budgetme/core/time/clock.dart';
 import 'package:budgetme/features/budgets/data/plan_failure.dart';
 import 'package:budgetme/features/budgets/data/plan_models.dart';
 import 'package:budgetme/features/budgets/data/plans_repository.dart';
+import 'package:budgetme/features/home/application/dashboard_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The month the Budget tab shows, when the user moved away from the current month. Null = the current month of the
@@ -51,8 +52,11 @@ final AutoDisposeFutureProviderFamily<List<Plan>, PlansQuery>
       ),
 );
 
-/// Reloads every plan summary and list (after a write, or when the server said the screen is out of date).
+/// Reloads every plan summary and list (after a write, or when the server said the screen is out of date). Home's
+/// dashboard shows the budget, top categories and alerts, so it reloads too (also after every transaction write,
+/// because `refreshTransactions` calls this).
 void refreshPlans(WidgetRef ref) {
   ref.invalidate(currentPlanProvider);
   ref.invalidate(plansListProvider);
+  refreshDashboard(ref);
 }

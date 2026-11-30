@@ -46,6 +46,10 @@ class ApiEndpoints {
   static String groupPlanSummary(String groupId, String planId) =>
       '/api/v1/groups/$groupId/plans/$planId/summary';
 
+  /// The Home dashboard of one group (docs/home/HOME_API.md).
+  static String groupDashboard(String groupId) =>
+      '/api/v1/groups/$groupId/dashboard';
+
   /// Transactions (income and expense) of one group (docs/transactions/TRANSACTIONS_API.md).
   static String groupTransactions(String groupId) =>
       '/api/v1/groups/$groupId/transactions';
