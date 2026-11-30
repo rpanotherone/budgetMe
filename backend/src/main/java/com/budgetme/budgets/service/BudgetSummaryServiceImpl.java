@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,9 +78,13 @@ public class BudgetSummaryServiceImpl implements BudgetSummaryService {
     public SummaryResponse current(Principal principal, UUID groupId, String month) {
         YearMonth ym = month == null || month.isBlank() ? YearMonth.now(clock) : planValidator.parseMonth(month);
         accessService.requireMember(groupId, principal);
-        Plan plan = planRepository.findActiveByMonth(groupId, ym.atDay(1))
-                .orElseThrow(() -> new ResourceNotFoundException(NO_PLAN_MESSAGE));
-        return build(groupId, plan);
+        return summaryOfMonth(groupId, ym).orElseThrow(() -> new ResourceNotFoundException(NO_PLAN_MESSAGE));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SummaryResponse> summaryOfMonth(UUID groupId, YearMonth month) {
+        return planRepository.findActiveByMonth(groupId, month.atDay(1)).map(plan -> build(groupId, plan));
     }
 
     private SummaryResponse build(UUID groupId, Plan plan) {
