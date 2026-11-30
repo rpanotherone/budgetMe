@@ -77,10 +77,6 @@ Widget/golden tests load the real Roboto and Material icon fonts from the Flutte
 `flutter` tool). The dark goldens in `test/core/theme/goldens` must match; regenerate them only for an intended dark
 change: `flutter test --update-goldens test/core/theme/dark_goldens_test.dart`.
 
-## Previewing mock states
-
-In non-release builds `?mock=loading|empty|error|overBudget|data` on `/home` and `/transactions` shows that state, for
-example `http://localhost:8096/#/home?mock=overBudget`.
 
 
 ## Windows: stale web plugin registrant (FE-028 / FE-065)

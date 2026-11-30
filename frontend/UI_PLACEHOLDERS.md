@@ -10,11 +10,12 @@ in-memory `ExpenseDraftSink`), Transactions filters and search, Export "include"
 selection, Sync status banner dismiss, Profile biometric preference (stored on the device; the OS biometric prompt is
 not wired), Appearance (theme mode, persisted with shared_preferences).
 
-Groups (module 1), Categories with the Icon manager (module 2) and the Budget plan tab with its wizard (modules 3-4, `docs/plans/PLANS_FRONTEND.md`) are wired to the real API (split screen stays mock-backed). Deferred-module pages (Loans, Investments, Reports, Export) have NO entry points in
+Groups (module 1), Categories with the Icon manager (module 2), the Budget plan tab with its wizard (modules 3-4, `docs/plans/PLANS_FRONTEND.md`), Activity and Add expense (module 5) and Home (module 6, `docs/home/HOME_FRONTEND.md`) are wired to the real API (split screen stays mock-backed). Deferred-module pages (Loans, Investments, Reports, Export) have NO entry points in
 the app (FE-042); they are reachable only by deep link until their module ships. Their controls below are placeholders.
 
 | Page (file) | Control / label | What it does when wired | Depends on |
 |---|---|---|---|
+| home/home_page.dart | Split, Bills (both disabled quick actions, captioned "Coming soon", no navigation) | open group split, recurring bills | Module 8 recurring and splits |
 | exports/export_page.dart | Generate Export, format cards, date boxes, Share via ... | generate CSV/PDF, pick a range, share | Module 9 reports/export |
 | groups/groups_page.dart | Create group, Open <group>, Invite member, Send reminders | group CRUD, invites, split reminders | Modules 1 and 8 groups/splits |
 | investments/investments_page.dart | Add investment, Holding details | add/open holdings | Module 12 investments |
@@ -25,8 +26,5 @@ the app (FE-042); they are reachable only by deep link until their module ships.
 | transactions/add_expense_page.dart | Recurring, Add receipt (both disabled, tagged "Coming soon") | repeat rule; capture/upload a receipt (max 10 MB) | Modules 8 and 10 recurring, receipts |
 | users/profile_page.dart | Currency, Notification preferences, Language, Change Password | edit those settings | Module 16 extras / auth change-password endpoint |
 
-Mock-backed data (replace with repositories when the module ships): Home dashboard
-(`features/home/data/dashboard_repository.dart`, previewable
-with `?mock=loading|empty|error|overBudget|data` in non-release builds), mock categories/plans for Home
-(`features/categories/data/mock_categories.dart`, still used by Home; Activity and Add expense now use the Transactions and Categories APIs), Group split, Loans, Investments, Reports, Sync,
+Mock-backed data (replace with repositories when the module ships): Group split, Loans, Investments, Reports, Sync,
 Notifications pages (static sample data, amounts shown with the shared INR formatter or `₹` literals).

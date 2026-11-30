@@ -11,14 +11,13 @@ Branch `feature/transactions-fe` (cut from `v_0.0.1`, which has Groups, Categori
 | `data/transactions_repository.dart` | `TransactionsRepository` interface (list, create, get, update, delete, summary), `HttpTransactionsRepository` over the shared authenticated Dio, `transactionsRepositoryProvider`, `transactionsPageSize` (20). |
 | `data/mock_transactions_repository.dart` | `MockTransactionsRepository`: in-memory test double with the server rules (roles per group, EDITOR own rows only, category type / archived / hidden, amount and date limits, sort `date desc, id desc`, filters with parent roll-up, paging, whole-set totals, day totals, soft delete, `version` 409, summary). Shares a `CategoriesRepository` so names and visibility match the Categories screens. Tests only. |
 | `data/expense_validation.dart` | Amount and note validators (unchanged: at most 2 decimals, up to 99,999,999.99, note up to 200 characters). |
-| `data/money_entry.dart` | Only the MOCK `MoneyEntry` still used by Home. `ExpenseDraft`, `ExpenseDraftSink`, `savedEntriesProvider` and the old mock `transactionsProvider` are gone. |
 | `application/transactions_providers.dart` | `activityFiltersProvider` (filters on screen, in memory), `activityListProvider(TransactionsQuery)` (autoDispose family `AsyncNotifier`: page 0 on build, `loadMore()` appends pages and merges `dayTotals`, a failed load-more keeps the rows and sets `loadMoreError`), `refreshTransactions(ref)` (invalidates every list AND `refreshPlans`, so the Budget summary reloads). |
 | `presentation/pages/transactions_page.dart` | Activity. |
 | `presentation/pages/add_expense_page.dart` | Add expense / income. |
 | `presentation/widgets/transaction_sheet.dart` | Detail sheet with Edit and Delete. |
 | `presentation/widgets/transaction_actions.dart` | `reportTransactionFailure` (error mapping below) and `showCategoryPicker` (real categories). |
 
-Shared code touched: `ApiEndpoints` (transaction paths), `router.dart` (`/transactions` no longer reads `?mock=`; Home keeps it), test harnesses (`page_harness`, `ui_harness` include `transactionsOverrides()`).
+Shared code touched: `ApiEndpoints` (transaction paths), `router.dart` (`/transactions` no longer reads `?mock=`), test harnesses (`page_harness`, `ui_harness` include `transactionsOverrides()`).
 
 ## Which group
 
@@ -77,4 +76,4 @@ Shared code touched: `ApiEndpoints` (transaction paths), `router.dart` (`/transa
 - The list has dates only (`txnDate`), no time of day or created-at ordering within a day beyond `id desc`; the old mock rows showed a clock time, the real ones cannot.
 - The amount cap in the form is 99,999,999.99 while the server accepts exactly 100,000,000.00; the form is one paisa stricter on purpose (unchanged validator).
 - Transactions dated in a month before that month's plan exists are not linked to it (see "Known gap" in the API doc), so the Budget tab will not show them as spend; the client cannot influence this.
-- Home still shows its own mock recent list and numbers (module 6).
+- Home now reads the dashboard API (`docs/home/HOME_FRONTEND.md`).

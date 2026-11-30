@@ -18,7 +18,6 @@ lib/
     formatting/money.dart    formatInr (the ONE money formatter)
     time/clock.dart          injectable clockProvider, greetingFor, date labels
     validation/validators.dart  email, phone, password (72 bytes), name rules shared with the server
-    mock/mock_scenario.dart  ?mock=loading|empty|error|overBudget|data for mock-backed pages
     ui/coming_soon.dart      explicit "X is coming soon" handler
     theme/                   BmColors (roles), app_theme (builders), bm_text_styles, theme_mode_controller, app_colors (brand constants only)
     widgets/                 the widget kit (below)
