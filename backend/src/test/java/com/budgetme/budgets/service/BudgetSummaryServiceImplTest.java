@@ -86,7 +86,7 @@ class BudgetSummaryServiceImplTest {
         lenient().when(planRepository.findInGroup(group.getId(), plan.getId())).thenReturn(Optional.of(plan));
         lenient().when(allocationRepository.findAllOfPlan(plan.getId())).thenAnswer(i -> List.copyOf(allocations));
         lenient().when(settingRepository.findAllOfGroup(group.getId())).thenReturn(List.of());
-        lenient().when(spendRepository.spentByCategory(eq(plan.getId()), eq(plan.getStartDate()), eq(plan.getEndDate())))
+        lenient().when(spendRepository.spentByCategory(eq(group.getId()), eq(plan.getStartDate()), eq(plan.getEndDate())))
                 .thenAnswer(i -> List.copyOf(spend));
     }
 
@@ -272,10 +272,10 @@ class BudgetSummaryServiceImplTest {
     }
 
     @Test
-    void currentResponseNeverMixesAnotherPlansSpend() {
-        // the spend query is always asked for this plan's id and period only
+    void currentSpendIsAskedByGroupAndPeriod() {
+        // the spend query is asked for the group and this plan period only (plan_id is not used)
         when(planRepository.findActiveByMonth(group.getId(), LocalDate.of(2026, 11, 1))).thenReturn(Optional.of(plan));
         service.current(principal, group.getId(), "2026-11");
-        verify(spendRepository).spentByCategory(plan.getId(), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+        verify(spendRepository).spentByCategory(group.getId(), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
     }
 }
