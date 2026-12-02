@@ -67,18 +67,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Build for the iOS simulator (runs in Xcode's Simulator, no Apple account needed)
-        run: |
-          flutter build ios --simulator --debug --dart-define=DATA_SOURCE=$DATA_SOURCE
-          cd build/ios/iphonesimulator && zip -qr "$GITHUB_WORKSPACE/BudgetMe-simulator.zip" Runner.app
-      - name: Build for devices without code signing (proves it compiles; cannot be installed as is)
+      - name: Build for devices without code signing (proves it compiles; cannot be installed on a phone as is)
         run: |
           flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE
           cd build/ios/iphoneos && zip -qr "$GITHUB_WORKSPACE/BudgetMe-device-unsigned.zip" Runner.app
       - uses: actions/upload-artifact@v4
         with:
           name: budgetme-ios-${{ env.DATA_SOURCE }}
-          path: |
-            BudgetMe-simulator.zip
-            BudgetMe-device-unsigned.zip
+          path: BudgetMe-device-unsigned.zip
           if-no-files-found: error
