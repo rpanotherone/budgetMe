@@ -33,8 +33,19 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   drift_dev: ^2.35.3
   build_runner: ^2.15.1
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
+
+# App icon from the BudgetMe logo mark (assets/icon/*.svg are the sources; regenerate with
+# `dart run flutter_launcher_icons`).
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/app_icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#6C2EFA"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
