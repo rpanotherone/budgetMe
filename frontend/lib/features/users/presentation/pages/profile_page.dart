@@ -1,3 +1,4 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
 import 'package:budgetme/core/theme/app_radius.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
@@ -343,7 +344,10 @@ class _ProfileContent extends ConsumerWidget {
                           .read(authSessionControllerProvider.notifier)
                           .logout();
                       if (context.mounted) {
-                        context.go('/register');
+                        context.go(
+                            ref.read(dataSourceProvider) == DataSource.local
+                                ? '/profiles'
+                                : '/register');
                       }
                     },
                   ),

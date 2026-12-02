@@ -1,8 +1,10 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/network/api_endpoints.dart';
 import 'package:budgetme/core/network/api_response.dart';
 import 'package:budgetme/core/network/dio_provider.dart';
 import 'package:budgetme/features/groups/data/group_failure.dart';
 import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:budgetme/features/groups/data/local_groups_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -134,5 +136,14 @@ class HttpGroupsRepository implements GroupsRepository {
 /// The repository the app uses. Tests override it with `MockGroupsRepository`.
 final Provider<GroupsRepository> groupsRepositoryProvider =
     Provider<GroupsRepository>(
-  (Ref ref) => HttpGroupsRepository(ref.watch(dioProvider)),
+  (Ref ref) {
+    if (ref.watch(dataSourceProvider) == DataSource.local) {
+      final session = ref.watch(activeLocalSessionProvider);
+      if (session == null) {
+        throw StateError('No local profile is unlocked');
+      }
+      return LocalGroupsRepository(session);
+    }
+    return HttpGroupsRepository(ref.watch(dioProvider));
+  },
 );

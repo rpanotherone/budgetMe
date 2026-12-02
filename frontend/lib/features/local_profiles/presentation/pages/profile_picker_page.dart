@@ -1,0 +1,241 @@
+import 'dart:async';
+
+import 'package:budgetme/core/local/local_profile_providers.dart';
+import 'package:budgetme/core/local/profiles/profile_registry.dart';
+import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:budgetme/core/widgets/brand/bm_logo.dart';
+import 'package:budgetme/core/widgets/buttons/bm_button.dart';
+import 'package:budgetme/core/widgets/display/bm_card.dart';
+import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
+import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Local-first entry (DATA_SOURCE=local): choose a profile and enter its PIN, or create one. On success the active
+/// local session is set and the router moves on to Home.
+class ProfilePickerPage extends ConsumerStatefulWidget {
+  const ProfilePickerPage({super.key});
+
+  @override
+  ConsumerState<ProfilePickerPage> createState() => _ProfilePickerPageState();
+}
+
+class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
+  LocalProfile? _selected;
+  bool _creating = false;
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _pin = TextEditingController();
+  final TextEditingController _pin2 = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _pin.dispose();
+    _pin2.dispose();
+    super.dispose();
+  }
+
+  void _reset({LocalProfile? selected, bool creating = false}) {
+    setState(() {
+      _selected = selected;
+      _creating = creating;
+      _error = null;
+      _name.clear();
+      _pin.clear();
+      _pin2.clear();
+    });
+  }
+
+  Future<void> _submit() async {
+    final auth = ref.read(localAuthControllerProvider);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (_creating || _selected == null) {
+        if (_pin.text != _pin2.text) {
+          throw const ProfileException('The two PINs do not match');
+        }
+        await auth.createAndUnlock(_name.text, _pin.text);
+      } else {
+        await auth.unlock(_selected!, _pin.text);
+      }
+      // The router reacts to the active session and leaves this page.
+    } on PinLockedException catch (e) {
+      _setError(e.toString());
+    } on ProfileException catch (e) {
+      _setError(e.message);
+    } catch (_) {
+      _setError('Could not open this profile on this device.');
+    }
+  }
+
+  void _setError(String message) {
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = message;
+      _pin.clear();
+      _pin2.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profiles = ref.watch(localProfilesProvider);
+    final text = context.bmText;
+    return BmScreen(
+      gradient: true,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: 24),
+            const Center(child: BmLogoMark(size: 64)),
+            const SizedBox(height: 12),
+            Text('BudgetMe', textAlign: TextAlign.center, style: text.title),
+            const SizedBox(height: 4),
+            Text('Your data stays on this device.',
+                textAlign: TextAlign.center, style: text.body),
+            const SizedBox(height: 24),
+            profiles.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Text(
+                'Could not open the profile list on this device.',
+                style: text.body,
+              ),
+              data: (list) => _content(context, list),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, List<LocalProfile> list) {
+    final text = context.bmText;
+    if (_creating || (list.isEmpty && _selected == null)) {
+      return _form(context, creating: true, canCancel: list.isNotEmpty);
+    }
+    if (_selected != null) {
+      return _form(context, creating: false, canCancel: true);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text('Who is using BudgetMe?', style: text.sectionTitle),
+        const SizedBox(height: 12),
+        for (final p in list)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Semantics(
+              button: true,
+              label: 'Open profile ${p.displayName}',
+              child: InkWell(
+                onTap: () => _reset(selected: p),
+                child: BmCard(
+                  child: Row(
+                    children: <Widget>[
+                      CircleAvatar(
+                          child: Text(p.displayName.characters.first.toUpperCase())),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(p.displayName, style: text.body)),
+                      const Icon(Icons.lock_outline_rounded),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        BmButton(
+          label: 'Add profile',
+          icon: Icons.person_add_alt_1_rounded,
+          variant: BmButtonVariant.secondary,
+          onPressed: () => _reset(creating: true),
+        ),
+      ],
+    );
+  }
+
+  Widget _form(BuildContext context,
+      {required bool creating, required bool canCancel}) {
+    final text = context.bmText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+            creating
+                ? 'Create a profile'
+                : 'Welcome back, ${_selected!.displayName}',
+            style: text.sectionTitle),
+        const SizedBox(height: 12),
+        if (creating) ...<Widget>[
+          BmTextField(
+            label: 'Your name',
+            hint: 'e.g. Asha',
+            controller: _name,
+            enabled: !_busy,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 12),
+        ],
+        BmTextField(
+          label: creating ? 'Choose a PIN (4 to 64 characters)' : 'PIN',
+          hint: '••••',
+          obscureText: true,
+          controller: _pin,
+          enabled: !_busy,
+          keyboardType: TextInputType.visiblePassword,
+          textInputAction: creating ? TextInputAction.next : TextInputAction.done,
+          onSubmitted: creating ? null : (_) => unawaited(_submit()),
+        ),
+        if (creating) ...<Widget>[
+          const SizedBox(height: 12),
+          BmTextField(
+            label: 'Repeat the PIN',
+            hint: '••••',
+            obscureText: true,
+            controller: _pin2,
+            enabled: !_busy,
+            keyboardType: TextInputType.visiblePassword,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => unawaited(_submit()),
+          ),
+        ],
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Text(_error!,
+                style: text.body.copyWith(color: context.bm.dangerText)),
+          ),
+        ],
+        const SizedBox(height: 16),
+        BmButton(
+          label: creating ? 'Create profile' : 'Unlock',
+          loading: _busy,
+          onPressed: _busy ? null : () => unawaited(_submit()),
+        ),
+        if (canCancel) ...<Widget>[
+          const SizedBox(height: 8),
+          BmButton(
+            label: 'Back',
+            variant: BmButtonVariant.ghost,
+            onPressed: _busy ? null : () => _reset(),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Text(
+          'The PIN guards the app on this device. Keep it safe: it cannot be recovered.',
+          textAlign: TextAlign.center,
+          style: text.caption,
+        ),
+      ],
+    );
+  }
+}

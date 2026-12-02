@@ -2,7 +2,7 @@
 
 Branch `feature/local-data`. Decision (owner): the MVP alpha has **no server**. Every device keeps its own SQLite database; a later sync module (module 13) will push to the existing Spring backend, which is not touched. Scope: the **personal group** only, with several **local profiles** per device (2-3 for testing), each with its own PIN and its own database file. Android and iOS; the web build keeps using the HTTP repositories.
 
-Phase 1 = data layer only (this document, repositories, providers, tests). The profile picker and PIN screens are phase 2.
+Phase 1 = data layer (repositories, providers, tests). **Phase 2 (done 2026-12-03)** = profile picker, create profile and PIN unlock (`features/local_profiles`, `core/local/local_profile_providers.dart`), lockout after 5 wrong PINs (30 s, doubling, max 15 min, in memory per profile), local sign out, `LocalGroupsRepository` (one personal group, owner is ADMIN), router local mode (`resolveRedirect(localMode: true)`: signed out goes to `/profiles`, no onboarding). In local mode `authSessionControllerProvider` means "a profile is unlocked". Run with `--dart-define=DATA_SOURCE=local`.
 
 ## Architecture
 

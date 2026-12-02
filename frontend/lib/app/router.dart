@@ -1,4 +1,7 @@
+import 'package:budgetme/core/local/local_providers.dart';
+import 'package:budgetme/core/ui/coming_soon_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
+import 'package:budgetme/features/local_profiles/presentation/pages/profile_picker_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
 import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
@@ -35,6 +38,13 @@ import 'package:go_router/go_router.dart';
 
 const String splashPath = '/splash';
 
+/// Local-first entry: profile picker and PIN (DATA_SOURCE=local).
+const String profilesPath = '/profiles';
+
+/// MVP launch gate: a screen that still runs on sample data shows "coming soon" unless SHOW_SAMPLE_SCREENS is set.
+Widget _gated(String title, Widget page) =>
+    showSampleScreens ? page : ComingSoonPage(title: title);
+
 const Set<String> publicPaths = <String>{
   '/',
   '/register',
@@ -52,7 +62,17 @@ String? resolveRedirect({
   bool sessionKeptOffline = false,
   String? fullLocation,
   String? from,
+  bool localMode = false,
 }) {
+  if (localMode) {
+    // Local-first: no onboarding or server auth. Signed in = an unlocked profile; everything else is the picker.
+    if (!authenticated) {
+      return location == profilesPath ? null : profilesPath;
+    }
+    return location == profilesPath || location == splashPath || location == '/'
+        ? '/home'
+        : null;
+  }
   if (sessionLoading) {
     if (location == splashPath) {
       return null;
@@ -156,6 +176,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         sessionKeptOffline: ref.read(sessionKeptOfflineProvider),
         fullLocation: state.uri.toString(),
         from: state.uri.queryParameters['from'],
+        localMode: ref.read(dataSourceProvider) == DataSource.local,
       );
     },
     routes: <RouteBase>[
@@ -163,6 +184,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: splashPath,
         name: 'splash',
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: profilesPath,
+        name: 'profiles',
+        builder: (context, state) => const ProfilePickerPage(),
       ),
       GoRoute(
         path: '/',
@@ -221,22 +247,22 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/sync-status',
         name: 'sync-status',
-        builder: (context, state) => const SyncStatusPage(),
+        builder: (context, state) => _gated('Sync', const SyncStatusPage()),
       ),
       GoRoute(
         path: '/notifications',
         name: 'notifications',
-        builder: (context, state) => const NotificationsPage(),
+        builder: (context, state) => _gated('Notifications', const NotificationsPage()),
       ),
       GoRoute(
         path: '/investments',
         name: 'investments',
-        builder: (context, state) => const InvestmentsPage(),
+        builder: (context, state) => _gated('Investments', const InvestmentsPage()),
       ),
       GoRoute(
         path: '/loans',
         name: 'loans',
-        builder: (context, state) => const LoansPage(),
+        builder: (context, state) => _gated('Loans', const LoansPage()),
       ),
       GoRoute(
         path: '/groups',
@@ -284,37 +310,37 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/reports',
         name: 'reports',
-        builder: (context, state) => const ReportsPage(),
+        builder: (context, state) => _gated('Reports', const ReportsPage()),
       ),
       GoRoute(
         path: '/export',
         name: 'export',
-        builder: (context, state) => const ExportPage(),
+        builder: (context, state) => _gated('Export', const ExportPage()),
       ),
       GoRoute(
         path: '/group-split',
         name: 'group-split',
-        builder: (context, state) => const GroupSplitPage(),
+        builder: (context, state) => _gated('Group split', const GroupSplitPage()),
       ),
       GoRoute(
         path: '/recurring',
         name: 'recurring',
-        builder: (context, state) => const RecurringPage(),
+        builder: (context, state) => _gated('Recurring payments', const RecurringPage()),
       ),
       GoRoute(
         path: '/receipt',
         name: 'receipt',
-        builder: (context, state) => const ReceiptPage(),
+        builder: (context, state) => _gated('Receipts', const ReceiptPage()),
       ),
       GoRoute(
         path: '/rules',
         name: 'rules',
-        builder: (context, state) => const RulesPage(),
+        builder: (context, state) => _gated('Rules', const RulesPage()),
       ),
       GoRoute(
         path: '/insights',
         name: 'insights',
-        builder: (context, state) => const InsightsPage(),
+        builder: (context, state) => _gated('Insights', const InsightsPage()),
       ),
     ],
   );

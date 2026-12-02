@@ -1,3 +1,4 @@
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/network/api_response.dart';
 import 'package:budgetme/core/security/token_store.dart';
 import 'package:budgetme/features/auth/data/auth_models.dart';
@@ -29,6 +30,16 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
 
   @override
   Future<UserProfile?> build() async {
+    if (ref.watch(dataSourceProvider) == DataSource.local) {
+      // Local-first: "signed in" means an unlocked local profile; there is no server session to restore.
+      final local = ref.watch(activeLocalSessionProvider);
+      if (local == null) return null;
+      return UserProfile(
+        id: local.identity.userId,
+        email: 'On this device',
+        fullName: local.identity.userName,
+      );
+    }
     _restoring = true;
     try {
       return await _restore();
@@ -142,6 +153,10 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
 
   /// Best-effort server logout; local tokens and session are always cleared.
   Future<void> logout() async {
+    if (ref.read(dataSourceProvider) == DataSource.local) {
+      await ref.read(activeLocalSessionProvider.notifier).deactivate();
+      return;
+    }
     try {
       final refreshToken = await _tokens.readRefreshToken();
       if (refreshToken != null && refreshToken.isNotEmpty) {
