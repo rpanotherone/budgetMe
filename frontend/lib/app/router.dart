@@ -1,6 +1,7 @@
 import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/ui/coming_soon_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
+import 'package:budgetme/features/local_profiles/presentation/pages/data_security_page.dart';
 import 'package:budgetme/features/local_profiles/presentation/pages/profile_picker_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
 import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
@@ -184,6 +185,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: splashPath,
         name: 'splash',
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: '/data-security',
+        name: 'data-security',
+        builder: (context, state) => const DataSecurityPage(),
       ),
       GoRoute(
         path: profilesPath,

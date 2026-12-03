@@ -27,8 +27,9 @@ Future<AppDatabase> openProfileDatabase(String profileId, {DateTime Function()? 
 Future<RegistryDatabase> openRegistryDatabase() async => RegistryDatabase(
     NativeDatabase.createInBackground(File(p.join((await _root()).path, 'registry.sqlite'))));
 
-/// Deletes the profile's database file (the caller closed the database first).
+/// Deletes the profile's whole folder: database, write-ahead files and any `before-restore` copy (the caller closed
+/// the database first).
 Future<void> deleteProfileDatabase(String profileId) async {
-  final file = await profileDatabaseFile(profileId);
-  if (await file.exists()) await file.delete();
+  final dir = (await profileDatabaseFile(profileId)).parent;
+  if (await dir.exists()) await dir.delete(recursive: true);
 }

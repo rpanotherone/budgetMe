@@ -286,13 +286,22 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Email, SMS, WhatsApp, Push',
                           onTap: () => context.push('/notifications'),
                         ),
-                        BmSettingsTile(
-                          icon: Icons.sync_rounded,
-                          iconColor: context.bm.accent,
-                          title: 'Sync & backup',
-                          subtitle: 'All changes synced',
-                          onTap: () => context.push('/sync-status'),
-                        ),
+                        if (ref.watch(dataSourceProvider) == DataSource.local)
+                          BmSettingsTile(
+                            icon: Icons.shield_outlined,
+                            iconColor: context.bm.accent,
+                            title: 'Backup & security',
+                            subtitle: 'Back up, restore, change PIN',
+                            onTap: () => context.push('/data-security'),
+                          )
+                        else
+                          BmSettingsTile(
+                            icon: Icons.sync_rounded,
+                            iconColor: context.bm.accent,
+                            title: 'Sync & backup',
+                            subtitle: 'All changes synced',
+                            onTap: () => context.push('/sync-status'),
+                          ),
                         BmSettingsTile(
                           icon: Icons.currency_rupee_rounded,
                           iconColor: context.bm.accent,
