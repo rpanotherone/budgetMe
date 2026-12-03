@@ -85,10 +85,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - name: flutter test
+      # The layout and accessibility tests load Roboto and the Material icon font from the Flutter install.
+      - name: Download the Flutter font artifacts the tests need
+        run: flutter precache --universal
+      # Pixel goldens were recorded on Windows; Linux anti-aliasing differs, so they run locally (flutter test) only.
+      - name: flutter test (all except the pixel golden files)
         run: |
           set -o pipefail
-          flutter test --reporter json > "$RUNNER_TEMP/test.json" || echo "TESTS_FAILED=1" >> "$GITHUB_ENV"
+          FILES=$(grep -rL matchesGoldenFile test --include='*_test.dart')
+          flutter test --reporter json $FILES > "$RUNNER_TEMP/test.json" || echo "TESTS_FAILED=1" >> "$GITHUB_ENV"
           node "$GITHUB_WORKSPACE/tool/ci_test_summary.js" "$RUNNER_TEMP/test.json"
       - name: Fail when tests failed
         if: env.TESTS_FAILED == '1'
