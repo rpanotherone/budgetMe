@@ -79,12 +79,16 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Build for devices without code signing (proves it compiles; cannot be installed on a phone as is)
+      # Unsigned: an iPhone will not run it as is. Sideloading tools (Sideloadly, AltStore) sign this .ipa with your
+      # own Apple ID and install it; apps signed with a free Apple ID expire after 7 days.
+      - name: Build for devices without code signing and package an .ipa
         run: |
           flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE
-          cd build/ios/iphoneos && zip -qr "$GITHUB_WORKSPACE/BudgetMe-device-unsigned.zip" Runner.app
+          cd build/ios/iphoneos
+          mkdir Payload && cp -R Runner.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/BudgetMe-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
           name: budgetme-ios-${{ env.DATA_SOURCE }}
-          path: BudgetMe-device-unsigned.zip
+          path: BudgetMe-unsigned.ipa
           if-no-files-found: error
