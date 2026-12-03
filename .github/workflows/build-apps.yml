@@ -44,8 +44,18 @@ jobs:
       - run: flutter pub get
       - name: Build release APK (one APK per CPU type plus a universal one)
         run: |
-          flutter build apk --release --dart-define=DATA_SOURCE=$DATA_SOURCE
-          flutter build apk --release --split-per-abi --dart-define=DATA_SOURCE=$DATA_SOURCE
+          set -o pipefail
+          {
+            flutter build apk --release --dart-define=DATA_SOURCE=$DATA_SOURCE &&
+            flutter build apk --release --split-per-abi --dart-define=DATA_SOURCE=$DATA_SOURCE
+          } 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+      # Surface the cause as annotations (readable on the run page and through the API without opening raw logs).
+      - name: Show why the build failed
+        if: failure()
+        run: |
+          grep -nE "FAILURE|What went wrong|error:|Error:|Exception|Execution failed|> " "$RUNNER_TEMP/android-build.log" \
+            | grep -v "^.*Downloading\|deprecat" | head -15 \
+            | while IFS= read -r line; do echo "::error::${line:0:400}"; done
       # NOTE: the Gradle release config still signs with the debug key (fine for testing, not for the Play Store).
       - uses: actions/upload-artifact@v4
         with:
