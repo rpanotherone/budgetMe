@@ -372,8 +372,9 @@ class _CategoriesBodyState extends ConsumerState<_CategoriesBody> {
   }
 }
 
-/// A top-level category and its sub-categories.
-class _TopGroup extends StatelessWidget {
+/// A top-level category and its sub-categories. The sub-categories fold under their parent (folded by default);
+/// adding one opens the group so the new row is visible.
+class _TopGroup extends ConsumerWidget {
   const _TopGroup({
     required this.category,
     required this.canEdit,
@@ -387,25 +388,37 @@ class _TopGroup extends StatelessWidget {
   final Future<void> Function(Category, CategoryMenuAction) onAction;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final kids = category.children;
+    final expanded = ref.watch(expandedCategoriesProvider).contains(category.id);
+    final showKids = expanded && kids.isNotEmpty;
     return Column(
       children: <Widget>[
         CategoryRow(
           category: category,
           canEdit: canEdit,
-          last: last && kids.isEmpty,
-          onAction: (a) => onAction(category, a),
+          last: last && !showKids,
+          expanded: kids.isEmpty ? null : expanded,
+          onToggleExpanded: kids.isEmpty
+              ? null
+              : () => ref.read(expandedCategoriesProvider.notifier).toggle(category.id),
+          onAction: (a) {
+            if (a == CategoryMenuAction.addSub) {
+              ref.read(expandedCategoriesProvider.notifier).open(category.id);
+            }
+            onAction(category, a);
+          },
         ),
-        for (var i = 0; i < kids.length; i++)
-          CategoryRow(
-            category: kids[i],
-            isChild: true,
-            parentHidden: category.hidden,
-            canEdit: canEdit,
-            last: last && i == kids.length - 1,
-            onAction: (a) => onAction(kids[i], a),
-          ),
+        if (showKids)
+          for (var i = 0; i < kids.length; i++)
+            CategoryRow(
+              category: kids[i],
+              isChild: true,
+              parentHidden: category.hidden,
+              canEdit: canEdit,
+              last: last && i == kids.length - 1,
+              onAction: (a) => onAction(kids[i], a),
+            ),
       ],
     );
   }

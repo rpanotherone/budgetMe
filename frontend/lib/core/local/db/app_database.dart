@@ -31,10 +31,14 @@ const Uuid _uuid = Uuid();
 )
 class AppDatabase extends _$AppDatabase {
   /// [clock] is the source of every `created_at` / `updated_at` / `deleted_at` (inject a fixed one in tests).
-  AppDatabase(super.e, {DateTime Function()? clock})
+  AppDatabase(super.e,
+      {DateTime Function()? clock, this.seed = SeedProfile.starter})
       : clock = clock ?? DateTime.now;
 
   final DateTime Function() clock;
+
+  /// How much of the default category tree a NEW database gets (existing databases are not changed).
+  final SeedProfile seed;
 
   @override
   int get schemaVersion => 1;
@@ -73,9 +77,12 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _seedSystemCategories() async {
     final now = nowMs();
     // Parents first, then children.
+    final source = seed == SeedProfile.full
+        ? seedCategories
+        : seedCategories.where((s) => starterSeedKeys.contains(s.key)).toList();
     final ordered = <SeedCategory>[
-      ...seedCategories.where((s) => s.parentKey == null),
-      ...seedCategories.where((s) => s.parentKey != null),
+      ...source.where((s) => s.parentKey == null),
+      ...source.where((s) => s.parentKey != null),
     ];
     await batch((Batch b) {
       for (final s in ordered) {

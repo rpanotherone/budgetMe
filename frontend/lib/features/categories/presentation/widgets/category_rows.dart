@@ -52,10 +52,17 @@ class CategoryRow extends StatelessWidget {
     this.parentHidden = false,
     this.note,
     this.last = false,
+    this.expanded,
+    this.onToggleExpanded,
     super.key,
   });
 
   final Category category;
+
+  /// A top-level category with sub-categories shows a chevron that folds them: [expanded] is its state and
+  /// [onToggleExpanded] flips it. Both null = no chevron (leaf rows, archived list).
+  final bool? expanded;
+  final VoidCallback? onToggleExpanded;
 
   /// ADMIN or EDITOR: shows the menu and Unhide / Restore. A VIEWER sees the row read only.
   final bool canEdit;
@@ -158,6 +165,19 @@ class CategoryRow extends StatelessWidget {
                 if (!drop)
                   for (final t in tags)
                     Padding(padding: const EdgeInsets.only(left: 6), child: t),
+                if (onToggleExpanded != null)
+                  IconButton(
+                    tooltip: expanded == true
+                        ? 'Collapse ${c.name} sub-categories'
+                        : 'Expand ${c.name} sub-categories',
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
+                    onPressed: onToggleExpanded,
+                    color: bm.textSecondary,
+                    icon: Icon(expanded == true
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded),
+                  ),
                 if (canEdit)
                   _RowMenu(category: c, onAction: onAction)
                 else

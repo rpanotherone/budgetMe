@@ -67,6 +67,22 @@ class _Weird extends MockCategoriesRepository {
   }
 }
 
+/// One top-level category without children.
+class _Single extends MockCategoriesRepository {
+  @override
+  Future<CategoryList> list(String groupId,
+      {CategoryType? type,
+      bool includeHidden = false,
+      bool includeArchived = false}) async {
+    return const CategoryList(
+      categories: <Category>[
+        Category(id: 'n', type: CategoryType.expense, name: 'Plain', isSystem: false),
+      ],
+      counts: <CategoryType, int>{CategoryType.expense: 1},
+    );
+  }
+}
+
 class _Pick extends SelectedGroupId {
   _Pick(this.id);
   final String? id;
@@ -124,6 +140,17 @@ Future<void> _tapText(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// Unfolds every parent that has sub-categories (they start folded).
+Future<void> _expandAll(WidgetTester tester) async {
+  final chevrons = find.byWidgetPredicate(
+      (w) => w is IconButton && (w.tooltip?.startsWith('Expand ') ?? false));
+  while (chevrons.evaluate().isNotEmpty) {
+    await tester.ensureVisible(chevrons.first);
+    await tester.tap(chevrons.first);
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> _menu(WidgetTester tester, String name, String item) async {
   final f = find.byTooltip('Actions for $name');
   await tester.ensureVisible(f);
@@ -161,6 +188,8 @@ void main() {
         expect(find.text('Expense · 4'), findsOneWidget);
         expect(find.text('Income · 2'), findsOneWidget);
         expect(find.text('Housing & rent'), findsOneWidget);
+        expect(find.text('Rent'), findsNothing, reason: 'sub-categories start folded');
+        await _expandAll(tester);
         expect(find.text('Rent'), findsOneWidget);
         expect(find.text('Cafes & chai'), findsOneWidget);
         // every system row carries the Default tag: 4 parents + 7 children
@@ -183,8 +212,33 @@ void main() {
       await _pumpList(tester);
       await _tapText(tester, 'Income · 2');
       expect(find.text('Salary'), findsOneWidget);
+      await _expandAll(tester);
       expect(find.text('Monthly salary'), findsOneWidget);
       expect(find.text('Groceries'), findsNothing);
+    });
+
+    testWidgets('sub-categories fold: the chevron opens and closes them, state has a clear label',
+        (tester) async {
+      await _pumpList(tester);
+      expect(find.text('Rent'), findsNothing);
+      final open = find.byTooltip('Expand Housing & rent sub-categories');
+      expect(open, findsOneWidget);
+      expect(tester.getSize(open).height, greaterThanOrEqualTo(48));
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('Rent'), findsOneWidget);
+      expect(find.text('Cafes & chai'), findsNothing, reason: 'only the opened parent');
+      final close = find.byTooltip('Collapse Housing & rent sub-categories');
+      expect(close, findsOneWidget);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.text('Rent'), findsNothing);
+    });
+
+    testWidgets('a category without sub-categories has no chevron', (tester) async {
+      await _pumpList(tester, repo: _Single());
+      expect(find.text('Plain'), findsOneWidget);
+      expect(find.byTooltip('Expand Plain sub-categories'), findsNothing);
     });
 
     testWidgets('empty tab', (tester) async {
@@ -310,6 +364,7 @@ void main() {
       final repo = MockCategoriesRepository();
       await repo.hide(_p, 'sys-groceries');
       await _pumpList(tester, repo: repo);
+      await _expandAll(tester);
       expect(find.text('Hidden'), findsOneWidget);
       expect(find.text('Unhide'), findsOneWidget);
       expect(find.text('Milk & dairy'), findsOneWidget);
@@ -329,6 +384,7 @@ void main() {
 
     testWidgets('a sub-category has no Add sub-category', (tester) async {
       await _pumpList(tester);
+      await _expandAll(tester);
       await tester.tap(find.byTooltip('Actions for Rent'));
       await tester.pumpAndSettle();
       expect(find.text('Add sub-category'), findsNothing);

@@ -4,6 +4,7 @@ import 'package:budgetme/core/local/backup/backup_models.dart';
 import 'package:budgetme/core/local/backup/backup_service.dart';
 import 'package:budgetme/core/local/category_scope.dart';
 import 'package:budgetme/core/local/db/app_database.dart';
+import 'package:budgetme/core/local/db/seed_categories.dart';
 import 'package:budgetme/core/local/local_profile_providers.dart';
 import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/local/profiles/pin_hasher.dart';
@@ -35,6 +36,7 @@ void main() {
   Future<AppDatabase> open(String id) async => AppDatabase(
         NativeDatabase(await profileFile(id)),
         clock: () => DateTime(2026, 11, 15, 10),
+        seed: SeedProfile.full,
       );
 
   Future<void> addExpense(AppDatabase db, LocalIdentity me, int rupees, String note) async {

@@ -1,5 +1,6 @@
 import 'package:budgetme/core/local/category_scope.dart';
 import 'package:budgetme/core/local/db/app_database.dart';
+import 'package:budgetme/core/local/db/seed_categories.dart';
 import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/features/budgets/data/local_plans_repository.dart';
 import 'package:budgetme/features/categories/data/local_categories_repository.dart';
@@ -15,7 +16,8 @@ DateTime fixedNow() => DateTime(2026, 11, 15, 10);
 AppDatabase memoryDb({DateTime Function()? clock}) {
   // Several independent in-memory databases per test file is the point of the isolation tests.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  return AppDatabase(NativeDatabase.memory(), clock: clock ?? fixedNow);
+  return AppDatabase(NativeDatabase.memory(),
+      clock: clock ?? fixedNow, seed: SeedProfile.full);
 }
 
 /// Everything a repository test needs.

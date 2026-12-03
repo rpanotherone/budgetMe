@@ -16,6 +16,18 @@ class SeedCategory {
   final int sortOrder;
 }
 
+/// Which part of the default tree a new database starts with.
+enum SeedProfile {
+  /// What users get on the phone: ONE example category; they create the rest themselves.
+  starter,
+
+  /// The whole 72-row tree (tests, and parity with the backend seed).
+  full,
+}
+
+/// The single example every new profile starts with (a top-level expense category, no sub-categories).
+const Set<String> starterSeedKeys = <String>{'expense.groceries'};
+
 const List<SeedCategory> seedCategories = <SeedCategory>[
   SeedCategory('expense.housing', null, 'EXPENSE', 'Housing & rent', 'home', '#8B5CF6', 10),
   SeedCategory('expense.housing.rent', 'expense.housing', 'EXPENSE', 'Rent', 'home', '#8B5CF6', 10),

@@ -15,3 +15,22 @@ final AutoDisposeFutureProviderFamily<CategoryList, CategoriesQuery>
         includeArchived: q.includeArchived,
       ),
 );
+
+/// Which top-level categories are unfolded on the Categories screen (by id). Kept here, not in the row, so the state
+/// survives the list reloading after a save. In memory only: everything starts folded.
+class ExpandedCategories extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => <String>{};
+
+  void toggle(String id) {
+    state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+  }
+
+  void open(String id) {
+    if (!state.contains(id)) state = {...state, id};
+  }
+}
+
+final NotifierProvider<ExpandedCategories, Set<String>>
+    expandedCategoriesProvider =
+    NotifierProvider<ExpandedCategories, Set<String>>(ExpandedCategories.new);
