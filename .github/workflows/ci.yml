@@ -85,6 +85,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test --reporter github
+      - name: flutter test
+        run: |
+          set -o pipefail
+          flutter test --reporter json > "$RUNNER_TEMP/test.json" || echo "TESTS_FAILED=1" >> "$GITHUB_ENV"
+          node "$GITHUB_WORKSPACE/tool/ci_test_summary.js" "$RUNNER_TEMP/test.json"
+      - name: Fail when tests failed
+        if: env.TESTS_FAILED == '1'
+        run: exit 1
       - name: Web build
         run: flutter build web --release
