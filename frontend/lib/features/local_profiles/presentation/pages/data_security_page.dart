@@ -10,7 +10,7 @@ import 'package:budgetme/core/widgets/display/bm_card.dart';
 import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
 import 'package:budgetme/core/widgets/layout/bm_screen.dart';
 import 'package:budgetme/core/widgets/settings/bm_settings_tile.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -67,9 +67,8 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
       });
 
   Future<void> _restore() async {
-    final picked = await FilePicker.pickFiles(
-        dialogTitle: 'Choose a BudgetMe backup file');
-    final path = picked?.files.single.path;
+    final picked = await openFile();
+    final path = picked?.path;
     if (path == null) return;
     final auth = ref.read(localAuthControllerProvider);
     BackupInfo info;
