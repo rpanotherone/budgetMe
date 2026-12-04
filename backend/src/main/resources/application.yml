@@ -40,6 +40,9 @@ springdoc:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Behind a reverse proxy / load balancer set FORWARD_HEADERS_STRATEGY=native (or framework) so getRemoteAddr() is the
+  # real client IP (rate limits and login lockouts are per IP). Only do this when the proxy overwrites X-Forwarded-For.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 management:
   endpoints:

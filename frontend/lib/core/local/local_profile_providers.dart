@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:budgetme/core/local/backup/backup_models.dart';
+import 'package:budgetme/core/security/secure_storage_provider.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:budgetme/core/local/backup/backup_service.dart';
 import 'package:budgetme/core/local/db/app_database.dart';
 import 'package:budgetme/core/local/local_providers.dart';
@@ -32,7 +36,52 @@ class PinLockedException implements Exception {
       'Too many wrong PINs. Try again in ${retryAfter.inSeconds + 1} seconds.';
 }
 
-/// Unlocks, creates and locks local profiles. Failed PINs are counted per profile in memory: after
+/// Where wrong-PIN counters live. Memory alone would let a restart of the app reset them, so the app uses
+/// [SecureLockoutStore].
+abstract class LockoutStore {
+  Future<Map<String, Object?>> load();
+  Future<void> save(Map<String, Object?> state);
+}
+
+class MemoryLockoutStore implements LockoutStore {
+  Map<String, Object?> _state = <String, Object?>{};
+
+  @override
+  Future<Map<String, Object?>> load() async => _state;
+
+  @override
+  Future<void> save(Map<String, Object?> state) async => _state = state;
+}
+
+/// Keeps the counters in the platform's secure storage so killing and reopening the app does not reset them.
+class SecureLockoutStore implements LockoutStore {
+  SecureLockoutStore(this._storage);
+
+  static const String _key = 'pin_lockout_v1';
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<Map<String, Object?>> load() async {
+    try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null || raw.isEmpty) return <String, Object?>{};
+      return Map<String, Object?>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return <String, Object?>{};
+    }
+  }
+
+  @override
+  Future<void> save(Map<String, Object?> state) async {
+    try {
+      await _storage.write(key: _key, value: jsonEncode(state));
+    } catch (_) {
+      // A storage failure must not block unlocking; the in-memory counters still apply.
+    }
+  }
+}
+
+/// Unlocks, creates and locks local profiles. Failed PINs are counted per profile (persisted): after
 /// [freeAttempts] wrong tries the profile locks for 30 s, doubling each further failure (max 15 min).
 class LocalAuthController {
   LocalAuthController(
@@ -41,7 +90,9 @@ class LocalAuthController {
     Future<AppDatabase> Function(String profileId)? openDatabase,
     BackupService? backup,
     Future<void> Function(String profileId)? deleteFiles,
-  })  : _clock = clock ?? DateTime.now,
+    LockoutStore? lockoutStore,
+  })  : _store = lockoutStore ?? MemoryLockoutStore(),
+        _clock = clock ?? DateTime.now,
         _open = openDatabase ?? openProfileDatabase,
         _backup = backup ?? BackupService(),
         _deleteFiles = deleteFiles ?? deleteProfileDatabase;
@@ -53,8 +104,35 @@ class LocalAuthController {
   final Future<AppDatabase> Function(String profileId) _open;
   final BackupService _backup;
   final Future<void> Function(String profileId) _deleteFiles;
+  final LockoutStore _store;
   final Map<String, int> _failures = <String, int>{};
   final Map<String, DateTime> _lockedUntil = <String, DateTime>{};
+  bool _loaded = false;
+
+  Future<void> _ensureLoaded() async {
+    if (_loaded) return;
+    _loaded = true;
+    final state = await _store.load();
+    state.forEach((id, v) {
+      if (v is Map) {
+        final n = v['n'];
+        final until = v['until'];
+        if (n is int) _failures[id] = n;
+        if (until is int) {
+          _lockedUntil[id] = DateTime.fromMillisecondsSinceEpoch(until);
+        }
+      }
+    });
+  }
+
+  Future<void> _persist() => _store.save(<String, Object?>{
+        for (final id in <String>{..._failures.keys, ..._lockedUntil.keys})
+          id: <String, Object?>{
+            'n': _failures[id] ?? 0,
+            if (_lockedUntil[id] != null)
+              'until': _lockedUntil[id]!.millisecondsSinceEpoch,
+          },
+      });
 
   Future<ProfileRegistry> get _registry =>
       _ref.read(profileRegistryProvider.future);
@@ -62,6 +140,7 @@ class LocalAuthController {
   /// Checks a PIN with the lockout rule. Returns normally when right; throws [PinLockedException] while locked and
   /// [ProfileException] on a wrong PIN.
   Future<void> _checkPin(String profileId, String pin) async {
+    await _ensureLoaded();
     final until = _lockedUntil[profileId];
     final now = _clock();
     if (until != null && until.isAfter(now)) {
@@ -74,12 +153,14 @@ class LocalAuthController {
       if (n >= freeAttempts) {
         final secs = (30 << (n - freeAttempts).clamp(0, 5)).clamp(30, 900);
         _lockedUntil[profileId] = now.add(Duration(seconds: secs));
+        await _persist();
         throw PinLockedException(Duration(seconds: secs));
       }
+      await _persist();
       throw const ProfileException('Wrong PIN');
     }
-    _failures.remove(profileId);
-    _lockedUntil.remove(profileId);
+    final hadState = _failures.remove(profileId) != null;
+    if (_lockedUntil.remove(profileId) != null || hadState) await _persist();
   }
 
   /// Returns normally when unlocked; throws [PinLockedException] while locked and [ProfileException] on a wrong PIN.
@@ -146,4 +227,5 @@ class LocalAuthController {
 }
 
 final Provider<LocalAuthController> localAuthControllerProvider =
-    Provider<LocalAuthController>(LocalAuthController.new);
+    Provider<LocalAuthController>((ref) => LocalAuthController(ref,
+        lockoutStore: SecureLockoutStore(ref.watch(secureStorageProvider))));

@@ -3,3 +3,8 @@ node_modules/
 
 # Local compose overrides (dev credentials)
 .env
+
+# Android release signing secrets
+frontend/android/key.properties
+*.jks
+*.keystore

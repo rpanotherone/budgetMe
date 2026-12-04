@@ -54,7 +54,8 @@ public class JwtService {
 
             String unsigned = parts[0] + "." + parts[1];
             String expectedSignature = hmacSha256(unsigned);
-            if (!expectedSignature.equals(parts[2])) {
+            if (!java.security.MessageDigest.isEqual(
+                    expectedSignature.getBytes(StandardCharsets.UTF_8), parts[2].getBytes(StandardCharsets.UTF_8))) {
                 throw new UnauthorizedException("Invalid access token signature");
             }
 
