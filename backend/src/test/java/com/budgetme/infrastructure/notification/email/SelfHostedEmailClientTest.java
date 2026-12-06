@@ -58,6 +58,15 @@ class SelfHostedEmailClientTest {
     }
 
     @Test
+    void sendsTheHtmlPartWhenGivenAndOmitsItOtherwise() throws Exception {
+        SelfHostedEmailClient c = client(serve(202), 0);
+        c.send("a@example.com", "s", "plain", "<p>rich</p>");
+        c.send("a@example.com", "s", "plain-only");
+        assertThat(bodies.get(0)).contains("\"html\":\"<p>rich</p>\"").contains("\"text\":\"plain\"");
+        assertThat(bodies.get(1)).doesNotContain("\"html\"");
+    }
+
+    @Test
     void retriesServerErrorsReusingTheSameIdempotencyKey() throws Exception {
         client(serve(503, 502, 202), 2).send("a@example.com", "s", "t");
         assertThat(calls.get()).isEqualTo(3);

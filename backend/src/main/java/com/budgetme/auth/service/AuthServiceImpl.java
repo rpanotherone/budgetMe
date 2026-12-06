@@ -239,7 +239,8 @@ public class AuthServiceImpl implements AuthService {
             return;
         }
         try {
-            emailClient.send(destination, OtpEmailTemplate.SUBJECT, OtpEmailTemplate.body(otp, OTP_TTL));
+            OtpEmailTemplate.Message mail = OtpEmailTemplate.verification(otp, OTP_TTL);
+            emailClient.send(destination, mail.subject(), mail.text(), mail.html());
         } catch (RuntimeException e) {
             verificationCodeStore.removeIfEquals(OTP_PREFIX + destination, digest);
             verificationCodeStore.remove(OTP_COOLDOWN_PREFIX + destination);
@@ -406,7 +407,8 @@ public class AuthServiceImpl implements AuthService {
         try {
             mailExecutor.execute(() -> {
                 try {
-                    client.send(destination, OtpEmailTemplate.RESET_SUBJECT, OtpEmailTemplate.resetBody(otp, OTP_TTL));
+                    OtpEmailTemplate.Message mail = OtpEmailTemplate.passwordReset(otp, OTP_TTL);
+                    client.send(destination, mail.subject(), mail.text(), mail.html());
                 } catch (RuntimeException e) {
                     // Cannot tell the caller (that would reveal the account exists); the user simply requests again.
                     org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)

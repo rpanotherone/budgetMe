@@ -46,8 +46,19 @@ public class SelfHostedEmailClient implements EmailClient {
 
     @Override
     public void send(String to, String subject, String body) {
-        Map<String, String> payload = Map.of(
-                "to", to, "subject", subject, "text", body, "idempotencyKey", UUID.randomUUID().toString());
+        send(to, subject, body, null);
+    }
+
+    @Override
+    public void send(String to, String subject, String text, String html) {
+        Map<String, String> payload = new java.util.LinkedHashMap<>();
+        payload.put("to", to);
+        payload.put("subject", subject);
+        payload.put("text", text);
+        if (html != null && !html.isBlank()) {
+            payload.put("html", html);
+        }
+        payload.put("idempotencyKey", UUID.randomUUID().toString());
         for (int attempt = 0; ; attempt++) {
             try {
                 client.post().uri("/v1/emails").contentType(MediaType.APPLICATION_JSON).body(payload)
