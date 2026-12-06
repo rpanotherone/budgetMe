@@ -431,6 +431,54 @@ public class BudgetMeProperties {
         private int port = 587;
         private String username;
         private String password;
+        /** provider=selfhosted: base URL of the self-hosted mail service (e.g. http://localhost:8090). */
+        private String baseUrl;
+        /** provider=selfhosted: Bearer API key of the mail service. */
+        private String apiKey;
+        private int connectTimeoutMs = 2000;
+        private int readTimeoutMs = 5000;
+        /** Extra attempts after the first on I/O errors and 5xx (the idempotency key makes retries safe). */
+        private int retries = 2;
+
+        public String getBaseUrl() {
+            return baseUrl;
+        }
+
+        public void setBaseUrl(String baseUrl) {
+            this.baseUrl = baseUrl;
+        }
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
+        }
+
+        public int getConnectTimeoutMs() {
+            return connectTimeoutMs;
+        }
+
+        public void setConnectTimeoutMs(int connectTimeoutMs) {
+            this.connectTimeoutMs = connectTimeoutMs;
+        }
+
+        public int getReadTimeoutMs() {
+            return readTimeoutMs;
+        }
+
+        public void setReadTimeoutMs(int readTimeoutMs) {
+            this.readTimeoutMs = readTimeoutMs;
+        }
+
+        public int getRetries() {
+            return retries;
+        }
+
+        public void setRetries(int retries) {
+            this.retries = retries;
+        }
 
         public String getProvider() {
             return provider;

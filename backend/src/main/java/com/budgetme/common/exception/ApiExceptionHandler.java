@@ -1,6 +1,7 @@
 package com.budgetme.common.exception;
 
 import com.budgetme.common.web.ApiResponse;
+import com.budgetme.infrastructure.notification.email.EmailDeliveryException;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -95,6 +96,14 @@ public class ApiExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ApiResponse.failure("Service temporarily unavailable. Please try again later."));
+    }
+
+    @ExceptionHandler(EmailDeliveryException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEmailDelivery(EmailDeliveryException ex) {
+        LoggerFactory.getLogger(ApiExceptionHandler.class).error("Email provider unavailable");
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.failure("We could not send the email right now. Please try again shortly."));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

@@ -3,6 +3,8 @@ package com.budgetme.auth.service;
 import com.budgetme.audit.service.SecurityAuditService;
 import com.budgetme.auth.dto.AuthTokenResponse;
 import com.budgetme.auth.dto.ForgotPasswordRequest;
+import com.budgetme.infrastructure.notification.email.EmailClient;
+import com.budgetme.infrastructure.notification.email.EmailDeliveryException;
 import com.budgetme.auth.dto.LoginRequest;
 import com.budgetme.auth.dto.LogoutRequest;
 import com.budgetme.auth.dto.OtpSendRequest;
@@ -73,9 +75,17 @@ public class AuthServiceImpl implements AuthService {
     /** Optional (setter-injected so direct construction in unit tests keeps working): null = no audit. */
     private SecurityAuditService audit;
 
+    /** Optional (setter-injected like audit): null or disabled = the OTP is not emailed (dev codes / tests). */
+    private EmailClient emailClient;
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setAudit(SecurityAuditService audit) {
         this.audit = audit;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmailClient(EmailClient emailClient) {
+        this.emailClient = emailClient;
     }
 
     public AuthServiceImpl(
@@ -185,9 +195,32 @@ public class AuthServiceImpl implements AuthService {
         // Only a keyed hash of (destination, code) is stored; the plaintext code never reaches the store.
         // The attempts counter is bound to the stored digest (see attemptsKey), so a resend automatically starts a fresh
         // counter: no separate, non-atomic reset step, and stale in-flight attempts can only touch the old OTP's counter.
-        verificationCodeStore.put(OTP_PREFIX + destination, otpDigest(destination, otp), OTP_TTL);
+        String digest = otpDigest(destination, otp);
+        verificationCodeStore.put(OTP_PREFIX + destination, digest, OTP_TTL);
+        deliverOtp(destination, otp, digest);
 
         return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), exposeDevCodes() ? otp : null);
+    }
+
+    /**
+     * Emails the code when an email provider is configured and the destination is an email address (phone numbers
+     * need the SMS gateway, which is not wired yet). If delivery fails the pending OTP and the resend cooldown are
+     * rolled back, so the user can retry at once instead of waiting for a code that never arrived. The outcome does
+     * not depend on whether an account exists (send-otp never looks accounts up), so surfacing the 503 leaks nothing.
+     */
+    private void deliverOtp(String destination, String otp, String digest) {
+        if (emailClient == null || !emailClient.enabled() || !destination.contains("@")) {
+            return;
+        }
+        try {
+            emailClient.send(destination, OtpEmailTemplate.SUBJECT, OtpEmailTemplate.body(otp, OTP_TTL));
+        } catch (RuntimeException e) {
+            verificationCodeStore.removeIfEquals(OTP_PREFIX + destination, digest);
+            verificationCodeStore.remove(OTP_COOLDOWN_PREFIX + destination);
+            org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
+                    .error("OTP email delivery failed: {}", e.getClass().getSimpleName());
+            throw e instanceof EmailDeliveryException ? e : new EmailDeliveryException("OTP email delivery failed", e);
+        }
     }
 
     /**

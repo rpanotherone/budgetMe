@@ -5,6 +5,7 @@ import com.budgetme.infrastructure.ai.AiClient;
 import com.budgetme.infrastructure.ai.NoopAiClient;
 import com.budgetme.infrastructure.notification.email.EmailClient;
 import com.budgetme.infrastructure.notification.email.NoopEmailClient;
+import com.budgetme.infrastructure.notification.email.SelfHostedEmailClient;
 import com.budgetme.infrastructure.notification.push.NoopPushNotificationGateway;
 import com.budgetme.infrastructure.notification.push.PushNotificationGateway;
 import com.budgetme.infrastructure.notification.sms.NoopSmsGateway;
@@ -35,6 +36,15 @@ public class IntegrationConfig {
         String provider = properties.getNotification().getEmail().getProvider();
         if (isDisabled(provider)) {
             return new NoopEmailClient();
+        }
+        if ("selfhosted".equalsIgnoreCase(provider)) {
+            BudgetMeProperties.Email email = properties.getNotification().getEmail();
+            if (isBlank(email.getBaseUrl()) || isBlank(email.getApiKey())) {
+                throw new IllegalStateException(
+                        "email provider 'selfhosted' needs EMAIL_SERVICE_URL and EMAIL_SERVICE_API_KEY");
+            }
+            return new SelfHostedEmailClient(email.getBaseUrl(), email.getApiKey(), email.getConnectTimeoutMs(),
+                    email.getReadTimeoutMs(), email.getRetries());
         }
         throw unsupportedProvider("email", provider);
     }
@@ -82,6 +92,10 @@ public class IntegrationConfig {
             return new NoopAiClient();
         }
         throw unsupportedProvider("ai", provider);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private boolean isDisabled(String provider) {

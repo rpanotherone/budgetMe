@@ -105,7 +105,13 @@ budgetme:
 
   notification:
     email:
-      provider: ${EMAIL_PROVIDER:disabled}
+      provider: ${EMAIL_PROVIDER:disabled}   # disabled | selfhosted
+      # provider=selfhosted: the budgetme-mail-service (separate repo)
+      base-url: ${EMAIL_SERVICE_URL:}
+      api-key: ${EMAIL_SERVICE_API_KEY:}
+      connect-timeout-ms: ${EMAIL_SERVICE_CONNECT_TIMEOUT_MS:2000}
+      read-timeout-ms: ${EMAIL_SERVICE_READ_TIMEOUT_MS:5000}
+      retries: ${EMAIL_SERVICE_RETRIES:2}
       from-address: ${EMAIL_FROM_ADDRESS:noreply@budgetme.local}
       host: ${SMTP_HOST:}
       port: ${SMTP_PORT:587}
