@@ -49,6 +49,7 @@ class OtpResendCooldownTest {
         BudgetMeProperties p = new BudgetMeProperties();
         p.getSecurity().setExposeDevCodes(true);
         p.getSecurity().setOtpResendCooldownSeconds(cooldown);
+        p.getSecurity().setOtpPhoneEnabled(true);
         return p;
     }
 

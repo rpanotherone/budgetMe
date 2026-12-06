@@ -62,7 +62,7 @@ void main() {
     final repo = _Repo()..devResetToken = 'tok-1';
     await _pump(tester, repo, '/forgot-password');
     await tester.enterText(find.byType(TextField).first, 'ada@example.com');
-    await tester.tap(find.text('Send Reset Token'));
+    await tester.tap(find.text('Send Reset Code'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'tok-1');
     await tester.tap(find.text('Continue'));

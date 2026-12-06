@@ -281,7 +281,8 @@ class OtpConcurrencyTest {
         AuthServiceImpl s = service(new RedisVerificationCodeStore(fake), props);
         String otp = s.sendOtp(new OtpSendRequest(EMAIL)).devOtp();
         s.forgotPassword(new ForgotPasswordRequest(EMAIL));
-        assertThat(fake.data.values()).hasSize(2).noneMatch(c -> c.value().contains("@") || c.value().equals(otp));
+        // registration OTP digest + (dev flag) reset token + reset-OTP entry; none holds the email or the code in clear
+        assertThat(fake.data.values()).hasSize(3).noneMatch(c -> c.value().contains("@") || c.value().equals(otp));
         s.verifyOtp(new OtpVerifyRequest(EMAIL, otp)); // creates the otp-verified entry (destination kept on purpose)
         long withEmail = fake.data.values().stream().filter(c -> c.value().contains("@")).count();
         assertThat(withEmail).as("only the otp-verified value may contain the destination").isEqualTo(1);

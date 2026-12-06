@@ -65,6 +65,12 @@ public class AuthController {
                 authService.forgotPassword(request)));
     }
 
+    @PostMapping("/password/forgot/verify")
+    public ResponseEntity<ApiResponse<com.budgetme.auth.dto.ResetTokenResponse>> verifyPasswordResetOtp(
+            @Valid @RequestBody OtpVerifyRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Code verified", authService.verifyPasswordResetOtp(request)));
+    }
+
     @PostMapping("/password/reset")
     public ResponseEntity<ApiResponse<PasswordResetResponse>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {

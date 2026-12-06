@@ -35,7 +35,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   bool _resetDone = false;
   String? _passwordError;
   bool _passwordVisible = false;
-  String? _devResetToken;
+  String? _devResetToken; // dev servers only: the emailed code, prefilled
+  String? _resetToken; // returned by the server once the emailed code was verified
+  String? _verifiedCode; // the code that produced _resetToken (it is single use)
   String? _formError;
   String? _tokenError;
   String? _lockMessage;
@@ -46,7 +48,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     onDone: () {
       if (!mounted) return;
       setState(() => _lockMessage = null);
-      announcePolite(context, 'You can request a reset token again');
+      announcePolite(context, 'You can request a reset code again');
     },
   );
 
@@ -89,8 +91,29 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     });
   }
 
+  /// Step 1 -> 2: exchange the emailed code for the reset token (skipped if this exact code was already verified).
+  Future<void> _verifyCode() async {
+    final code = _resetTokenController.text.trim();
+    if (_loading || code.isEmpty) return;
+    if (_resetToken != null && _verifiedCode == code) {
+      setState(() => _step = 2);
+      return;
+    }
+    await _guard(() async {
+      final token = await ref.read(authRepositoryProvider).verifyResetCode(
+            destination: _destinationController.text,
+            code: code,
+          );
+      setState(() {
+        _resetToken = token;
+        _verifiedCode = code;
+        _step = 2;
+      });
+    });
+  }
+
   Future<void> _resetPassword() async {
-    if (_loading || _resetTokenController.text.trim().isEmpty) {
+    if (_loading || _resetToken == null) {
       return;
     }
     final passwordError = validateNewPassword(_passwordController.text);
@@ -102,7 +125,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
       await ref
           .read(authRepositoryProvider)
           .resetPassword(
-            resetToken: _resetTokenController.text.trim(),
+            resetToken: _resetToken!,
             newPassword: _passwordController.text,
           );
       if (mounted) {
@@ -131,7 +154,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           setState(() {
             _formError = message;
             // invalid / expired token: also marked on the token field (design frame 6)
-            if (_resetRequested && message.toLowerCase().contains('token')) {
+            final lower = message.toLowerCase();
+            if (_resetRequested &&
+                (lower.contains('token') || lower.contains('code'))) {
               _tokenError = message;
             }
           });
@@ -246,18 +271,18 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             Text('Forgot password?', style: context.bmText.pageTitle),
             const SizedBox(height: 6),
             Text(
-              'Request a reset token, then set a new password for your account.',
+              'We will email you a 6-digit code. Enter it, then set a new password.',
               style: context.bmText.body,
             ),
             const SizedBox(height: 26),
             BmStepIndicator(
               currentStep: _step,
-              labels: const <String>['Identify', 'Token', 'New password'],
+              labels: const <String>['Identify', 'Code', 'New password'],
             ),
             const SizedBox(height: 24),
             BmTextField(
               controller: _destinationController,
-              label: 'Email or phone',
+              label: 'Email',
               autofillHints: const <String>[AutofillHints.username],
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
@@ -279,12 +304,12 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
             if (_step == 0 && _lock.active)
               BmCountdownButton(
                 remaining: _lock.remaining,
-                semanticsAction: 'Send reset token',
+                semanticsAction: 'Send reset code',
                 spokenStep: 60,
               )
             else if (_step == 0)
               BmButton(
-                label: _loading ? 'Sending...' : 'Send Reset Token',
+                label: _loading ? 'Sending...' : 'Send Reset Code',
                 loading: _loading && !_resetRequested,
                 onPressed: _loading ? null : _requestReset,
               ),
@@ -304,8 +329,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     Expanded(
                       child: Text(
                         _devResetToken == null
-                            ? 'If the account exists, a reset code was sent. Enter it below.'
-                            : 'Development reset token: $_devResetToken',
+                            ? 'If an account exists for this email, a 6-digit code was sent. It expires in 10 minutes.'
+                            : 'Development reset code: $_devResetToken',
                         style: TextStyle(
                           color: context.bm.successText,
                           fontSize: 12,
@@ -319,8 +344,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               const SizedBox(height: 14),
               BmTextField(
                 controller: _resetTokenController,
-                label: 'Reset token',
-                hint: 'Enter the reset code you received',
+                label: 'Reset code',
+                hint: 'Enter the 6-digit code from your email',
+                keyboardType: TextInputType.number,
                 icon: Icons.key_rounded,
                 errorText: _tokenError,
                 onChanged: (_) => setState(() => _tokenError = null),
@@ -329,10 +355,13 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 const SizedBox(height: 18),
                 // Continue stays disabled until a code is typed (UX-THEME-6)
                 BmButton(
-                  label: 'Continue',
+                  label: _loading ? 'Checking...' : 'Continue',
+                  loading: _loading,
                   onPressed: _resetTokenController.text.trim().isEmpty
                       ? null
-                      : () => setState(() => _step = 2),
+                      : _loading
+                          ? null
+                          : _verifyCode,
                 ),
               ],
               if (_step == 2) ...<Widget>[

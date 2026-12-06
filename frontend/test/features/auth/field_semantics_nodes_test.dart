@@ -31,12 +31,12 @@ void main() {
     final repo = FakeAuthRepository();
     await pumpPage(tester, const ForgotPasswordPage(), repo);
     await tester.enterText(find.byType(TextField).first, 'ada@example.com');
-    await tester.tap(find.text('Send Reset Token'));
+    await tester.tap(find.text('Send Reset Code'));
     await tester.pumpAndSettle();
     final nodes = textFieldNodes(tester);
     expect(nodes.length, 2);
     final labels = nodes.map((n) => n.getSemanticsData().label).toList();
-    expect(labels, <Matcher>[contains('Email or phone'), contains('Reset token')]);
+    expect(labels, <Matcher>[contains('Email'), contains('Reset code')]);
     handle.dispose();
   });
 

@@ -6,6 +6,8 @@ class ApiEndpoints {
   static const String authOtpSend = '/api/v1/auth/otp/send';
   static const String authOtpVerify = '/api/v1/auth/otp/verify';
   static const String authPasswordForgot = '/api/v1/auth/password/forgot';
+  static const String authPasswordForgotVerify =
+      '/api/v1/auth/password/forgot/verify';
   static const String authPasswordReset = '/api/v1/auth/password/reset';
   static const String authRefreshToken = '/api/v1/auth/refresh-token';
   static const String authLogout = '/api/v1/auth/logout';

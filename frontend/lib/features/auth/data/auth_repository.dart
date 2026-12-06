@@ -77,8 +77,22 @@ class AuthRepository {
       ApiEndpoints.authPasswordForgot,
       data: <String, dynamic>{'destination': destination},
     );
+    // Production: null (the code is emailed). Dev servers (expose-dev-codes) return the code to prefill.
     return parseData(response.data,
-        (Map<String, dynamic> j) => j['devResetToken'] as String?);
+        (Map<String, dynamic> j) => j['devOtp'] as String?);
+  }
+
+  /// Verifies the emailed reset code; returns the single-use reset token for [resetPassword].
+  Future<String> verifyResetCode({
+    required String destination,
+    required String code,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      ApiEndpoints.authPasswordForgotVerify,
+      data: <String, dynamic>{'destination': destination, 'otp': code},
+    );
+    return parseData(
+        response.data, (Map<String, dynamic> j) => j['resetToken'] as String);
   }
 
   Future<void> resetPassword({

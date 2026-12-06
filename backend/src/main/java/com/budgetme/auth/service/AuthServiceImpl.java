@@ -59,6 +59,8 @@ public class AuthServiceImpl implements AuthService {
     private static final String RESET_PREFIX = "reset:";
     private static final String OTP_VERIFICATION_PREFIX = "otp-verified:";
     private static final String OTP_COOLDOWN_PREFIX = "otp-cd:";
+    private static final String RESET_OTP_PREFIX = "reset-otp:";
+    private static final String RESET_ATTEMPTS_PREFIX = "reset-attempts:";
     private static final int MAX_PASSWORD_BYTES = 72;
 
     private final PersonalGroupService personalGroupService;
@@ -77,6 +79,22 @@ public class AuthServiceImpl implements AuthService {
 
     /** Optional (setter-injected like audit): null or disabled = the OTP is not emailed (dev codes / tests). */
     private EmailClient emailClient;
+    /** Sends password-reset emails off the request thread so response time never depends on account existence. */
+    private java.util.concurrent.Executor mailExecutor = newMailExecutor();
+
+    private static java.util.concurrent.Executor newMailExecutor() {
+        return new java.util.concurrent.ThreadPoolExecutor(1, 2, 30, java.util.concurrent.TimeUnit.SECONDS,
+                new java.util.concurrent.ArrayBlockingQueue<>(100), r -> {
+                    Thread t = new Thread(r, "reset-mail");
+                    t.setDaemon(true);
+                    return t;
+                });
+    }
+
+    /** Test hook: a direct executor makes the reset email synchronous and deterministic. */
+    void setMailExecutor(java.util.concurrent.Executor mailExecutor) {
+        this.mailExecutor = mailExecutor;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setAudit(SecurityAuditService audit) {
@@ -190,6 +208,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public OtpSendResponse sendOtp(OtpSendRequest request) {
         String destination = normalizeDestination(request.destination());
+        requireSupportedDestination(destination);
         enforceResendCooldown(destination);
         String otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
         // Only a keyed hash of (destination, code) is stored; the plaintext code never reaches the store.
@@ -200,6 +219,13 @@ public class AuthServiceImpl implements AuthService {
         deliverOtp(destination, otp, digest);
 
         return new OtpSendResponse(destination, (int) OTP_TTL.toSeconds(), exposeDevCodes() ? otp : null);
+    }
+
+    /** Phone/SMS OTP is deactivated until an SMS provider is integrated: only email destinations are accepted. */
+    private void requireSupportedDestination(String destination) {
+        if (!destination.contains("@") && !properties.getSecurity().isOtpPhoneEnabled()) {
+            throw new BadRequestException("Phone verification is not available yet. Please use your email address.");
+        }
     }
 
     /**
@@ -327,27 +353,138 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public PasswordResetResponse forgotPassword(ForgotPasswordRequest request) {
         String destination = normalizeDestination(request.destination());
+        boolean email = destination.contains("@");
+        boolean dev = exposeDevCodes();
         // Always return the same generic response so account existence is not revealed. Every request (known, unknown
-        // or inactive account) performs exactly one store write/delete, so response time does not depend on whether the
-        // account exists, not even while the store is down (a timeout then delays both cases equally).
+        // or inactive account) performs the same number of store writes/deletes, so response time does not depend on
+        // whether the account exists, not even while the store is down (a timeout then delays both cases equally).
+        // The reset EMAIL is handed to a background thread for the same reason.
         String token = UUID.randomUUID().toString();
-        User eligible = findOptionalByUsername(destination)
+        boolean supported = email || properties.getSecurity().isOtpPhoneEnabled();
+        User eligible = !supported ? null : findOptionalByUsername(destination)
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .orElse(null);
-        boolean stored = false;
+        String otp = null;
+        boolean tokenStored = false;
         try {
-            if (eligible != null) {
+            if (eligible != null && email) {
+                // Email flow: the emailed OTP is the credential. The reset token is minted only after it is verified
+                // (verifyPasswordResetOtp), so it never exists before the mailbox owner proves access.
+                otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
+                verificationCodeStore.put(RESET_OTP_PREFIX + destination,
+                        resetDigest(destination, otp) + "|" + eligible.getId(), OTP_TTL);
+                if (dev) { // dev/test only: also expose a ready token (the legacy shortcut), never in production
+                    verificationCodeStore.put(RESET_PREFIX + token, eligible.getId().toString(), RESET_TOKEN_TTL);
+                    tokenStored = true;
+                }
+            } else if (eligible != null) {
                 verificationCodeStore.put(RESET_PREFIX + token, eligible.getId().toString(), RESET_TOKEN_TTL);
-                stored = true;
+                tokenStored = true;
             } else {
                 verificationCodeStore.remove(RESET_PREFIX + token); // decoy op on a random key
+                if (dev) {
+                    verificationCodeStore.remove(RESET_PREFIX + token + "-d"); // same op count as the dev path above
+                }
             }
         } catch (org.springframework.data.redis.RedisConnectionFailureException
                  | org.springframework.dao.QueryTimeoutException e) {
             org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error(
                     "Session store unavailable while handling forgot-password: {}", e.getClass().getSimpleName());
+            otp = null;
         }
-        return new PasswordResetResponse(true, exposeDevCodes() && stored ? token : null);
+        if (otp != null) {
+            sendResetOtpAsync(destination, otp);
+        }
+        return new PasswordResetResponse(true, dev && tokenStored ? token : null, dev ? otp : null);
+    }
+
+    private void sendResetOtpAsync(String destination, String otp) {
+        EmailClient client = emailClient;
+        if (client == null || !client.enabled()) {
+            return;
+        }
+        try {
+            mailExecutor.execute(() -> {
+                try {
+                    client.send(destination, OtpEmailTemplate.RESET_SUBJECT, OtpEmailTemplate.resetBody(otp, OTP_TTL));
+                } catch (RuntimeException e) {
+                    // Cannot tell the caller (that would reveal the account exists); the user simply requests again.
+                    org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
+                            .error("Password-reset email failed: {}", e.getClass().getSimpleName());
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException busy) {
+            org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class).error("Password-reset email queue is full");
+        }
+    }
+
+    @Override
+    public com.budgetme.auth.dto.ResetTokenResponse verifyPasswordResetOtp(OtpVerifyRequest request) {
+        String destination = normalizeDestination(request.destination());
+        String invalid = "Reset code is invalid or expired";
+        String guess = request.otp().trim();
+        String entry = verificationCodeStore.peek(RESET_OTP_PREFIX + destination).orElse(null);
+        if (entry == null || entry.indexOf('|') < 0) {
+            // Unknown account, no pending code, or expired: do the same work as a wrong guess (one counter increment and
+            // one HMAC) so timing does not reveal whether a reset was requested for an existing account.
+            verificationCodeStore.increment(RESET_ATTEMPTS_PREFIX + destination + "|none", OTP_TTL);
+            resetDigest(destination, guess);
+            failResetVerify();
+            throw new BadRequestException(invalid);
+        }
+        String expectedDigest = entry.substring(0, entry.indexOf('|'));
+        String userId = entry.substring(entry.indexOf('|') + 1);
+
+        // Same guarantees as verifyOtp: attempt counted BEFORE the guess is compared (atomic), bound to this code's
+        // digest, at most otpMaxAttempts guesses ever compared, code burned after the last allowed failure.
+        int max = properties.getSecurity().getOtpMaxAttempts();
+        String attemptsKey = RESET_ATTEMPTS_PREFIX + destination + "|" + expectedDigest;
+        long attempts = verificationCodeStore.increment(attemptsKey, OTP_TTL);
+        if (attempts > max) {
+            failResetVerify();
+            throw new BadRequestException(invalid);
+        }
+        String guessDigest = resetDigest(destination, guess);
+        if (!digestsEqual(expectedDigest, guessDigest)) {
+            if (attempts >= max) {
+                verificationCodeStore.removeIfEquals(RESET_OTP_PREFIX + destination, entry);
+            }
+            failResetVerify();
+            throw new BadRequestException(invalid);
+        }
+        // Single use: exactly one concurrent verifier wins the atomic consume.
+        String consumed = verificationCodeStore.consume(RESET_OTP_PREFIX + destination).orElse(null);
+        if (consumed == null || !digestsEqual(consumed, entry)) {
+            failResetVerify();
+            throw new BadRequestException(invalid);
+        }
+        verificationCodeStore.remove(attemptsKey);
+
+        UUID id;
+        try {
+            id = UUID.fromString(userId);
+        } catch (IllegalArgumentException corrupt) {
+            throw new BadRequestException(invalid);
+        }
+        User user = userRepository.findById(id).filter(u -> u.getStatus() == UserStatus.ACTIVE).orElse(null);
+        if (user == null) {
+            failResetVerify();
+            throw new BadRequestException(invalid);
+        }
+        String resetToken = UUID.randomUUID().toString();
+        verificationCodeStore.put(RESET_PREFIX + resetToken, user.getId().toString(), RESET_TOKEN_TTL);
+        return new com.budgetme.auth.dto.ResetTokenResponse(resetToken);
+    }
+
+    private void failResetVerify() {
+        if (audit != null) {
+            audit.failure(SecurityAuditService.PASSWORD_RESET, null, null);
+        }
+    }
+
+    /** Domain-separated from registration OTP digests, so one kind of code can never stand in for the other. */
+    private String resetDigest(String destination, String code) {
+        return otpDigest("reset|" + destination, code);
     }
 
     @Override

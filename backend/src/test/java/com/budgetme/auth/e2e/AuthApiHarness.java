@@ -144,6 +144,7 @@ final class AuthApiHarness implements AutoCloseable {
             "--spring.jpa.show-sql=false",
             "--logging.level.com.budgetme=WARN",
             "--budgetme.security.expose-dev-codes=true",
+            "--budgetme.security.otp-phone-enabled=true", // phone OTP is off by default; the phone suites opt in
             "--spring.data.redis.port=" + CLOSED_PORT,
             "--spring.data.redis.host=127.0.0.1",
             "--spring.data.redis.timeout=500",

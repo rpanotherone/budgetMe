@@ -103,9 +103,10 @@ class OtpEmailDeliveryTest {
     }
 
     @Test
-    void phoneDestinationsAreNotEmailed() {
+    void phoneDestinationsAreRejectedWhileSmsIsDeactivated() {
         FakeEmail email = new FakeEmail();
-        service(email, true).sendOtp(new OtpSendRequest("+919876543210"));
+        assertThatThrownBy(() -> service(email, true).sendOtp(new OtpSendRequest("+919876543210")))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("email");
         assertThat(email.sent).isEmpty();
     }
 }

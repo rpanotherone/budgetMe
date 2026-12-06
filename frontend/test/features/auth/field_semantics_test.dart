@@ -40,7 +40,7 @@ void main() {
   testWidgets('forgot-password form', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpPage(tester, const ForgotPasswordPage(), repo);
-    expectLabelled(tester, ['Email or phone']);
+    expectLabelled(tester, ['Email']);
     handle.dispose();
   });
 

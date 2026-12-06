@@ -30,6 +30,9 @@ public interface AuthService {
 
     PasswordResetResponse forgotPassword(ForgotPasswordRequest request);
 
+    /** Verifies the emailed password-reset code and returns the single-use reset token. */
+    com.budgetme.auth.dto.ResetTokenResponse verifyPasswordResetOtp(OtpVerifyRequest request);
+
     PasswordResetResponse resetPassword(ResetPasswordRequest request);
 
     AuthTokenResponse refreshToken(RefreshTokenRequest request);

@@ -86,6 +86,7 @@ class AuthServiceImplSecurityTest {
 
     private String sendOtp(String destination) {
         properties.getSecurity().setExposeDevCodes(true);
+        properties.getSecurity().setOtpPhoneEnabled(true);
         return service.sendOtp(new OtpSendRequest(destination)).devOtp();
     }
 
@@ -161,6 +162,7 @@ class AuthServiceImplSecurityTest {
 
     @Test
     void forgotPasswordResponseIdenticalForExistingPhoneUnknownAndInactive_flagOff() {
+        properties.getSecurity().setOtpPhoneEnabled(true);
         User active = user(UserStatus.ACTIVE);
         when(userRepository.findByEmailIgnoreCase("active@x.com")).thenReturn(Optional.of(active));
         when(userRepository.findByPhone(PHONE)).thenReturn(Optional.of(active));
@@ -196,6 +198,7 @@ class AuthServiceImplSecurityTest {
     void forgotPasswordWorksForPhoneAndNormalizesEmailCase() {
         existingActiveUser();
         properties.getSecurity().setExposeDevCodes(true);
+        properties.getSecurity().setOtpPhoneEnabled(true);
         assertThat(service.forgotPassword(new ForgotPasswordRequest(PHONE)).devResetToken()).isNotBlank();
         assertThat(service.forgotPassword(new ForgotPasswordRequest("  USER@Example.com ")).devResetToken())
                 .isNotBlank();

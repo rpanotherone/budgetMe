@@ -159,7 +159,7 @@ void main() {
       final labels = {
         '/register': 'Create Account',
         '/otp': 'Send OTP',
-        '/forgot-password': 'Send Reset Token',
+        '/forgot-password': 'Send Reset Code',
         '/': 'Next',
       };
       final target = find.text(labels[route]!);

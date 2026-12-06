@@ -63,6 +63,8 @@ public class BudgetMeProperties {
         private int otpMaxAttempts = 5;
         /** Minimum seconds between two OTP sends to the same destination; 0 disables. Must be 0..OTP TTL (600). */
         private int otpResendCooldownSeconds = 30;
+        /** Phone (SMS) OTP is deactivated until an SMS provider is wired: only email destinations are accepted. */
+        private boolean otpPhoneEnabled = false;
 
         public GroupJoinThrottle getGroupJoinThrottle() {
             return groupJoinThrottle;
@@ -70,6 +72,14 @@ public class BudgetMeProperties {
 
         public void setGroupJoinThrottle(GroupJoinThrottle groupJoinThrottle) {
             this.groupJoinThrottle = groupJoinThrottle;
+        }
+
+        public boolean isOtpPhoneEnabled() {
+            return otpPhoneEnabled;
+        }
+
+        public void setOtpPhoneEnabled(boolean otpPhoneEnabled) {
+            this.otpPhoneEnabled = otpPhoneEnabled;
         }
 
         public boolean isExposeDevCodes() {

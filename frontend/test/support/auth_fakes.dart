@@ -74,6 +74,19 @@ class FakeAuthRepository extends AuthRepository {
     forgotCalls++;
     return devResetToken;
   }
+
+  Object? verifyResetError;
+
+  /// The fake treats the typed code as the reset token, so tests can assert what reaches resetPassword.
+  @override
+  Future<String> verifyResetCode({
+    required String destination,
+    required String code,
+  }) async {
+    final err = verifyResetError;
+    if (err != null) throw err;
+    return code;
+  }
 }
 
 class FakeSecureStorage implements FlutterSecureStorage {
