@@ -1,9 +1,9 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/core/theme/theme_mode_controller.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/core/theme/theme_mode_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-Future<void> bootstrap() => bootstrapWith(const BudgetMeApp());
+Future<void> bootstrap() => bootstrapWith(const SpenticalsApp());
 
 /// Starts the app with [root] (the real app, or a probe in tool/).
 Future<void> bootstrapWith(Widget root) async {

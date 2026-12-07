@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/features/auth/data/auth_models.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/features/auth/data/auth_models.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

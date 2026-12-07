@@ -1,9 +1,9 @@
-import 'package:budgetme/core/local/category_scope.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/core/local/db/seed_categories.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/categories/data/local_categories_repository.dart';
-import 'package:budgetme/features/transactions/data/local_transactions_repository.dart';
+import 'package:spenticals/core/local/category_scope.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/db/seed_categories.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/categories/data/local_categories_repository.dart';
+import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

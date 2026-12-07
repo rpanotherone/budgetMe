@@ -1,5 +1,5 @@
-import 'package:budgetme/core/widgets/inputs/autocomplete_token.dart';
-import 'package:budgetme/core/widgets/inputs/bm_otp_boxes.dart';
+import 'package:spenticals/core/widgets/inputs/autocomplete_token.dart';
+import 'package:spenticals/core/widgets/inputs/bm_otp_boxes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 

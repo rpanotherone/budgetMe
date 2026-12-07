@@ -1,9 +1,9 @@
-import 'package:budgetme/core/local/category_scope.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/features/budgets/data/local_plans_repository.dart';
-import 'package:budgetme/features/categories/data/local_categories_repository.dart';
-import 'package:budgetme/features/home/data/local_dashboard_repository.dart';
-import 'package:budgetme/features/transactions/data/local_transactions_repository.dart';
+import 'package:spenticals/core/local/category_scope.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/features/budgets/data/local_plans_repository.dart';
+import 'package:spenticals/features/categories/data/local_categories_repository.dart';
+import 'package:spenticals/features/home/data/local_dashboard_repository.dart';
+import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Where the app's data comes from.

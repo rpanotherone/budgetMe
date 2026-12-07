@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:budgetme/core/local/backup/backup_models.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/core/local/profiles/open_database_io.dart';
+import 'package:spenticals/core/local/backup/backup_models.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/profiles/open_database_io.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
@@ -29,7 +29,7 @@ class BackupService {
     'transactions',
   ];
 
-  /// Writes `budgetme-backup-<name>-<yyyy-MM-dd>.sqlite` into the temporary folder and returns it.
+  /// Writes `spenticals-backup-<name>-<yyyy-MM-dd>.sqlite` into the temporary folder and returns it.
   Future<BackupFile> createBackup(AppDatabase db, String profileName,
       {DateTime? now, Directory? directory}) async {
     final dir = directory ?? await getTemporaryDirectory();
@@ -38,7 +38,7 @@ class BackupService {
         .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
     final fileName =
-        'budgetme-backup-${safe.isEmpty ? 'profile' : safe}-$day.sqlite';
+        'spenticals-backup-${safe.isEmpty ? 'profile' : safe}-$day.sqlite';
     final file = File(p.join(dir.path, fileName));
     if (await file.exists()) await file.delete();
     // VACUUM INTO writes a fresh, defragmented, fully committed copy (WAL content included).
@@ -46,7 +46,7 @@ class BackupService {
     return BackupFile(path: file.path, fileName: fileName);
   }
 
-  /// Checks that [path] is a BudgetMe backup this build can restore and counts what is in it.
+  /// Checks that [path] is a Spenticals backup this build can restore and counts what is in it.
   /// Throws [BackupException] (with a message for the user) otherwise. Opens the file read-only.
   Future<BackupInfo> inspect(String path) async {
     final file = File(path);
@@ -57,7 +57,7 @@ class BackupService {
     try {
       db = sql.sqlite3.open(path, mode: sql.OpenMode.readOnly);
     } catch (_) {
-      throw const BackupException('That file is not a BudgetMe backup.');
+      throw const BackupException('That file is not a Spenticals backup.');
     }
     try {
       try {
@@ -67,26 +67,26 @@ class BackupService {
               'That backup is damaged and cannot be restored.');
         }
       } on sql.SqliteException {
-        throw const BackupException('That file is not a BudgetMe backup.');
+        throw const BackupException('That file is not a Spenticals backup.');
       }
       final tables = db
           .select("SELECT name FROM sqlite_master WHERE type = 'table'")
           .map((r) => r['name'] as String)
           .toSet();
       if (!_requiredTables.every(tables.contains)) {
-        throw const BackupException('That file is not a BudgetMe backup.');
+        throw const BackupException('That file is not a Spenticals backup.');
       }
       final version =
           db.select('PRAGMA user_version').first.values.first as int;
       if (version > supportedSchemaVersion) {
         throw const BackupException(
-            'That backup was made by a newer version of BudgetMe. Update the app and try again.');
+            'That backup was made by a newer version of Spenticals. Update the app and try again.');
       }
       final hasGroup = db
           .select("SELECT 1 FROM local_meta WHERE key = 'group_id'")
           .isNotEmpty;
       if (!hasGroup) {
-        throw const BackupException('That file is not a BudgetMe backup.');
+        throw const BackupException('That file is not a Spenticals backup.');
       }
       int count(String q) => db.select(q).first.values.first as int;
       return BackupInfo(

@@ -1,15 +1,15 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/app/router.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/join_group_page.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/app/router.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/create_group_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/group_detail_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/group_members_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/join_group_page.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +45,7 @@ Future<ProviderContainer> _pumpApp(
       onboardingStorageProvider.overrideWithValue(SeenOnboarding(true)),
       ...groupsOverrides(),
     ],
-    child: const BudgetMeApp(),
+    child: const SpenticalsApp(),
   ));
   await tester.pumpAndSettle();
   drainLayoutExceptions(tester);

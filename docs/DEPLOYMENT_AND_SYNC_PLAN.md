@@ -1,7 +1,7 @@
-# BudgetMe: full-scale deployment and sync plan
+# Spenticals: full-scale deployment and sync plan
 
 Written 2026-12-03. Goal: a person installs the app, uses it fully offline on their phone, and **when they go online
-the app signs in to a BudgetMe cloud account and syncs their data** (backup in the cloud, a second phone, a new phone
+the app signs in to a Spenticals cloud account and syncs their data** (backup in the cloud, a second phone, a new phone
 after a loss). This document covers the cloud, the sync feature, the release path and the order of work.
 
 Items marked **DECISION** need an answer from the owner before the step that depends on them.
@@ -196,7 +196,7 @@ base and data-residency expectations).
 
 | Step | Android | iOS |
 |------|---------|-----|
-| Identity | Replace `com.example.budgetme` with your id, e.g. `com.<yourname>.budgetme` - **DECISION** (cannot be changed after the first store release) | same bundle id |
+| Identity | Replace `com.spenticals.app` with your id, e.g. `com.<yourname>.spenticals` - **DECISION** (cannot be changed after the first store release) | same bundle id |
 | Account | Google Play Console (one-time fee) | Apple Developer Program (yearly fee) - **DECISION: create the account** |
 | Signing | Create an upload key (kept offline and in the CI secret store); Play App Signing holds the real key | Distribution certificate + provisioning profile + App Store Connect API key stored as CI secrets |
 | CI output | Signed `.aab` (store) and `.apk` (testers) | Signed `.ipa`, uploaded to TestFlight by the workflow |
@@ -247,7 +247,7 @@ review time (days) and any owner-side waits for accounts.
 ## 9. Decisions needed from you (summary)
 1. **Hosting**: option A, B (recommended) or C.
 2. **Conflict rule**: last write wins with delete wins (recommended) or ask the user.
-3. **Bundle/app id** (for example `com.<yourname>.budgetme`) and the **domain** for the API.
+3. **Bundle/app id** (for example `com.<yourname>.spenticals`) and the **domain** for the API.
 4. **Apple Developer** and **Google Play** accounts (needed for real iPhone installs and any store release).
 5. **OTP/email provider** and a monthly cost cap.
 6. Whether release 1 syncs **only the personal group** (recommended: yes) or also shared groups.

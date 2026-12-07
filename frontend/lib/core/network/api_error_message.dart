@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_response.dart';
+import 'package:spenticals/core/network/api_response.dart';
 import 'package:dio/dio.dart';
 
 String apiErrorMessage(Object? error) {

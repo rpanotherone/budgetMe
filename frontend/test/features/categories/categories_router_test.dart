@@ -1,12 +1,12 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/app/router.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
-import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/app/router.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/categories/presentation/pages/categories_page.dart';
+import 'package:spenticals/features/icons/presentation/pages/icon_manager_page.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +44,7 @@ Future<ProviderContainer> _pumpApp(
       ...groupsOverrides(),
       ...categoriesOverrides(),
     ],
-    child: const BudgetMeApp(),
+    child: const SpenticalsApp(),
   ));
   await tester.pumpAndSettle();
   drainLayoutExceptions(tester);

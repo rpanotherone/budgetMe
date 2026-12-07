@@ -1,6 +1,6 @@
 {
-    "name": "budgetme",
-    "short_name": "budgetme",
+    "name": "spenticals",
+    "short_name": "spenticals",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

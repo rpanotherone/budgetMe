@@ -1,8 +1,8 @@
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/budgets/data/plan_failure.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/budgets/data/plans_repository.dart';
-import 'package:budgetme/features/home/application/dashboard_providers.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/budgets/data/plan_failure.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/budgets/data/plans_repository.dart';
+import 'package:spenticals/features/home/application/dashboard_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The month the Budget tab shows, when the user moved away from the current month. Null = the current month of the

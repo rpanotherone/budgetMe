@@ -1,8 +1,8 @@
-import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/category_colors.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/features/icons/data/category_icons.dart';
+import 'package:spenticals/core/theme/app_radius.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/category_colors.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/features/icons/data/category_icons.dart';
 import 'package:flutter/material.dart';
 
 /// Neutral tile colour for a category without a (valid) colour: the secondary text role of the theme.

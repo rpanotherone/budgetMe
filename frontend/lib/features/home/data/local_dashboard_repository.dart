@@ -1,11 +1,11 @@
-import 'package:budgetme/core/local/category_scope.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/features/budgets/data/local_plans_repository.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/home/data/dashboard_failure.dart';
-import 'package:budgetme/features/home/data/dashboard_models.dart';
-import 'package:budgetme/features/home/data/dashboard_repository.dart';
-import 'package:budgetme/features/transactions/data/local_transactions_repository.dart';
+import 'package:spenticals/core/local/category_scope.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/features/budgets/data/local_plans_repository.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/home/data/dashboard_failure.dart';
+import 'package:spenticals/features/home/data/dashboard_models.dart';
+import 'package:spenticals/features/home/data/dashboard_repository.dart';
+import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
 
 const int dashboardTopCategories = 5;
 const int dashboardRecent = 5;

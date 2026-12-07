@@ -1,7 +1,7 @@
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/category_colors.dart';
-import 'package:budgetme/features/icons/data/category_icons.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/category_colors.dart';
+import 'package:spenticals/features/icons/data/category_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

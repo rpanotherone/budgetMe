@@ -1,4 +1,4 @@
-import 'package:budgetme/core/time/clock.dart';
+import 'package:spenticals/core/time/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

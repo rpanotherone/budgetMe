@@ -1,12 +1,12 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/ui/coming_soon.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/core/widgets/layout/bm_page.dart';
-import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/theme/app_radius.dart';
+import 'package:spenticals/core/ui/coming_soon.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/display/bm_pill.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:flutter/material.dart';
 
 class MasterPageShell extends StatelessWidget {

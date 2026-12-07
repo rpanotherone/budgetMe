@@ -1,12 +1,12 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/core/widgets/display/bm_dashed_box.dart';
-import 'package:budgetme/core/widgets/v2/bm_rows.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/icons/presentation/widgets/category_visuals.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/theme/app_radius.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/widgets/display/bm_dashed_box.dart';
+import 'package:spenticals/core/widgets/v2/bm_rows.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/icons/presentation/widgets/category_visuals.dart';
 import 'package:flutter/material.dart';
 
 /// The v2 header card (design/v2/Budget): "N% allocated" headline, bar and the total. With [spentPaise] it adds the

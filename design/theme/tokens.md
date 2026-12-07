@@ -69,7 +69,7 @@ Gradients: hero (BmScreen gradient) = `backgroundGradientStart` to `backgroundGr
 
 - Modes: `system` (default), `light`, `dark`. First launch follows the device; web follows `prefers-color-scheme` live.
 - Control: Profile > Preferences > **Appearance** row (value: System default / Light / Dark) opening a bottom sheet with three radio rows; applies instantly, animated 250 ms easeInOut (0 ms with reduce-motion), persists. Selected = radio fill + check + border + heavier title (not colour alone). No app-bar sun/moon icon.
-- Persistence: `shared_preferences`, key `budgetme.themeMode` = `system|light|dark`; read before `runApp`; failure falls back to `system` silently; sign-out does not reset it. Web: inline script sets body background (`background` hex) + `theme-color` + `color-scheme` before Flutter starts: dark #0F0A1E, light #F4F0FF.
+- Persistence: `shared_preferences`, key `spenticals.themeMode` = `system|light|dark`; read before `runApp`; failure falls back to `system` silently; sign-out does not reset it. Web: inline script sets body background (`background` hex) + `theme-color` + `color-scheme` before Flutter starts: dark #0F0A1E, light #F4F0FF.
 - Save failure (design addition, see notes Q3): inline alert in the sheet; the theme still applies for the session.
 
 ## Dark a11y v1.1 (CTO-approved D-1..D-5; D-7 proposed)

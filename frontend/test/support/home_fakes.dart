@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/budgets/data/plans_repository.dart';
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/home/data/dashboard_failure.dart';
-import 'package:budgetme/features/home/data/dashboard_models.dart';
-import 'package:budgetme/features/home/data/dashboard_repository.dart';
-import 'package:budgetme/features/home/data/mock_dashboard_repository.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
-import 'package:budgetme/features/transactions/data/transactions_repository.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/budgets/data/plans_repository.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/home/data/dashboard_failure.dart';
+import 'package:spenticals/features/home/data/dashboard_models.dart';
+import 'package:spenticals/features/home/data/dashboard_repository.dart';
+import 'package:spenticals/features/home/data/mock_dashboard_repository.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Overrides that serve Home from `MockDashboardRepository`, which derives the dashboard from the transactions, plans

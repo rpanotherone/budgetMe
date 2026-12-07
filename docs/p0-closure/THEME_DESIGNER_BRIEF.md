@@ -1,6 +1,6 @@
-# Brief for the Senior UI/UX Designer: BudgetMe light theme + theme toggle
+# Brief for the Senior UI/UX Designer: Spenticals light theme + theme toggle
 
-From: CTO. Date: 2026-10-13. Read first: `docs/p0-closure/THEME_DESIGN_DECISIONS.md` (architecture, contrast rules, persistence), `UIUX_REVIEW_TRACKER.md`, the original references in `resources/` (they say "BudgetPro": read as BudgetMe), `frontend/lib/core/theme/app_colors.dart`, and the screens in `frontend/lib/features/*/presentation/pages/`.
+From: CTO. Date: 2026-10-13. Read first: `docs/p0-closure/THEME_DESIGN_DECISIONS.md` (architecture, contrast rules, persistence), `UIUX_REVIEW_TRACKER.md`, the original references in `resources/` (they say "BudgetPro": read as Spenticals), `frontend/lib/core/theme/app_colors.dart`, and the screens in `frontend/lib/features/*/presentation/pages/`.
 
 ## Goal
 Design a light theme that is the exact counterpart of the existing dark theme (same layout, spacing, radii, typography, components), plus the control that switches Light / Dark / System. The dark theme is shipped and must not change.
@@ -29,7 +29,7 @@ Show every page at phone width (390 px) and ONE wide-screen (1200 px) frame for 
 
 ## Constraints
 - Brand hex values are FIXED: #6C2EFA, #0F0A1E, #F59E0B, #A78BFA. Do not change them. Use darker "derived" shades only for text/icons that would fail contrast in light (lavender #A78BFA is about 2.7:1 and amber #F59E0B about 2.1:1 on white). Label every derived colour "derived". If you conclude a brand hex must change for the light theme, do NOT change it: mark `OWNER DECISION PENDING (default: keep brand hex, add derived shades)` and explain.
-- Product name BudgetMe only. INR with the rupee sign and Indian grouping (₹1,23,456).
+- Product name Spenticals only. INR with the rupee sign and Indian grouping (₹1,23,456).
 - WCAG 2.2 AA: text 4.5:1 (large 3:1); borders of inputs/meaningful icons/graphics 3:1; visible focus ring 3:1; state never conveyed by colour alone. Alpha colours must be composited over their real background before computing ratios. State the formula and the exact background for every ratio.
 - Same components, spacing, radii (`AppRadius`), type scale (`app_text_styles`) as dark. Shadows allowed in light (cards on white need elevation or a border); no new components.
 - Light theme backgrounds: avoid pure #FFFFFF page backgrounds with pure black text; tint toward lavender; keep the brand gradient feel on the splash/onboarding/auth hero (gradient endpoints are roles).

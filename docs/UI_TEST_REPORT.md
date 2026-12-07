@@ -1,4 +1,4 @@
-# BudgetMe UI test report
+# Spenticals UI test report
 
 Tested: branch `test/ui` merged with `v_0.0.1` (code identical to P0 hardening `c0e641d` + docs). Release web build served on
 :8099, backend on :8089 (scratch DB, in-memory stores). Case catalogue: `docs/TEST_CASES_UI.md`. Bug rows: `BUG_TRACKER.md`

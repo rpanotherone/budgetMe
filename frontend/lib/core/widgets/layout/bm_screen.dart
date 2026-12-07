@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
 import 'package:flutter/material.dart';
 
 class BmScreen extends StatelessWidget {

@@ -1,4 +1,4 @@
-# BudgetMe UI e2e specs (Playwright)
+# Spenticals UI e2e specs (Playwright)
 
 Browser specs for the Flutter **web release build**: layout at 8 widths + landscape, accessibility (axe + semantics DOM),
 navigation, forms/states, console hygiene, performance smoke and visual baselines. Specs are independent (each registers
@@ -15,12 +15,12 @@ accessibility" placeholder) and then use ARIA roles. Text fields are disabled un
 ```powershell
 cd backend
 mvn -DskipTests package
-$env:DB_URL="jdbc:postgresql://localhost:5432/budgetme_uitests_1"; $env:DB_USERNAME="postgres"; $env:DB_PASSWORD="<password>"
-$env:BUDGETME_STORES_TYPE="memory"; $env:RATE_LIMITER_ENABLED="false"; $env:EXPOSE_DEV_CODES="true"; $env:SERVER_PORT="8089"
-java -jar target\budgetme-backend-0.0.1-SNAPSHOT.jar
+$env:DB_URL="jdbc:postgresql://localhost:5432/spenticals_uitests_1"; $env:DB_USERNAME="postgres"; $env:DB_PASSWORD="<password>"
+$env:SPENTICALS_STORES_TYPE="memory"; $env:RATE_LIMITER_ENABLED="false"; $env:EXPOSE_DEV_CODES="true"; $env:SERVER_PORT="8089"
+java -jar target\spenticals-backend-0.0.1-SNAPSHOT.jar
 ```
 
-(create the empty database `budgetme_uitests_1` first; drop it afterwards.)
+(create the empty database `spenticals_uitests_1` first; drop it afterwards.)
 
 2. Web build pointing at that backend, served statically with an index.html fallback:
 
@@ -36,7 +36,7 @@ node e2e-ui\serve.js build\web      # listens on http://127.0.0.1:8099
 cd frontend\e2e-ui
 npm install
 npx playwright install chromium firefox webkit      # once (Edge/Chrome channels use the installed browsers)
-$env:UI_SHOT_DIR="C:\temp\budgetme-ui-shots"          # screenshots are kept OUTSIDE the repo
+$env:UI_SHOT_DIR="C:\temp\spenticals-ui-shots"          # screenshots are kept OUTSIDE the repo
 npx playwright test --project=chrome                  # or: chromium | msedge | firefox | webkit
 ```
 

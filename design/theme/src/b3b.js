@@ -137,7 +137,7 @@ function build9() {
   <tr><td>Warning</td><td>as today: <code>danger</code> 12 % fill, 35 % border, warning icon + 13/700 <code>dangerText</code> (live status)</td></tr>
   <tr><td>Pickers</td><td>sheet spec of UX-THEME-2 (<code>surfaceHigh</code>, radius 18, handle, scrim); rows 56 px with radio + check; calendar days 40 px, selected <code>brand</code> + <code>onBrand</code>, today = 1 px <code>accentText</code> ring, out-of-month <code>textTertiary</code></td></tr>
   <tr><td>Dialog</td><td>UX-THEME-12 dialog spec: <code>surfaceHigh</code>, radius 18, title 22 regular, body 14 <code>textSecondary</code></td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Add Expense', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Add Expense', body, extraCss: CSS });
 }
 
 // ---------- UX-10 Budget plan ----------
@@ -188,7 +188,7 @@ function build10() {
   <tr><td>Add category</td><td>dashed 1.5 px <code>borderStrong</code> box, 48 high, label + icon <code>accentText</code> 13/700 (today brand, 2.7:1 on dark raised surfaces)</td></tr>
   <tr><td>Info note</td><td>amber 12 % fill, 25 % border, icon <code>amberText</code>, text 12 <code>textSecondary</code></td></tr>
   <tr><td>Editor sheet</td><td>UX-THEME-2 sheet; amount field with ₹ prefix; threshold chips 75/80/90 (default 80) (radio group, selected = ring + check); primary Save</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Budget Plan', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Budget Plan', body, extraCss: CSS });
 }
 
 // ---------- UX-13 Master page (Categories) ----------
@@ -232,6 +232,6 @@ function build13() {
   <tr><td>Icon row</td><td><code>MasterIconRow</code>: tile 38 (radius 10, tint 18 %, glyph tone rule), title 13/900, caption subtitle, trailing chevron <code>textTertiary</code> or an amount pill (tone tint + *Text label); child rows indented 24 px; divider <code>border</code>; min height 60; hover <code>cardHigh</code>, pressed accent 16 % over <code>cardHigh</code>, focus <code>focusRing</code> (inset)</td></tr>
   <tr><td>Form</td><td><code>BmTextField</code> for the name; Colour and Icon pickers as select fields (48 high); parent category select; colour swatches 32 px in 48 px targets, selected = 2 px <code>accentText</code> ring + check (colour never the only cue)</td></tr>
   <tr><td>Data colours</td><td>Category colours are user data. Proposal: store a palette key (red, amber, green, lavender, blue, brand) instead of a hex, so each key resolves to its dark and light variant (light uses the derived roles); a stored raw hex would render at the dark value in both themes. Decision needed (backend field)</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Master Page Categories', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Master Page Categories', body, extraCss: CSS });
 }
 module.exports = { build9, build10, build13 };

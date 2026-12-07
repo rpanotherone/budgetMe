@@ -1,14 +1,14 @@
-// Login test cases LI-APP-xx (docs/TEST_CASES_LOGIN_LOGOUT.md). Real BudgetMeApp (router, guards, session
+// Login test cases LI-APP-xx (docs/TEST_CASES_LOGIN_LOGOUT.md). Real SpenticalsApp (router, guards, session
 // controller) over the in-memory ScriptedAuth backend from test/support/scripted_auth.dart.
 import 'dart:async';
 
-import 'package:budgetme/app/router.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
-import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/app/router.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/presentation/pages/forgot_password_page.dart';
+import 'package:spenticals/features/auth/presentation/pages/otp_page.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

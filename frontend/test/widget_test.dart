@@ -1,6 +1,6 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,7 +27,7 @@ void main() {
           onboardingStorageProvider
               .overrideWithValue(_InMemoryOnboardingStorage()),
         ],
-        child: const BudgetMeApp(),
+        child: const SpenticalsApp(),
       ),
     );
 

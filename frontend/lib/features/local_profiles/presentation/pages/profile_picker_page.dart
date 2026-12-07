@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:budgetme/core/local/local_profile_providers.dart';
-import 'package:budgetme/core/local/profiles/profile_registry.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/brand/bm_logo.dart';
-import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
-import 'package:budgetme/core/widgets/layout/bm_screen.dart';
+import 'package:spenticals/core/local/local_profile_providers.dart';
+import 'package:spenticals/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/brand/bm_logo.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
+import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -132,7 +132,7 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
             const SizedBox(height: 24),
             const Center(child: BmLogoMark(size: 64)),
             const SizedBox(height: 12),
-            Text('BudgetMe', textAlign: TextAlign.center, style: text.title),
+            Text('Spenticals', textAlign: TextAlign.center, style: text.title),
             const SizedBox(height: 4),
             Text('Your data stays on this device.',
                 textAlign: TextAlign.center, style: text.body),
@@ -162,7 +162,7 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('Who is using BudgetMe?', style: text.sectionTitle),
+        Text('Who is using Spenticals?', style: text.sectionTitle),
         const SizedBox(height: 12),
         for (final p in list)
           Padding(

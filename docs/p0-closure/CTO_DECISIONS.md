@@ -11,7 +11,7 @@ Decision: implement a per-destination resend cooldown on `POST /api/v1/auth/otp/
 Why: OTP send is the one endpoint that will later cost money (SMS/WhatsApp, module 16) and can be used to spam a victim. The cost to add is one atomic counter that the store already supports (`VerificationCodeStore.increment`, fixed window). It does not reveal account existence: `otp/send` does not look up users (it accepts any destination), so a 429 is the same for every destination.
 
 Design (exact):
-- Config (`budgetme.security.*`, bound in `BudgetMeProperties`): `otp-resend-cooldown-seconds` = env `OTP_RESEND_COOLDOWN_SECONDS`, default **30**; `0` disables the cooldown (used by tests that send repeatedly). Validated >= 0 and <= OTP TTL at startup (fail with the property name).
+- Config (`spenticals.security.*`, bound in `SpenticalsProperties`): `otp-resend-cooldown-seconds` = env `OTP_RESEND_COOLDOWN_SECONDS`, default **30**; `0` disables the cooldown (used by tests that send repeatedly). Validated >= 0 and <= OTP TTL at startup (fail with the property name).
 - Key: same keyed-hash scheme as the OTP key (`otp-cd:` + hash of the normalized destination) in `RedisKeys`. No raw destination in Redis (BE-015 rule). TTL = cooldown seconds (the counter is the cooldown).
 - Algorithm in `AuthServiceImpl.sendOtp`, BEFORE generating or storing a code: `long n = store.increment(cooldownKey, cooldown)`. `n == 1` -> proceed. `n > 1` -> throw `TooManyRequestsException(retryAfterSeconds)`. `increment` is atomic (Lua INCR + PEXPIRE only on creation), so concurrent bursts cannot all pass, and the TTL is not extended by repeated attempts: a hammering client is never locked out longer than the cooldown.
 - Retry-After: add `Duration remainingTtl(String key)` to `VerificationCodeStore` (Redis `PTTL`; memory store from its expiry bookkeeping); ceil to whole seconds, minimum 1; if the TTL is unavailable (-1/-2) use the configured cooldown.
@@ -61,13 +61,13 @@ FE-021 (hard-coded content): FIX greeting and formatting, not the mock data.
 - Dates: "May 2026" strings derive from `DateTime.now()` via one `formatMonthYear`/`formatDay` helper. Remaining sample amounts stay mock until the owning module wires them (FE-017) but MUST go through `formatInr`.
 - The U+20B9 glyph must render on web and Android (Roboto includes it; if a fallback glyph shows, add `fontFamilyFallback`).
 
-FE-025 (misnamed alias): REMOVE `app/theme.dart`'s alias; real `buildDarkTheme()` and `buildLightTheme()` live in `core/theme/`; `BudgetMeApp` uses `theme`, `darkTheme`, `themeMode`. See THEME_DESIGN_DECISIONS.md. A grep for the old alias behaviour must find nothing.
+FE-025 (misnamed alias): REMOVE `app/theme.dart`'s alias; real `buildDarkTheme()` and `buildLightTheme()` live in `core/theme/`; `SpenticalsApp` uses `theme`, `darkTheme`, `themeMode`. See THEME_DESIGN_DECISIONS.md. A grep for the old alias behaviour must find nothing.
 
 ## f. INT-001 brand name and task counts
 
-- BudgetMe is canonical. `resources/*.html` are the owner's original design assets: do NOT rewrite them (historical; renaming files breaks references and provenance). The CTO adds `resources/README.md` (this branch): "These are the original design references. They say BudgetPro; the product name is BudgetMe. Read every BudgetPro in these files as BudgetMe. Do not edit them; new designs go under `design/` and use BudgetMe only."
-- Our own docs and code say BudgetMe; tracker mentions of BudgetPro are explanatory and stay.
-- Task-count mismatch (82 vs 86): `resources/BudgetMe_Tracker.xlsx` is the master task list (86 rows per the review); modules 1-17 in PROGRESS_TRACKER.md are the delivery view. No code impact. Recorded in INT-001 as resolved.
+- Spenticals is canonical. `resources/*.html` are the owner's original design assets: do NOT rewrite them (historical; renaming files breaks references and provenance). The CTO adds `resources/README.md` (this branch): "These are the original design references. They say BudgetPro; the product name is Spenticals. Read every BudgetPro in these files as Spenticals. Do not edit them; new designs go under `design/` and use Spenticals only."
+- Our own docs and code say Spenticals; tracker mentions of BudgetPro are explanatory and stay.
+- Task-count mismatch (82 vs 86): `resources/Spenticals_Tracker.xlsx` is the master task list (86 rows per the review); modules 1-17 in PROGRESS_TRACKER.md are the delivery view. No code impact. Recorded in INT-001 as resolved.
 
 ## g. Deferral records (owner sign-off 2026-10-13)
 
@@ -75,7 +75,7 @@ FE-025 (misnamed alias): REMOVE `app/theme.dart`'s alias; real `buildDarkTheme()
 |----|--------|-----------------|----------------------------------|
 | FE-017 | Each feature module (1 Groups ... 15) wires its own pages: repository + Riverpod provider + loading/empty/error states | Sr FE Dev per module | `Deferred (per module 1-15; owner sign-off 2026-10-13)` |
 | BE-031 | Module 5 Transactions/expenses: Flyway migration makes `transactions` the single Expense table, type INCOME/EXPENSE | Sr Dev | `Deferred (module 5; owner sign-off 2026-10-13)` |
-| INT-005 | Module 17 Production readiness: CI sets `BUDGETME_TEST_REQUIRE_PG=true` and `BUDGETME_TEST_PG_URL`, runs backend + Flutter suites | Sr Dev | `Deferred (module 17; owner sign-off 2026-10-13)` |
+| INT-005 | Module 17 Production readiness: CI sets `SPENTICALS_TEST_REQUIRE_PG=true` and `SPENTICALS_TEST_PG_URL`, runs backend + Flutter suites | Sr Dev | `Deferred (module 17; owner sign-off 2026-10-13)` |
 | FE-027 | Owner-side: run the app on a phone/emulator; UI Tester supplies a checklist | Owner | `Deferred (owner-side device test; owner sign-off 2026-10-13)` |
 | FE-028 | Owner-side: enable Windows Developer Mode | Owner | `Deferred (owner-side environment; owner sign-off 2026-10-13)` |
 
@@ -99,11 +99,11 @@ Tracker conflicts (BUG_TRACKER.md, PROGRESS_TRACKER.md, UIUX_REVIEW_TRACKER.md a
 - The CTO resolves tracker conflicts by hand at merge time keeping both sides (no `merge=union`: it duplicates edited rows). Developers rebase before asking for merge. Only the CTO edits PROGRESS_TRACKER.md (devs put notes in their handback).
 
 Test locations and naming:
-- Backend: `backend/src/test/java/com/budgetme/**/*Test.java` (single Surefire run). Backend Tester suites in `.../auth/e2e/` named `*E2ETest`. Real-Redis store tests keep an explicit guard; the Dev documents the exact env var in LOCAL_SETUP.md.
+- Backend: `backend/src/test/java/com/spenticals/**/*Test.java` (single Surefire run). Backend Tester suites in `.../auth/e2e/` named `*E2ETest`. Real-Redis store tests keep an explicit guard; the Dev documents the exact env var in LOCAL_SETUP.md.
 - Flutter: `frontend/test/**/*_test.dart`; per-page widget tests in `frontend/test/features/<feature>/`; UI Tester suites in `frontend/test/ui/` and browser/e2e in `frontend/integration_test/`; theme tests in `frontend/test/core/theme/` (AA contrast of every role pair computed in a test, for both themes).
 - Every suite has a one-line run command in `backend/LOCAL_SETUP.md` or `frontend/README.md`.
 
-Final full verification is run by the CTO (not the developers) on the merged `v_0.0.1` tip in a clean worktree: `mvn test` with `BUDGETME_TEST_REQUIRE_PG=true`; `flutter analyze`; `flutter test`; then the Backend Tester and UI Tester each run their e2e suite once against a local instance and report counts.
+Final full verification is run by the CTO (not the developers) on the merged `v_0.0.1` tip in a clean worktree: `mvn test` with `SPENTICALS_TEST_REQUIRE_PG=true`; `flutter analyze`; `flutter test`; then the Backend Tester and UI Tester each run their e2e suite once against a local instance and report counts.
 
 Definition of done for closing P0:
 1. Every bug outside section g is `Fixed (merged) <hash>`, `Accepted (documented)` or `Won't fix (documented)`; each Fixed bug has the responsible tester's re-verification note.
@@ -127,7 +127,7 @@ Design (exact):
 - Flow in `login` (before the password check): read the three counters (needs a `getCounter(key)` that returns 0 when absent; add to both stores, Redis `GET` parsed as long, memory equivalent). If any is >= its limit -> throw `TooManyRequestsException` (the BE-029 class): HTTP **429**, `Retry-After` = largest remaining TTL among the exceeded counters (ceil, min 1), ApiResponse error shape, message "Too many failed login attempts. Try again in N minutes." (N = ceil minutes). The lock is checked BEFORE the password, so a correct password during lockout is also refused (standard).
 - On a failed attempt (wrong password, unknown user, inactive user: all identical, enumeration-safe) increment all three counters (TTL 15 min set on creation only, no extension). Unknown users are counted and locked exactly like known ones, and keep the existing dummy-hash timing parity. On success: delete the pair counter only (identifier and IP counters expire naturally).
 - Lock duration = remainder of the fixed window (at most 15 min). No permanent lock and no account status change, so no support burden and no DoS-by-lockout beyond 15 min.
-- Config under `budgetme.security.login-throttle.*`: `enabled` (env `LOGIN_THROTTLE_ENABLED`, default true), `window-minutes` (`LOGIN_WINDOW_MINUTES`, 15), `max-failures-per-identifier-ip` (`LOGIN_MAX_FAILURES`, 10), `max-failures-per-identifier` (`LOGIN_MAX_FAILURES_IDENTIFIER`, 50), `max-failures-per-ip` (`LOGIN_MAX_FAILURES_IP`, 100). Validated > 0 at startup. Tests set generous limits or disable.
+- Config under `spenticals.security.login-throttle.*`: `enabled` (env `LOGIN_THROTTLE_ENABLED`, default true), `window-minutes` (`LOGIN_WINDOW_MINUTES`, 15), `max-failures-per-identifier-ip` (`LOGIN_MAX_FAILURES`, 10), `max-failures-per-identifier` (`LOGIN_MAX_FAILURES_IDENTIFIER`, 50), `max-failures-per-ip` (`LOGIN_MAX_FAILURES_IP`, 100). Validated > 0 at startup. Tests set generous limits or disable.
 - Store outage: the throttle fails CLOSED with the existing generic 503 (login already needs Redis for the refresh session, so no new failure mode).
 - Interaction: separate key prefix from the OTP cooldown and OTP attempts; the OTP cooldown/attempts are unaffected and `otp/verify` keeps its own attempt limit. Refresh/logout/me are not throttled here.
 - App (Frontend Dev): on login 429 show the server message in a friendly banner, parse `Retry-After`, disable the Log In button with a visible countdown ("Try again in 14:32", screen-reader friendly, announced when it re-enables), keep the typed username, never clear the session, never treat 429 as offline; same 429 handling component as the OTP resend countdown (reuse). Widget test with a fake 429.

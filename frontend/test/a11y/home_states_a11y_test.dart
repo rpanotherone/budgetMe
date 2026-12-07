@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/groups/application/groups_providers.dart';
-import 'package:budgetme/features/home/data/dashboard_failure.dart';
-import 'package:budgetme/features/home/data/dashboard_models.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/home/data/dashboard_failure.dart';
+import 'package:spenticals/features/home/data/dashboard_models.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

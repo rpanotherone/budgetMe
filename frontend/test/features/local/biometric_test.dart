@@ -1,10 +1,10 @@
-import 'package:budgetme/core/local/local_profile_providers.dart';
-import 'package:budgetme/core/local/local_providers.dart';
-import 'package:budgetme/core/local/profiles/pin_hasher.dart';
-import 'package:budgetme/core/local/profiles/profile_registry.dart';
-import 'package:budgetme/core/local/profiles/registry_database.dart';
-import 'package:budgetme/core/security/biometric_service.dart';
-import 'package:budgetme/core/security/biometric_vault.dart';
+import 'package:spenticals/core/local/local_profile_providers.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/core/local/profiles/pin_hasher.dart';
+import 'package:spenticals/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/local/profiles/registry_database.dart';
+import 'package:spenticals/core/security/biometric_service.dart';
+import 'package:spenticals/core/security/biometric_vault.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

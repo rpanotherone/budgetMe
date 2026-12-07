@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/validation/validators.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/validation/validators.dart';
 import 'package:flutter/material.dart';
 
 /// "Password strength" label + meter (UX-THEME-4 register, UX-THEME-6 reset step 3). Colour roles only.

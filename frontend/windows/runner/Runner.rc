@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "budgetme" "\0"
+            VALUE "FileDescription", "spenticals" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "budgetme" "\0"
+            VALUE "InternalName", "spenticals" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "budgetme.exe" "\0"
-            VALUE "ProductName", "budgetme" "\0"
+            VALUE "OriginalFilename", "spenticals.exe" "\0"
+            VALUE "ProductName", "spenticals" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -46,7 +46,7 @@ One read, no writes. A month without data is a normal 200 with zeros and empty l
 
 ## Implementation notes
 
-- Package `com.budgetme.home` (`controller`, `dto`, `service`). `HomeDashboardServiceImpl` authorises once with `GroupAccessService.requireMember`, then calls the new `BudgetSummaryService.summaryOfMonth(groupId, YearMonth)` (an Optional-returning core extracted from `current`, no access check of its own; `current` now delegates to it, behaviour unchanged), `TransactionQueries.totals/page` and `PlanSpendRepository.spentByCategory`. Roll-up, top 5, alerts and net are computed in memory.
+- Package `com.spenticals.home` (`controller`, `dto`, `service`). `HomeDashboardServiceImpl` authorises once with `GroupAccessService.requireMember`, then calls the new `BudgetSummaryService.summaryOfMonth(groupId, YearMonth)` (an Optional-returning core extracted from `current`, no access check of its own; `current` now delegates to it, behaviour unchanged), `TransactionQueries.totals/page` and `PlanSpendRepository.spentByCategory`. Roll-up, top 5, alerts and net are computed in memory.
 - **Statements (no N+1)**: current user, membership, category scope (2: categories in scope, group overrides), plan, allocations (with category and parent `join fetch`), category overrides (again, inside the summary), two spend aggregates (summary and top categories, same query), totals by type, recent page (category, parent, creator fetched in the same statement). About 11 statements with a plan (the test bounds it at 12), fewer without, whatever the number of categories, allocations or transactions. Verified by a test comparing Hibernate's prepared-statement count for a tiny group and one with 12 categories and 72 transactions (equal, at most 12).
 - Two small redundancies are accepted for simplicity and reuse: the category overrides and the month spend aggregate are each read twice (once by the summary service, once for the top categories).
 
@@ -58,11 +58,11 @@ One read, no writes. A month without data is a normal 200 with zeros and empty l
 
 ## Tests
 
-Backend only; Postgres from `ScratchDb` (`BUDGETME_TEST_REQUIRE_PG=true`), memory stores.
+Backend only; Postgres from `ScratchDb` (`SPENTICALS_TEST_REQUIRE_PG=true`), memory stores.
 
 | Class | What |
 |---|---|
 | `HomeDashboardServiceImplTest` | mocked collaborators: totals and net, empty month, no plan (null budget, no alerts), parent roll-up, uncategorised skipped, top 5 limit and order, allocated figures on top categories, alerts content and order, recent rows and `canModify` for a VIEWER, month default and validation, non-member reads nothing |
 | `HomeControllerTest` | standalone MockMvc: envelope and every block, default month, null budget, 400/404 envelopes, malformed group UUID |
-| `HomeDashboardE2ETest` (package `com.budgetme.plans`, to reuse `PlansApi`) | real app and Postgres: full dashboard with roll-up, alerts, recent and exclusions (income, other months, soft-deleted); VIEWER read with `canModify=false`; month without plan; archived plan; soft delete removes a row from every block; month default and 400s; cross-tenant 404 identical to a ghost group with no leakage; 401; constant statement count |
+| `HomeDashboardE2ETest` (package `com.spenticals.plans`, to reuse `PlansApi`) | real app and Postgres: full dashboard with roll-up, alerts, recent and exclusions (income, other months, soft-deleted); VIEWER read with `canModify=false`; month without plan; archived plan; soft delete removes a row from every block; month default and 400s; cross-tenant 404 identical to a ghost group with no leakage; 401; constant statement count |
 | `BudgetSummaryServiceImplTest`, `SummaryControllerTest` | unchanged, still green after the `summaryOfMonth` extraction |

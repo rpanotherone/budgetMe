@@ -20,7 +20,7 @@ From the repo root:
 
 Starts Postgres 16 (`127.0.0.1:5432`) and Redis 7 (`127.0.0.1:6379`), localhost-only, with named volumes
 `postgres_data` / `redis_data`. Dev-only credentials default to the `local` profile values
-(DB `budgetMe_0.0.1`, user `postgres`, password `root`; Redis no password). Override with `DB_NAME`,
+(DB `spenticals_0.0.1`, user `postgres`, password `root`; Redis no password). Override with `DB_NAME`,
 `DB_USERNAME`, `DB_PASSWORD`, `DB_PORT`, `REDIS_PORT`, `REDIS_PASSWORD` in a root `.env` (git-ignored, read by compose
 only) or in your shell. If you change them, give the *app* matching values through real environment variables:
 `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PORT`, `REDIS_PASSWORD`, and a full `DB_URL`
@@ -36,31 +36,31 @@ Run the compose Postgres on another port and point the app (and tests) at it exp
     DB_PORT=5433
 
     # the shell / IDE run config that starts the app
-    DB_URL=jdbc:postgresql://localhost:5433/budgetMe_0.0.1
+    DB_URL=jdbc:postgresql://localhost:5433/spenticals_0.0.1
 
     # tests (server URL incl. the maintenance DB)
-    BUDGETME_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres
+    SPENTICALS_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres
 
 The examples above are bash style. Equivalent forms for the shell that starts the app / tests:
 
     # PowerShell
-    $env:DB_URL="jdbc:postgresql://localhost:5433/budgetMe_0.0.1"
-    $env:BUDGETME_TEST_PG_URL="jdbc:postgresql://localhost:5433/postgres"
-    $env:BUDGETME_TEST_REQUIRE_PG="true"
+    $env:DB_URL="jdbc:postgresql://localhost:5433/spenticals_0.0.1"
+    $env:SPENTICALS_TEST_PG_URL="jdbc:postgresql://localhost:5433/postgres"
+    $env:SPENTICALS_TEST_REQUIRE_PG="true"
     $env:SERVER_PORT="8082"
-    $env:BUDGETME_STORES_TYPE="memory"
+    $env:SPENTICALS_STORES_TYPE="memory"
 
     :: cmd.exe
-    set DB_URL=jdbc:postgresql://localhost:5433/budgetMe_0.0.1
-    set BUDGETME_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres
-    set BUDGETME_TEST_REQUIRE_PG=true
+    set DB_URL=jdbc:postgresql://localhost:5433/spenticals_0.0.1
+    set SPENTICALS_TEST_PG_URL=jdbc:postgresql://localhost:5433/postgres
+    set SPENTICALS_TEST_REQUIRE_PG=true
     set SERVER_PORT=8082
-    set BUDGETME_STORES_TYPE=memory
+    set SPENTICALS_STORES_TYPE=memory
 
 (bash: `export DB_URL=...`). Variables set this way last for that terminal session only; `docker compose` reads `DB_PORT`
 etc. from the root `.env` or from the shell the same way.
 
-Compose uses fixed container names (`budgetme-postgres`, `budgetme-redis`), so a second stack started with another
+Compose uses fixed container names (`spenticals-postgres`, `spenticals-redis`), so a second stack started with another
 project name (`docker compose -p other up`) conflicts with the first; stop one stack or remove the names first.
 
 Similarly, if something else uses 8080 set `SERVER_PORT` (e.g. `SERVER_PORT=8082`) for the app and point the Flutter app
@@ -72,8 +72,8 @@ The `local` profile (default) already points at those defaults (`application-loc
 
     cd backend && mvn spring-boot:run
 
-OTPs, OTP attempt counters, reset/verification tokens and refresh sessions are stored in Redis (`budgetme.stores.type=redis`, the default in every profile, including `local`).
-No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, state lost on restart; never use outside local dev).
+OTPs, OTP attempt counters, reset/verification tokens and refresh sessions are stored in Redis (`spenticals.stores.type=redis`, the default in every profile, including `local`).
+No Redis available? Run with `SPENTICALS_STORES_TYPE=memory` (single instance, state lost on restart; never use outside local dev).
 
 ### Redis notes
 - After `docker compose up -d` Redis needs roughly 10-15 s to report `healthy`; wait for it before starting the app.
@@ -88,10 +88,10 @@ No Redis available? Run with `BUDGETME_STORES_TYPE=memory` (single instance, sta
   and allow up to about 30-60 s as a worst case because of the Redis client's reconnect backoff.
 - Health: with `stores.type=redis`, `/actuator/health` includes a Redis check and goes **DOWN (503)** while Redis is down,
   but `/actuator/health/liveness` and `/actuator/health/readiness` stay UP (they do not depend on Redis). With
-  `BUDGETME_STORES_TYPE=memory` the Redis health check is disabled, so `/actuator/health` is UP without a Redis.
+  `SPENTICALS_STORES_TYPE=memory` the Redis health check is disabled, so `/actuator/health` is UP without a Redis.
 
 ### What is stored in Redis (keys and values)
-Keys: `budgetme:vc:<type>:<sha256>` (OTP, reset, verification, attempts), `budgetme:refresh:<sha256>` (refresh sessions) and `budgetme:refresh-user:<sha256(userId)>` (per-user session index). The part after the
+Keys: `spenticals:vc:<type>:<sha256>` (OTP, reset, verification, attempts), `spenticals:refresh:<sha256>` (refresh sessions) and `spenticals:refresh-user:<sha256(userId)>` (per-user session index). The part after the
 type (destination or token) is SHA-256 hashed, so raw tokens, emails and phone numbers never appear as key names.
 Values:
 
@@ -100,7 +100,7 @@ Values:
 | `otp` | HMAC-SHA256 (key derived from the JWT secret) over `(destination, code)` — never the 6 digits. Compared in constant time. Changing `JWT_SECRET` invalidates outstanding OTPs (10 min TTL). |
 | `otp-attempts` | integer counter, bound to one OTP (the key includes its digest), created on the first attempt with a ~10 min TTL. A resend or a success starts a fresh counter for the new OTP; the old one is never reset, it just expires. It survives a lockout until its TTL and can count past the limit (every over-limit attempt is rejected without comparing; the OTP is not deleted by it). |
 | `reset` | the user id (UUID), not the email |
-| `refresh` | `expiresAtEpoch\|userId`, not the email. A per-user index `budgetme:refresh-user:<sha256(userId)>` (set of token hashes, one per login, TTL = the MAXIMUM of its sessions' TTLs, never shortened by a newer, shorter session) lets a successful password reset revoke ALL of the user's refresh sessions in one atomic Lua script; create is atomic too. |
+| `refresh` | `expiresAtEpoch\|userId`, not the email. A per-user index `spenticals:refresh-user:<sha256(userId)>` (set of token hashes, one per login, TTL = the MAXIMUM of its sessions' TTLs, never shortened by a newer, shorter session) lets a successful password reset revoke ALL of the user's refresh sessions in one atomic Lua script; create is atomic too. |
 | `otp-verified` | the verified destination (email/phone) — the only place a destination is stored, because the token must later prove *which* destination was verified |
 
 TTLs are enforced by Redis. Single-use secrets (OTP, reset token, refresh token) are consumed atomically (`GETDEL`), so
@@ -127,7 +127,7 @@ enable it outside local development.
   create a refresh session right after the reset's revoke ran (measured 18 of 951 in-flight logins in a stress run). Such a
   session belongs to a request that started before the reset; it is not an old session surviving the revoke. Together with
   the access-JWT note above this is accepted behaviour.
-- **Wrong-type Redis index key** (`budgetme:refresh-user:*` holding something other than a set, e.g. manual tampering):
+- **Wrong-type Redis index key** (`spenticals:refresh-user:*` holding something other than a set, e.g. manual tampering):
   creating a session (login/register/refresh) and password reset answer a generic **503** JSON and write/delete nothing
   (the Lua scripts check the key type first, so there is no orphan token key); the error is logged once at ERROR with the
   hashed key name. Rotation (refresh) ignores the broken index; logout answers 503 after deleting the token itself, so a
@@ -186,7 +186,7 @@ enable it outside local development.
 ### OTP resend cooldown and login lockout
 | Setting (env) | Default | Meaning |
 |---|---|---|
-| `budgetme.security.otp-resend-cooldown-seconds` (`OTP_RESEND_COOLDOWN_SECONDS`) | 30 | minimum seconds between `POST /auth/otp/send` for one destination; `0` disables; must be 0..600 |
+| `spenticals.security.otp-resend-cooldown-seconds` (`OTP_RESEND_COOLDOWN_SECONDS`) | 30 | minimum seconds between `POST /auth/otp/send` for one destination; `0` disables; must be 0..600 |
 | `...login-throttle.enabled` (`LOGIN_THROTTLE_ENABLED`) | true | failed-login lockout on/off |
 | `...login-throttle.window-minutes` (`LOGIN_WINDOW_MINUTES`) | 15 | fixed window of the three counters |
 | `...login-throttle.max-failures-per-identifier-ip` (`LOGIN_MAX_FAILURES`) | 10 | failures per username + client IP |
@@ -218,13 +218,13 @@ Hibernate only validates (`ddl-auto=validate`). See `DB_MIGRATIONS.md`.
 ## Tests
     cd backend && mvn -q test
 DB-backed tests (`ScratchDb`) connect to the maintenance DB `jdbc:postgresql://localhost:5432/postgres` as
-`postgres`/`root`, create throw-away `budgetme_tester_*` databases and drop them; they never touch `budgetMe_0.0.1`.
-Override with `BUDGETME_TEST_PG_URL` (server URL incl. `/postgres`), `BUDGETME_TEST_PG_USER`,
-`BUDGETME_TEST_PG_PASSWORD`. **WARNING:** without `BUDGETME_TEST_PG_URL` the tests use whatever Postgres listens on 5432
+`postgres`/`root`, create throw-away `spenticals_tester_*` databases and drop them; they never touch `spenticals_0.0.1`.
+Override with `SPENTICALS_TEST_PG_URL` (server URL incl. `/postgres`), `SPENTICALS_TEST_PG_USER`,
+`SPENTICALS_TEST_PG_PASSWORD`. **WARNING:** without `SPENTICALS_TEST_PG_URL` the tests use whatever Postgres listens on 5432
 (a native install, not necessarily the compose one) — set it if you moved compose to `DB_PORT=5433`.
 
-By default these tests are *skipped* when Postgres is unreachable. Set `BUDGETME_TEST_REQUIRE_PG=true` (or pass
-`-Dbudgetme.test.requirePg=true`) to make an unreachable Postgres a hard failure instead; CI must set it, and so should
+By default these tests are *skipped* when Postgres is unreachable. Set `SPENTICALS_TEST_REQUIRE_PG=true` (or pass
+`-Dspenticals.test.requirePg=true`) to make an unreachable Postgres a hard failure instead; CI must set it, and so should
 you before trusting a green local run.
 
 **Real-Redis script tests** (`RedisScriptsRealRedisTest`) run the actual Lua scripts (refresh create/revoke-all, OTP
@@ -232,12 +232,12 @@ attempts counter, compare-and-delete) against a real Redis, because the in-test 
 
 | Variable | Meaning |
 |---|---|
-| `BUDGETME_TEST_REDIS_URL` | Redis to use, default `redis://localhost:6379` (optionally `redis://:password@host:port`) |
-| `BUDGETME_TEST_REQUIRE_REDIS=true` (or `-Dbudgetme.test.requireRedis=true`) | an unreachable Redis fails the run instead of skipping these tests (CI should set it) |
+| `SPENTICALS_TEST_REDIS_URL` | Redis to use, default `redis://localhost:6379` (optionally `redis://:password@host:port`) |
+| `SPENTICALS_TEST_REQUIRE_REDIS=true` (or `-Dspenticals.test.requireRedis=true`) | an unreachable Redis fails the run instead of skipping these tests (CI should set it) |
 
 Every key is created under a random per-run prefix (or derived from random tokens/user ids) and only those keys are
 deleted afterwards; the tests never run FLUSHDB/FLUSHALL, so a shared dev Redis is safe. Example with a throw-away
-container: `docker run -d -p 6390:6379 redis:7.4-alpine`, then set `BUDGETME_TEST_REDIS_URL=redis://localhost:6390`.
+container: `docker run -d -p 6390:6379 redis:7.4-alpine`, then set `SPENTICALS_TEST_REDIS_URL=redis://localhost:6390`.
 
 ## Flutter app -> backend
 `AppConfig` picks the default `API_BASE_URL` per platform: Android -> `http://10.0.2.2:8080` (emulator host alias),

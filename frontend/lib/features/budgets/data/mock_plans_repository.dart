@@ -1,10 +1,10 @@
-import 'package:budgetme/features/budgets/data/plan_failure.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/budgets/data/plans_repository.dart';
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/categories/data/mock_categories_repository.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:spenticals/features/budgets/data/plan_failure.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/budgets/data/plans_repository.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/categories/data/mock_categories_repository.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
 
 class _Alloc {
   _Alloc(this.categoryId, this.amount, this.threshold);

@@ -4,7 +4,7 @@ Now I have a thorough understanding of the project. Let me build the visual expl
 
 ## Project overview
 
-This is a **Flutter (Dart)** app called **BudgetMe** — a personal finance manager. It follows a clean **feature-first architecture** with a shared `core/` layer.
+This is a **Flutter (Dart)** app called **Spenticals** — a personal finance manager. It follows a clean **feature-first architecture** with a shared `core/` layer.
 
 ### Overall layout
 

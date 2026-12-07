@@ -60,13 +60,13 @@ function slide(theme, i, { ts = 1, bare = false } = {}) {
   <button class="bm-btn ghost" style="margin-top:8px">I already have an account</button></div></div>`;
 }
 const splash = (theme, slow) => `<div class="frame anim" data-theme="${theme}"><div class="spl"><div><svg width="72" height="72" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>
-  <div class="wm"><span>Budget</span><span class="me">Me</span></div><div class="ring3" role="progressbar" aria-label="Restoring your session"></div><div class="caption" role="status">${slow ? 'Taking longer than usual. Still trying...' : 'Restoring your session...'}</div></div></div></div>`;
+  <div class="wm"><span>Spent</span><span class="me">icals</span></div><div class="ring3" role="progressbar" aria-label="Restoring your session"></div><div class="caption" role="status">${slow ? 'Taking longer than usual. Still trying...' : 'Restoring your session...'}</div></div></div></div>`;
 function build3() {
   const wide = (t) => `<div class="wideframe p anim" data-theme="${t}" style="height:780px"><div class="wcol" style="background:none">${slide(t, 0, { bare: true })}</div></div>`;
   const body = `<div class="doc">${topnav(0, '<a href="ux-theme-4-auth.html">UX-THEME-4</a> <a href="notes-ux-theme-3.md">notes</a>')}
   <h1>UX-THEME-3: Splash + onboarding <span class="badge">v1 - In review</span></h1>
   <p class="lead">Splash (startup gate while the session is restored) and the three onboarding slides on the brand gradient hero (<code>BmScreen(gradient: true)</code>: <code>backgroundGradientStart</code> to <code>backgroundGradientEnd</code> at stop 0.62). Roles only. Text scale: slides scroll vertically when they do not fit (FE-045); the layout is a column with flexible spacers, so nothing is clipped up to 2.0x.</p>
-  <h2>1. Splash</h2><p>Today the splash is a bare "BudgetMe" text and a spinner on the default scaffold. Proposal: the same gradient hero as onboarding, logo mark 72 px (asset, unchanged), wordmark 28/800 ("Me" lavender in dark, brand #6C2EFA in light), a 28 px ring spinner (<code>accentText</code> arc on <code>field</code>), caption "Restoring your session..." (<code>textTertiary</code>, live region). After about 8 s the caption changes to "Taking longer than usual. Still trying...". No page flash between splash and the first screen in either theme (the splash background equals the first onboarding/auth gradient).</p>
+  <h2>1. Splash</h2><p>Today the splash is a bare "Spenticals" text and a spinner on the default scaffold. Proposal: the same gradient hero as onboarding, logo mark 72 px (asset, unchanged), wordmark 28/800 ("Me" lavender in dark, brand #6C2EFA in light), a 28 px ring spinner (<code>accentText</code> arc on <code>field</code>), caption "Restoring your session..." (<code>textTertiary</code>, live region). After about 8 s the caption changes to "Taking longer than usual. Still trying...". No page flash between splash and the first screen in either theme (the splash background equals the first onboarding/auth gradient).</p>
   ${pair((t) => splash(t, false), 'splash')}${pair((t) => splash(t, true), 'slow')}
   <h2>2. Onboarding, slides 1 to 3</h2><p>Step indicator = three dots; the active dot is 22 px wide (shape differs, not colour alone) in <code>accentText</code> (today it is <code>brand</code>, which is only about 2:1 on the dark gradient, finding D-9, so the dot moves to accentText in light and dark a11y v1.1). Icon tile: 64 px, radius 18, tint 18 % / border 38 % of the slide colour; icon colours are graphic roles (<code>accentText</code>, <code>amber</code>, <code>success</code>). Pills use the pill rules (text = *Text roles). Primary "Next" / "Get Started" and ghost "I already have an account" (48 high). Skip: 48 high, <code>textSecondary</code>.</p>
   ${[0, 1, 2].map((i) => pair((t) => slide(t, i), 'slide ' + (i + 1))).join('')}
@@ -77,7 +77,7 @@ function build3() {
   <tr><td>Title</td><td>24/800 <code>textPrimary</code> (2 lines, line break kept), body 14 <code>textSecondary</code> 1.5; spacing 18 / 10 / 22</td></tr>
   <tr><td>Dots</td><td>8 x 8, active 22 x 8; inactive <code>textPrimary</code> 20 %, active <code>accentText</code>; 6 apart; semantics "Page n of 3"; swipe or Next</td></tr>
   <tr><td>Contrast</td><td>pill text and icon glyphs over the gradient start are in tokens.md (Onboarding group), light and dark a11y pass</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Splash and Onboarding', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Splash and Onboarding', body, extraCss: CSS });
 }
 
 // ---- UX-8 ----
@@ -118,6 +118,6 @@ function build8() {
   <tr><td>Row</td><td>min height 64; tile 34 (tint 18 %, icon 19 in the row's graphic role <code>danger</code> / <code>success</code>); title 13/700; category <code>BmPill</code> + time caption; amount 14/900 *Text role with sign; meta (Receipt, Recurring, Verified) 11 <code>textTertiary</code> with 12 px icon; divider <code>border</code>; whole row is a 48 dp+ tap target (opens detail, later module)</td></tr>
   <tr><td>States</td><td>empty / no results / error: 48 px icon <code>textTertiary</code>, title 14/700, caption 12, one action button (48 high); skeleton: <code>field</code> blocks, 1.4 s pulse (static with reduce-motion), <code>aria-busy</code></td></tr>
   <tr><td>Currency</td><td>₹ with Indian grouping (build prints "Rs")</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Transactions', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Transactions', body, extraCss: CSS });
 }
 module.exports = { build3, build8, CSS };

@@ -121,7 +121,7 @@ function build() {
     <li><b>OWNER DECISION PENDING (default: keep brand hex, add derived shades)</b> - lavender. #A78BFA is 2.7:1 on white: it stays as a fill / tint / logo colour; text is <code>accentText</code> #5B21D9 (derived, 7.9:1 on white). The CTO's note that brand #6C2EFA works as light text is true (6.2:1) but it fails (4.1:1) on the lavender pill tint over the Profile header gradient, hence the deeper derived violet.</li>
     <li>success #10B981 (2.5:1 on white) and its text companion are derived in light: #059669 / #065F46. danger #EF4444 is unchanged (3.2-3.8:1 on every light surface); its text is #A31B1B.</li>
     <li>Light <code>textSecondary</code> #4A4466 and <code>textTertiary</code> #59527A are derived neutrals (violet-tinted, not pure grey); textTertiary is darker than a literal "45 %" because of 10-12 px captions.</li>
-    <li>Brand wordmark: "Budget" in <code>textPrimary</code>, "Me" lavender in dark and brand #6C2EFA in light, exactly as in the brand-logo sheet's light lockup. Mark = asset SVG, unchanged in both themes.</li>
+    <li>Brand wordmark: "Spent" in <code>textPrimary</code>, "icals" lavender in dark and brand #6C2EFA in light, exactly as in the brand-logo sheet's light lockup. Mark = asset SVG, unchanged in both themes.</li>
   </ul>
 
   <h2>7. Raw colours in the code and where they go</h2>
@@ -146,6 +146,6 @@ function build() {
   <details><summary><b>Light: ${res.light.length} pairs, ${res.light.filter((r) => !r.pass).length} failures</b></summary>${fullTable('light')}</details>
   <details><summary><b>Dark: ${res.dark.length} pairs, ${res.dark.filter((r) => !r.pass).length} findings</b></summary>${fullTable('dark')}</details>
 </div>`;
-  return shell({ title: 'BudgetMe Theme Tokens', body });
+  return shell({ title: 'Spenticals Theme Tokens', body });
 }
 module.exports = { build, res };

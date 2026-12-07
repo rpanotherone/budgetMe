@@ -1,10 +1,10 @@
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/groups/data/mock_groups_repository.dart';
-import 'package:budgetme/features/transactions/data/transaction_failure.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
-import 'package:budgetme/features/transactions/data/transactions_repository.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/groups/data/mock_groups_repository.dart';
+import 'package:spenticals/features/transactions/data/transaction_failure.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 
 class _Row {
   _Row({

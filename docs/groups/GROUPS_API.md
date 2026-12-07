@@ -58,7 +58,7 @@ IDs are UUIDs. A malformed UUID in the path is `400 Invalid request parameter`.
 - The code is 12 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O, 1/I/L), generated with `SecureRandom`, unique, case-insensitive on input (trimmed and upper-cased).
 - **Joining twice is idempotent:** the first join is `201`, any later join with a valid code is `200` with the group as the caller sees it; the existing role is never changed (an ADMIN or EDITOR who pastes the code again keeps their role).
 - Wrong shape, unknown, rotated, archived and PERSONAL codes are the same `404`, so a guesser learns nothing.
-- Rate limit (every attempt counts, per authenticated user and per client IP, fixed window, same Redis/memory store as the login lockout): settings `budgetme.security.group-join-throttle.*` (`GROUP_JOIN_THROTTLE_ENABLED`, `GROUP_JOIN_WINDOW_MINUTES=15`, `GROUP_JOIN_MAX_PER_USER=10`, `GROUP_JOIN_MAX_PER_IP=30`). Behind a reverse proxy set `server.forward-headers-strategy` (see LOCAL_SETUP.md), otherwise everybody shares one IP counter.
+- Rate limit (every attempt counts, per authenticated user and per client IP, fixed window, same Redis/memory store as the login lockout): settings `spenticals.security.group-join-throttle.*` (`GROUP_JOIN_THROTTLE_ENABLED`, `GROUP_JOIN_WINDOW_MINUTES=15`, `GROUP_JOIN_MAX_PER_USER=10`, `GROUP_JOIN_MAX_PER_IP=30`). Behind a reverse proxy set `server.forward-headers-strategy` (see LOCAL_SETUP.md), otherwise everybody shares one IP counter.
 - Adding another invite channel later (e-mail, phone): validate that channel's own token, then call `GroupMemberService.addMember(group, user, role, invitedBy)`; nothing in the code-based flow has to change.
 
 ## Last-admin guard and concurrency
@@ -106,7 +106,7 @@ Outsiders and archived groups always give the same 404; the caller never needs i
 
 ## Tests
 
-Backend only; Postgres from `ScratchDb` (`BUDGETME_TEST_REQUIRE_PG=true`), memory stores, no Redis needed.
+Backend only; Postgres from `ScratchDb` (`SPENTICALS_TEST_REQUIRE_PG=true`), memory stores, no Redis needed.
 
 | Class | What |
 |---|---|

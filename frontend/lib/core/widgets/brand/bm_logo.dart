@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -14,7 +14,7 @@ class BmLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     // One name for the whole lockup (mark + wordmark), announced once as an image.
     return Semantics(
-      label: 'BudgetMe',
+      label: 'Spenticals',
       image: true,
       excludeSemantics: true,
       child: _lockup(context),
@@ -32,7 +32,7 @@ class BmLogo extends StatelessWidget {
             TextSpan(
               children: <InlineSpan>[
                 TextSpan(
-                  text: 'Budget',
+                  text: 'Spent',
                   style: TextStyle(
                     color: context.bm.textPrimary,
                     fontSize: 18,
@@ -40,7 +40,7 @@ class BmLogo extends StatelessWidget {
                   ),
                 ),
                 TextSpan(
-                  text: 'Me',
+                  text: 'icals',
                   style: TextStyle(
                     // lavender on dark, the brand purple on light (UX-THEME-3)
                     color: Theme.of(context).brightness == Brightness.dark
@@ -70,7 +70,7 @@ class BmLogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SvgPicture.asset(
-      'assets/images/budgetme_logo_mark.svg',
+      'assets/images/spenticals_logo_mark.svg',
       width: size,
       height: size,
     );

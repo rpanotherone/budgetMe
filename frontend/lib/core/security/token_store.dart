@@ -1,5 +1,5 @@
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/security/token_keys.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/security/token_keys.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 

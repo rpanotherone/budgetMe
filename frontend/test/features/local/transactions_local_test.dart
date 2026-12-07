@@ -1,7 +1,7 @@
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/transactions/data/transaction_failure.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/transactions/data/transaction_failure.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/local_db.dart';

@@ -1,4 +1,4 @@
-import 'package:budgetme/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A boolean preference kept on this device (secure storage; falls back to in-memory when storage is unavailable,

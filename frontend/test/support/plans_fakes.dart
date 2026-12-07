@@ -1,8 +1,8 @@
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/budgets/data/mock_plans_repository.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/budgets/data/plans_repository.dart';
-import 'package:budgetme/features/groups/application/groups_providers.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/budgets/data/mock_plans_repository.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/budgets/data/plans_repository.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Overrides that serve the Budget plan screen from the in-memory test double. The roles match `mockGroups()`: ADMIN

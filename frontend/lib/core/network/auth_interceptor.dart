@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:budgetme/core/network/api_endpoints.dart';
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/core/security/token_store.dart';
+import 'package:spenticals/core/network/api_endpoints.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/core/security/token_store.dart';
 import 'package:dio/dio.dart';
 
 const String _retriedKey = 'auth_retried';

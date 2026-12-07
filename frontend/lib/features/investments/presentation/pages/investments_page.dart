@@ -1,13 +1,13 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/widgets/states/bm_states.dart';
-import 'package:budgetme/features/investments/data/investments_repository.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
+import 'package:spenticals/features/investments/data/investments_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/master/master_widgets.dart';
-import 'package:budgetme/core/ui/coming_soon.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/master/master_widgets.dart';
+import 'package:spenticals/core/ui/coming_soon.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 class InvestmentsPage extends StatelessWidget {

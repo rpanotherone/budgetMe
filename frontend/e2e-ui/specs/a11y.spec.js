@@ -181,7 +181,7 @@ test.describe('UI-A accessibility', () => {
     const page = await ctx.newPage();
     await H.openApp(page, '/');
     expect(await page.evaluate(() => document.documentElement.lang), '<html lang>').not.toBe('');
-    expect(await page.title(), 'document title is the product name').toMatch(/^BudgetMe/);
+    expect(await page.title(), 'document title is the product name').toMatch(/^Spenticals/);
     await ctx.close();
   });
 });

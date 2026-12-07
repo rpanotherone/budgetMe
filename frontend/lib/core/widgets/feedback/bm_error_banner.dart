@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/app_radius.dart';
+import 'package:spenticals/core/widgets/feedback/bm_alert.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Form-level error banner (danger 12% fill, 35% border, dangerText, icon). A live region, so a screen reader

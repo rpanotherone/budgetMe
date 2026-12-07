@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/ui/coming_soon.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:flutter/material.dart';
 
 /// Minimum interactive size (dp) for touch targets.

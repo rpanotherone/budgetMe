@@ -1,4 +1,4 @@
-import 'package:budgetme/app/bootstrap.dart';
+import 'package:spenticals/app/bootstrap.dart';
 
 Future<void> main() async {
   await bootstrap();

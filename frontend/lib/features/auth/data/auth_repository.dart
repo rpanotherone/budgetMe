@@ -1,8 +1,8 @@
-import 'package:budgetme/core/network/api_endpoints.dart';
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/core/network/dio_provider.dart';
-import 'package:budgetme/features/auth/data/auth_models.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/core/network/api_endpoints.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/core/network/dio_provider.dart';
+import 'package:spenticals/features/auth/data/auth_models.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

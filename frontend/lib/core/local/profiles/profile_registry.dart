@@ -1,6 +1,6 @@
-import 'package:budgetme/core/local/category_scope.dart';
-import 'package:budgetme/core/local/profiles/pin_hasher.dart';
-import 'package:budgetme/core/local/profiles/registry_database.dart';
+import 'package:spenticals/core/local/category_scope.dart';
+import 'package:spenticals/core/local/profiles/pin_hasher.dart';
+import 'package:spenticals/core/local/profiles/registry_database.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 

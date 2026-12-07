@@ -1,7 +1,7 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
 
 int _paise(Map<String, dynamic> json, String key) {
   final v = paiseFromWire(json[key]);

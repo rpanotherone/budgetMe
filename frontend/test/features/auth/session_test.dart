@@ -1,18 +1,18 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/app/router.dart';
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/data/auth_models.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
-import 'package:budgetme/features/onboarding/presentation/pages/onboarding_page.dart';
-import 'package:budgetme/features/splash/presentation/pages/splash_page.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/app/router.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/data/auth_models.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:spenticals/features/splash/presentation/pages/splash_page.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -306,7 +306,7 @@ void main() {
             secureStorageProvider.overrideWithValue(storage),
             onboardingStorageProvider.overrideWithValue(_Onboarding(seen)),
           ],
-          child: const BudgetMeApp(),
+          child: const SpenticalsApp(),
         ),
       );
       return ProviderScope.containerOf(

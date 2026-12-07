@@ -1,10 +1,10 @@
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/core/widgets/v2/bm_rows.dart';
-import 'package:budgetme/features/groups/application/groups_providers.dart';
-import 'package:budgetme/features/groups/data/group_failure.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/widgets/display/bm_pill.dart';
+import 'package:spenticals/core/widgets/v2/bm_rows.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/groups/data/group_failure.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

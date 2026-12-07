@@ -11,13 +11,13 @@
 		<relativePath />
 	</parent>
 
-	<groupId>com.budgetme</groupId>
-	<artifactId>budgetme-backend</artifactId>
+	<groupId>com.spenticals</groupId>
+	<artifactId>spenticals-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<packaging>jar</packaging>
 
-	<name>budgetme-backend</name>
-	<description>BudgetMe backend API</description>
+	<name>spenticals-backend</name>
+	<description>Spenticals backend API</description>
 
 	<properties>
 		<java.version>21</java.version>

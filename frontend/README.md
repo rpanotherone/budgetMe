@@ -1,4 +1,4 @@
-# budgetme
+# spenticals
 
 A new Flutter project.
 

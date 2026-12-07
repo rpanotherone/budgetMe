@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Segmented control (design/v2: Equally / By amount / By %, period pickers). 48 px tall.

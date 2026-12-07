@@ -1,5 +1,5 @@
-import 'package:budgetme/core/local/backup/backup_models.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/backup/backup_models.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
 
 /// Web has no on-device database, so there is nothing to back up.
 class BackupService {

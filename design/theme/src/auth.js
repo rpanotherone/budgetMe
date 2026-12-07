@@ -3,7 +3,7 @@
 const { shell, ic } = require('./lib');
 
 const MARK = `<svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#6C2EFA"/><path d="M12 46 L12 30 Q12 26 16 24 L24 20 Q26 19 26 21 L26 46" fill="#A78BFA" opacity="0.5"/><path d="M26 46 L26 22 Q26 18 30 18 L32 18 Q36 18 36 22 L36 46" fill="#A78BFA" opacity="0.75"/><path d="M36 46 L36 14 Q36 10 40 10 L44 10 Q48 10 48 14 L48 46" fill="#fff"/><line x1="8" y1="46" x2="52" y2="46" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M40 6 L48 6 L48 14" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="6" r="2.5" fill="#F59E0B"/></svg>`;
-const logo = `<div class="logo">${MARK}<span class="wm"><span>Budget</span><span class="me">Me</span></span></div>`;
+const logo = `<div class="logo">${MARK}<span class="wm"><span>Spent</span><span class="me">icals</span></span></div>`;
 
 const field = ({ label, ph, value, icon, state = '', msg = '', trailing = '', password = false }) => `<div class="fld"><span class="label">${label}</span>
   <span class="in ${state}">${icon ? `<span aria-hidden="true">${ic(icon)}</span>` : ''}${value ? `<span class="val">${password ? '••••••••••' : value}</span>` : `<span class="ph">${ph}</span>`}${trailing}</span>
@@ -133,7 +133,7 @@ function build() {
 
   <h2>4. Redlines and roles</h2>
   <div class="scroll"><table class="t"><thead><tr><th>Element</th><th>Spec</th></tr></thead><tbody>
-  <tr><td>Logo</td><td><code>BmLogo</code>: asset mark 32 px (unchanged), "Budget" <code>textPrimary</code> 18/800, "Me" lavender in dark, brand #6C2EFA in light (brand-logo sheet light lockup; BmLogo stays on the colour allow-list)</td></tr>
+  <tr><td>Logo</td><td><code>BmLogo</code>: asset mark 32 px (unchanged), "Spent" <code>textPrimary</code> 18/800, "icals" lavender in dark, brand #6C2EFA in light (brand-logo sheet light lockup; BmLogo stays on the colour allow-list)</td></tr>
   <tr><td>Title / caption</td><td>pageTitle 22/800 <code>textPrimary</code>, 28 above; caption 12 <code>textTertiary</code>, 4 below, 24 gap to the form; fields 14 apart</td></tr>
   <tr><td>Field</td><td><code>BmTextField</code>: label 12/500 <code>textSecondary</code>, 6 gap, min height 48, radius 12, fill <code>field</code>, 1 px <code>borderStrong</code>; focused <code>brand</code> 1.2 px (dark v1.1: <code>focusRing</code> 2 px); error <code>danger</code> 1 px + message 12 <code>dangerText</code> + 14 px icon; hint/icon <code>textTertiary</code>; disabled 50 %; show/hide password button 48 x 48, <code>textSecondary</code></td></tr>
   <tr><td>Strength meter</td><td>bar 6 px on <code>field</code>; fill and label colour per state: Required <code>textTertiary</code>, Too short / Weak <code>danger</code> / <code>dangerText</code>, Good <code>amber</code> / <code>amberText</code>, Strong <code>success</code> / <code>successText</code>; label 12/800</td></tr>
@@ -144,6 +144,6 @@ function build() {
   <tr><td>Links</td><td>"Need an account? Register", Terms, Privacy: <code>accentText</code> 700 (dark lavender, light #5B21D9 7.9:1); "Use OTP instead" <code>textSecondary</code>; tap target 48 high</td></tr>
   </tbody></table></div>
 </div>`;
-  return shell({ title: 'BudgetMe Register and Login', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Register and Login', body, extraCss: CSS });
 }
 module.exports = { build, CSS, field, eye, errBanner, lockBanner, offline, strength, btn, logo };

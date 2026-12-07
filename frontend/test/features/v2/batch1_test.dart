@@ -1,6 +1,6 @@
-import 'package:budgetme/core/widgets/v2/bm_rows.dart';
-import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/core/widgets/v2/bm_rows.dart';
+import 'package:spenticals/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

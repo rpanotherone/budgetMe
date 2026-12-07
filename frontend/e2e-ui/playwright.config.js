@@ -1,4 +1,4 @@
-// Playwright config for the BudgetMe UI specs. Expects the release web build on UI_BASE_URL (default :8099)
+// Playwright config for the Spenticals UI specs. Expects the release web build on UI_BASE_URL (default :8099)
 // and a backend on UI_API_URL (default :8089); see README.md.
 const { defineConfig, devices } = require('@playwright/test');
 

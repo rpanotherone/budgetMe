@@ -448,7 +448,7 @@ class BmColors extends ThemeExtension<BmColors> {
   }
 }
 
-/// `context.bm` - the current theme's colour roles. Falls back to the dark palette when no BudgetMe theme is
+/// `context.bm` - the current theme's colour roles. Falls back to the dark palette when no Spenticals theme is
 /// installed (for example a bare `MaterialApp` in an isolated widget test).
 extension BmColorsContext on BuildContext {
   BmColors get bm => Theme.of(this).extension<BmColors>() ?? BmColors.dark;

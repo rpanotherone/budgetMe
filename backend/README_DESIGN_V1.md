@@ -1,8 +1,8 @@
-# BudgetMe Backend Design - Version 1
+# Spenticals Backend Design - Version 1
 
 ## Purpose
 
-This document captures the first high-level backend design for BudgetMe. The goal is to build a scalable, maintainable financial management system without overcomplicating the first version.
+This document captures the first high-level backend design for Spenticals. The goal is to build a scalable, maintainable financial management system without overcomplicating the first version.
 
 The recommended starting architecture is a modular monolith using Spring Boot. Each business area will be designed as an independent internal module with clear package boundaries. This keeps development fast while allowing future extraction into separate services if scale or team ownership requires it.
 
@@ -58,7 +58,7 @@ External Integrations
 
 ## Architecture Decision
 
-BudgetMe should start as a modular monolith instead of separate deployable microservices.
+Spenticals should start as a modular monolith instead of separate deployable microservices.
 
 This gives us:
 
@@ -73,8 +73,8 @@ Future microservice extraction should happen only when a module has a strong rea
 ## Proposed Package Structure
 
 ```text
-com.budgetme
-  BudgetMeApplication
+com.spenticals
+  SpenticalsApplication
   auth
   users
   categories
@@ -290,14 +290,14 @@ Configuration values should follow this shape:
 ```text
 spring.datasource.*
 spring.data.redis.*
-budgetme.security.*
-budgetme.storage.*
-budgetme.notification.email.*
-budgetme.notification.sms.*
-budgetme.notification.whatsapp.*
-budgetme.notification.push.*
-budgetme.payment.*
-budgetme.ai.*
+spenticals.security.*
+spenticals.storage.*
+spenticals.notification.email.*
+spenticals.notification.sms.*
+spenticals.notification.whatsapp.*
+spenticals.notification.push.*
+spenticals.payment.*
+spenticals.ai.*
 ```
 
 Business services must depend on internal interfaces only:
@@ -375,8 +375,8 @@ The recommended implementation order is:
 For the next development step, the backend should be reshaped into this base structure:
 
 ```text
-src/main/java/com/budgetme
-  BudgetMeApplication.java
+src/main/java/com/spenticals
+  SpenticalsApplication.java
   common
   config
   auth

@@ -1,14 +1,14 @@
-# BudgetMe Flutter Client Design - Version 1
+# Spenticals Flutter Client Design - Version 1
 
 ## Purpose
 
-This document captures the first low-level design for the BudgetMe mobile client. The client will be built with Flutter so the same codebase can support Android and iOS.
+This document captures the first low-level design for the Spenticals mobile client. The client will be built with Flutter so the same codebase can support Android and iOS.
 
 The client should be mobile-first, modular, offline-ready, and aligned with the backend module boundaries.
 
 ## Architecture Style
 
-BudgetMe mobile should use a clean modular architecture:
+Spenticals mobile should use a clean modular architecture:
 
 ```text
 UI Layer
@@ -67,7 +67,7 @@ Riverpod + go_router + Dio + flutter_secure_storage + Drift
 ```text
 lib
   app
-    budgetme_app.dart
+    spenticals_app.dart
     bootstrap.dart
     router.dart
     theme.dart

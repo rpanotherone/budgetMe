@@ -1,10 +1,10 @@
-// Logout test cases LO-APP-xx (docs/TEST_CASES_LOGIN_LOGOUT.md). Real BudgetMeApp over the in-memory ScriptedAuth backend.
-import 'package:budgetme/app/router.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+// Logout test cases LO-APP-xx (docs/TEST_CASES_LOGIN_LOGOUT.md). Real SpenticalsApp over the in-memory ScriptedAuth backend.
+import 'package:spenticals/app/router.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

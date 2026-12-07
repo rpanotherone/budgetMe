@@ -1,6 +1,6 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/features/investments/data/investments_repository.dart';
-import 'package:budgetme/features/loans/data/loans_repository.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/features/investments/data/investments_repository.dart';
+import 'package:spenticals/features/loans/data/loans_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Repository interfaces + mock implementations for the v2 screens whose backend modules do not exist yet

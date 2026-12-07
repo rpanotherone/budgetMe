@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/validation/validators.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/validation/validators.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

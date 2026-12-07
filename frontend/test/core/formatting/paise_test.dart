@@ -1,5 +1,5 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Decimal-safe money for plans: integer paise, never double arithmetic for totals.

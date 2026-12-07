@@ -1,9 +1,9 @@
-import 'package:budgetme/core/theme/category_colors.dart';
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_failure.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/icons/data/category_icons.dart';
+import 'package:spenticals/core/theme/category_colors.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_failure.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/icons/data/category_icons.dart';
 
 class _Rec {
   _Rec({

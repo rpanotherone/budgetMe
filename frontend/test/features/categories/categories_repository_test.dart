@@ -1,7 +1,7 @@
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_failure.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_failure.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

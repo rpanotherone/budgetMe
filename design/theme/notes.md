@@ -4,7 +4,7 @@ Files: `ux-theme-1-tokens.html`, `ux-theme-2-toggle.html`, `tokens.md` (generate
 Open the HTML at 390 px and 1024 px; both themes are shown side by side. Run `node design/theme/contrast.js` to re-verify; `node design/theme/build.js` regenerates the pages and `tokens.md` after editing `roles.js`.
 
 ## What was studied
-`resources/`: budget_system_design, phase1 + phase2 UI/UX (phone frames, the dark palette, `--brand-light:#EEE8FF`), masters_all (pill/card/row patterns), brand_logo (light lockup: "Budget" in #0F0A1E, "Me" in #6C2EFA; tile.light #F4F0FF), exact_loader, icon_sequential_loader, logo.svg, project_analysis, system_design.docx text. Code: `core/theme` (AppColors, AppRadius 8/10/12/14/18, AppSpacing 4..24, AppTextStyles, buildBudgetMeTheme), all `core/widgets` (BmScreen, BmCard, BmButton, BmPill, BmTextField, BmOtpBoxes, BmBottomNav, BmSettingsTile, BmStepIndicator, BmLogo, master widgets), Home and Profile pages, the offline banner, and a grep of every raw `Color(0x...)`.
+`resources/`: budget_system_design, phase1 + phase2 UI/UX (phone frames, the dark palette, `--brand-light:#EEE8FF`), masters_all (pill/card/row patterns), brand_logo (light lockup: "Spent" in #0F0A1E, "icals" in #6C2EFA; tile.light #F4F0FF), exact_loader, icon_sequential_loader, logo.svg, project_analysis, system_design.docx text. Code: `core/theme` (AppColors, AppRadius 8/10/12/14/18, AppSpacing 4..24, AppTextStyles, buildSpenticalsTheme), all `core/widgets` (BmScreen, BmCard, BmButton, BmPill, BmTextField, BmOtpBoxes, BmBottomNav, BmSettingsTile, BmStepIndicator, BmLogo, master widgets), Home and Profile pages, the offline banner, and a grep of every raw `Color(0x...)`.
 
 ## Rationale (light = exact counterpart of dark)
 - Same layout, radii, spacing, type scale, components; only colour roles differ.
@@ -31,7 +31,7 @@ D-1 input/OTP boundaries 1.4:1; D-2 bottom-nav active label/icon 2.66:1; D-3 foc
 ## UX-THEME-2 layout and behaviour
 - Entry: fourth row "Appearance" in Profile > Preferences (after Language), `BmSettingsTile` with `brightness_6` icon on a lavender tint; subtitle = current mode. Row min height 56, chevron right.
 - Sheet: modal bottom sheet, `surfaceHigh`, top radius 18, handle, title "Appearance", close button (48 dp), help text, three radio rows (64 px min height, 8 px apart). Max width 480 centred on wide screens, max height 92 %, scrolls at large text.
-- Copy: title "Appearance"; help "Choose how BudgetMe looks. System default follows your device setting."; rows "System default" / "Matches your device setting", "Light" / "Always light", "Dark" / "Always dark"; error "Couldn't save your choice. It's applied for now, but may reset the next time you open BudgetMe."
+- Copy: title "Appearance"; help "Choose how Spenticals looks. System default follows your device setting."; rows "System default" / "Matches your device setting", "Light" / "Always light", "Dark" / "Always dark"; error "Couldn't save your choice. It's applied for now, but may reset the next time you open Spenticals."
 - Selecting applies instantly; the sheet stays open and restyles live; closing by close button, scrim tap, drag down or Back. No Done button (nothing to confirm).
 - States: row default / hover (web) / pressed / keyboard focus; radio row default / hover / pressed / focus / selected / selected+focus; close button default / pressed / focus; error (inline alert). No disabled state exists.
 - Animation: 250 ms easeInOut `BmColors.lerp` on every role; 0 ms with reduce-motion. The thumbnails are fixed (drawn with `BmColors.dark/light` directly), not themed.
@@ -39,7 +39,7 @@ D-1 input/OTP boundaries 1.4:1; D-2 bottom-nav active label/icon 2.66:1; D-3 foc
 - Responsive 360-1024: sheet spans full width up to 480; below 360 the rows keep 12 px padding and the label wraps (no fixed heights). 1024 frame shows the app column on `background`. Text scale 1.3 frame included (rows grow, nothing clipped).
 
 ## Persistence (unchanged from THEME_DESIGN_DECISIONS.md)
-`shared_preferences`, key `budgetme.themeMode`, read before the first frame, silent fallback to System default, not reset by sign-out. Web pre-paint colours: dark #0F0A1E, light #F4F0FF (`background`), plus `theme-color` and `color-scheme`.
+`shared_preferences`, key `spenticals.themeMode`, read before the first frame, silent fallback to System default, not reset by sign-out. Web pre-paint colours: dark #0F0A1E, light #F4F0FF (`background`), plus `theme-color` and `color-scheme`.
 
 ## Questions for the CTO / owner
 1. Approve the five added roles (focusRing, warningContainer, onWarningContainer, brandContainer, brandContainerBorder)?

@@ -1,13 +1,13 @@
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/widgets/layout/bm_page.dart';
-import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
-import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
-import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
+import 'package:spenticals/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:spenticals/features/categories/presentation/pages/categories_page.dart';
 
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

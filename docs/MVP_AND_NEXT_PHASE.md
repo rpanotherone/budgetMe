@@ -1,4 +1,4 @@
-# BudgetMe: MVP scope and next-phase plan
+# Spenticals: MVP scope and next-phase plan
 
 Agreed with the owner on 2026-11-30. Module numbers match `PROGRESS_TRACKER.md`.
 

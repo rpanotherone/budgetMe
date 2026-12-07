@@ -1,9 +1,9 @@
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/budgets/presentation/pages/budget_plan_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

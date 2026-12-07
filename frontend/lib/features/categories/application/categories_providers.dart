@@ -1,5 +1,5 @@
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A group's categories for one [CategoriesQuery] (loading / data / error come from the AsyncValue; "empty" is a

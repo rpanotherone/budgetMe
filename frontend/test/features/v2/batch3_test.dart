@@ -1,9 +1,9 @@
-import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
-import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
-import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
+import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
+import 'package:spenticals/features/exports/presentation/pages/export_page.dart';
+import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:budgetme/features/sync/data/sync_repository.dart';
+import 'package:spenticals/features/sync/data/sync_repository.dart';
 
 import '../../support/page_harness.dart';
 

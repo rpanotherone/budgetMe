@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:dio/dio.dart';
 
 /// A typed Plans API error (docs/plans/PLANS_API.md, "Errors"). [message] is the server's message where it is meant

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:budgetme/features/groups/application/groups_providers.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/groups/data/groups_repository.dart';
-import 'package:budgetme/features/groups/presentation/widgets/group_widgets.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/groups/data/groups_repository.dart';
+import 'package:spenticals/features/groups/presentation/widgets/group_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

@@ -1,6 +1,6 @@
-import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
+import 'package:spenticals/features/categories/presentation/pages/categories_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

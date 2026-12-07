@@ -1,4 +1,4 @@
-import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

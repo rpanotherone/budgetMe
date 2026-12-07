@@ -1,4 +1,4 @@
-# BudgetMe UI/UX Review Tracker (CTO ↔ UI/UX Designer)
+# Spenticals UI/UX Review Tracker (CTO ↔ UI/UX Designer)
 
 The Senior UI/UX Designer studies the product designs in `resources/` and designs pages for each new module/feature. The CTO reviews every design. Until the CTO approves, the designer works on the feedback. Only **Approved** designs go to the Senior Frontend Dev, and the Senior UI Tester verifies the build matches the approved design exactly.
 
@@ -36,7 +36,7 @@ Brief for UX-THEME-1..13: `docs/p0-closure/THEME_DESIGNER_BRIEF.md`; deliverable
 
 ## Design decisions carried over (owner)
 
-- Product name BudgetMe; INR only, ₹ sign, Indian digit grouping.
+- Product name Spenticals; INR only, ₹ sign, Indian digit grouping.
 - Dark theme exists; a **light theme and a theme toggle** are in scope.
 - Brand colours (#6C2EFA purple, #0F0A1E midnight, #F59E0B amber, #A78BFA lavender) change only with the owner's approval.
 - Charts: a chart package (fl_chart) may be added only when wiring reports/dashboard.

@@ -1,8 +1,8 @@
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/core/validation/validators.dart';
-import 'package:budgetme/features/groups/data/group_failure.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/groups/data/mock_groups_repository.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/core/validation/validators.dart';
+import 'package:spenticals/features/groups/data/group_failure.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/groups/data/mock_groups_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

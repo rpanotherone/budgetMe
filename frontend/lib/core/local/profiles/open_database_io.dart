@@ -1,19 +1,19 @@
 import 'dart:io';
 
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/core/local/profiles/registry_database.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/profiles/registry_database.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 Future<Directory> _root() async {
   final docs = await getApplicationDocumentsDirectory();
-  final dir = Directory(p.join(docs.path, 'budgetme'));
+  final dir = Directory(p.join(docs.path, 'spenticals'));
   if (!await dir.exists()) await dir.create(recursive: true);
   return dir;
 }
 
-/// `<documents>/budgetme/profiles/<profileId>/data.sqlite`: one file per profile (isolation).
+/// `<documents>/spenticals/profiles/<profileId>/data.sqlite`: one file per profile (isolation).
 Future<File> profileDatabaseFile(String profileId) async {
   final dir = Directory(p.join((await _root()).path, 'profiles', profileId));
   if (!await dir.exists()) await dir.create(recursive: true);

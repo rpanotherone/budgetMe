@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/features/groups/data/group_failure.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/groups/data/mock_groups_repository.dart';
-import 'package:budgetme/features/groups/presentation/pages/create_group_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/group_detail_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/group_members_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/join_group_page.dart';
-import 'package:budgetme/core/widgets/states/bm_states.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/features/groups/data/group_failure.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/groups/data/mock_groups_repository.dart';
+import 'package:spenticals/features/groups/presentation/pages/create_group_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/group_detail_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/group_members_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/join_group_page.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

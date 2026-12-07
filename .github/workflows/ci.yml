@@ -32,12 +32,12 @@ jobs:
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       # Fail (never silently skip) the tests that need a real Postgres / Redis.
-      BUDGETME_TEST_REQUIRE_PG: "true"
-      BUDGETME_TEST_REQUIRE_REDIS: "true"
-      BUDGETME_TEST_PG_URL: jdbc:postgresql://localhost:5432/postgres
-      BUDGETME_TEST_PG_USER: postgres
-      BUDGETME_TEST_PG_PASSWORD: root
-      BUDGETME_TEST_REDIS_URL: redis://localhost:6379
+      SPENTICALS_TEST_REQUIRE_PG: "true"
+      SPENTICALS_TEST_REQUIRE_REDIS: "true"
+      SPENTICALS_TEST_PG_URL: jdbc:postgresql://localhost:5432/postgres
+      SPENTICALS_TEST_PG_USER: postgres
+      SPENTICALS_TEST_PG_PASSWORD: root
+      SPENTICALS_TEST_REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

@@ -1,11 +1,11 @@
-import 'package:budgetme/core/widgets/brand/bm_logo.dart';
-import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
-import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
-import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/notifications/presentation/pages/notifications_page.dart';
-import 'package:budgetme/features/sync/presentation/pages/sync_status_page.dart';
-import 'package:budgetme/features/transactions/presentation/pages/add_expense_page.dart';
+import 'package:spenticals/core/widgets/brand/bm_logo.dart';
+import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
+import 'package:spenticals/features/auth/presentation/pages/otp_page.dart';
+import 'package:spenticals/features/exports/presentation/pages/export_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/add_expense_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +16,11 @@ import '../../support/page_harness.dart';
 void main() {
   setUpAll(loadRoboto);
 
-  testWidgets('FE-055: the logo is one image named BudgetMe', (tester) async {
+  testWidgets('FE-055: the logo is one image named Spenticals', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpAppPage(tester, '/home', const Scaffold(body: BmLogo()));
     final node = tester.getSemantics(find.byType(BmLogo));
-    expect(node.label, 'BudgetMe');
+    expect(node.label, 'Spenticals');
     expect(node.getSemanticsData().flagsCollection.isImage, isTrue);
     expect(find.bySemanticsLabel('Budget'),
         findsNothing); // wordmark text is not read separately

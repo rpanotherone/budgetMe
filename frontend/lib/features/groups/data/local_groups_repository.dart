@@ -1,7 +1,7 @@
-import 'package:budgetme/core/local/local_providers.dart';
-import 'package:budgetme/features/groups/data/group_failure.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/groups/data/groups_repository.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/features/groups/data/group_failure.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/groups/data/groups_repository.dart';
 
 const String _notAvailable =
     'Groups are not available in the on-device version yet.';

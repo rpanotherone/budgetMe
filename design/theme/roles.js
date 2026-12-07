@@ -1,5 +1,5 @@
 'use strict';
-// Single source of truth for the BudgetMe theme roles (UX-THEME-1).
+// Single source of truth for the Spenticals theme roles (UX-THEME-1).
 // Colours are '#RRGGBB' or 'rgba(r,g,b,a)'. Dark column == frontend/lib/core/theme/app_colors.dart today.
 // derived = true : light value is a darker/lighter shade derived from a brand hue (NOT a brand hex).
 const roles = [

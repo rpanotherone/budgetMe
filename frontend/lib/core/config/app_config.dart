@@ -1,4 +1,4 @@
-import 'package:budgetme/core/config/app_environment.dart';
+import 'package:spenticals/core/config/app_environment.dart';
 import 'package:flutter/foundation.dart';
 
 class AppConfig {

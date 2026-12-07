@@ -128,7 +128,7 @@ The plan summary counts EXPENSE spend by (`group_id`, month of `txn_date` inside
 
 ## Tests
 
-Backend only; Postgres from `ScratchDb` (`BUDGETME_TEST_REQUIRE_PG=true`), memory stores.
+Backend only; Postgres from `ScratchDb` (`SPENTICALS_TEST_REQUIRE_PG=true`), memory stores.
 
 | Class | What |
 |---|---|

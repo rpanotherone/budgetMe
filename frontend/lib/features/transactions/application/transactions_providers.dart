@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:budgetme/features/budgets/application/plans_providers.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
-import 'package:budgetme/features/transactions/data/transactions_repository.dart';
+import 'package:spenticals/features/budgets/application/plans_providers.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The filters on screen in Activity (type chips, category, date range, search). In memory only.

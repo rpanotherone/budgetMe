@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/app_radius.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/app_radius.dart';
 import 'package:flutter/material.dart';
 
 class BmOtpBoxes extends StatelessWidget {

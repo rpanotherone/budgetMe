@@ -1,4 +1,4 @@
-import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/local_db.dart';

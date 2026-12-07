@@ -1,4 +1,4 @@
-import 'package:budgetme/core/formatting/money.dart';
+import 'package:spenticals/core/formatting/money.dart';
 
 /// Largest amount accepted by the form: just under 10 crore.
 const double maxExpenseAmount = 99999999.99;

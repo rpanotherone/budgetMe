@@ -1,10 +1,10 @@
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/budgets/data/mock_plans_repository.dart';
-import 'package:budgetme/features/budgets/data/plan_failure.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/budgets/presentation/pages/budget_plan_page.dart';
-import 'package:budgetme/features/groups/application/groups_providers.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/budgets/data/mock_plans_repository.dart';
+import 'package:spenticals/features/budgets/data/plan_failure.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/budgets/presentation/pages/budget_plan_page.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-# BudgetMe UI test case catalogue
+# Spenticals UI test case catalogue
 
 Scope: every route in `frontend/lib/app/router.dart` - onboarding `/`, splash, register/login `/register`, OTP `/otp`,
 forgot/reset password `/forgot-password`, `/home`, `/budget-plan`, `/add-expense`, `/transactions`, `/sync-status`,
@@ -44,7 +44,7 @@ Layers
 | UI-A8 | login | 390 | type credentials, press Enter | form submits | PW UI-A8 |
 | UI-A9 | profile | 390 | open Edit profile, press Escape | dialog closes | PW UI-A9, FW UI-F16 |
 | UI-A10 | onboarding | 390 | `prefers-reduced-motion: reduce` | app usable, no exception | PW UI-A10 |
-| UI-A11 | app shell | any | `<html lang>`, `<title>` | language set, title "BudgetMe" | PW UI-A11 |
+| UI-A11 | app shell | any | `<html lang>`, `<title>` | language set, title "Spenticals" | PW UI-A11 |
 | UI-A12 | theme | n/a | WCAG ratio of the 20 real colour pairs | text >= 4.5:1, non-text >= 3:1 | FW `contrast_test.dart` |
 
 ## 3. Navigation

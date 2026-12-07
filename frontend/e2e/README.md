@@ -1,4 +1,4 @@
-# BudgetMe browser e2e (login / logout)
+# Spenticals browser e2e (login / logout)
 
 Playwright specs that drive the **Flutter web build** against a real backend. Test-case IDs (`LI-E2E-xx`, `LO-E2E-xx`,
 `SE-E2E-xx`, `CO-E2E-xx`) refer to `docs/TEST_CASES_LOGIN_LOGOUT.md`.
@@ -29,21 +29,21 @@ Create a scratch database once (never use your own data DB):
 
 ```powershell
 $env:PGPASSWORD = "root"
-psql -h localhost -U postgres -c "CREATE DATABASE budgetme_e2e_login"
+psql -h localhost -U postgres -c "CREATE DATABASE spenticals_e2e_login"
 ```
 
 Then (new terminal, from the repo root; `mvn -DskipTests package` once if `backend/target/*.jar` does not exist):
 
 ```powershell
-$env:DB_URL = "jdbc:postgresql://localhost:5432/budgetme_e2e_login"
+$env:DB_URL = "jdbc:postgresql://localhost:5432/spenticals_e2e_login"
 $env:DB_USERNAME = "postgres"; $env:DB_PASSWORD = "root"
-$env:BUDGETME_STORES_TYPE = "memory"        # no Redis needed; state is lost on restart
+$env:SPENTICALS_STORES_TYPE = "memory"        # no Redis needed; state is lost on restart
 $env:EXPOSE_DEV_CODES = "true"              # OTP / reset codes are shown in the UI (specs read them)
 $env:JWT_SECRET = "e2e-secret-e2e-secret-e2e-secret-1234"
 $env:CORS_ALLOWED_ORIGINS = "http://localhost:[*]"
 $env:RATE_LIMITER_ENABLED = "false"
 $env:SERVER_PORT = "8088"
-java -jar backend\target\budgetme-backend-0.0.1-SNAPSHOT.jar
+java -jar backend\target\spenticals-backend-0.0.1-SNAPSHOT.jar
 ```
 
 Wait for `http://localhost:8088/actuator/health` to answer `UP`.
@@ -85,7 +85,7 @@ Without `E2E_SLOW=1` the file is skipped. If the backend TTL is not 1 minute the
 Stop the java process, then:
 
 ```powershell
-psql -h localhost -U postgres -c "DROP DATABASE budgetme_e2e_login WITH (FORCE)"
+psql -h localhost -U postgres -c "DROP DATABASE spenticals_e2e_login WITH (FORCE)"
 ```
 
 ## How the helpers work (`helpers/flutter.js`)

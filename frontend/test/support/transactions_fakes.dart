@@ -1,8 +1,8 @@
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/transactions/data/mock_transactions_repository.dart';
-import 'package:budgetme/features/transactions/data/transactions_repository.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/transactions/data/mock_transactions_repository.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Rows every harness shows by default (relative to [today], so day headers never depend on the real date):

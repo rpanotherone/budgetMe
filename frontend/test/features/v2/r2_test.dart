@@ -1,4 +1,4 @@
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

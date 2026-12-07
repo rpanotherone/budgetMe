@@ -1,6 +1,6 @@
 spring:
   application:
-    name: budgetme-backend
+    name: spenticals-backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
   datasource:
@@ -9,7 +9,7 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      pool-name: BudgetMeHikariPool
+      pool-name: SpenticalsHikariPool
       maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
       minimum-idle: ${DB_POOL_MIN_IDLE:2}
       connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
@@ -54,10 +54,10 @@ management:
       probes:
         enabled: true
 
-budgetme:
+spenticals:
   stores:
     # redis (default, all profiles) | memory (single-instance dev only; state lost on restart). No runtime fallback.
-    type: ${BUDGETME_STORES_TYPE:redis}
+    type: ${SPENTICALS_STORES_TYPE:redis}
 
   api:
     base-path: ${API_BASE_PATH:/api/v1}
@@ -76,7 +76,7 @@ budgetme:
       max-attempts-per-user: ${GROUP_JOIN_MAX_PER_USER:10}
       max-attempts-per-ip: ${GROUP_JOIN_MAX_PER_IP:30}
     jwt:
-      issuer: ${JWT_ISSUER:budgetme}
+      issuer: ${JWT_ISSUER:spenticals}
       secret: ${JWT_SECRET}
       access-token-ttl-minutes: ${JWT_ACCESS_TOKEN_TTL_MINUTES:15}
       refresh-token-ttl-days: ${JWT_REFRESH_TOKEN_TTL_DAYS:30}
@@ -101,20 +101,20 @@ budgetme:
     provider: ${STORAGE_PROVIDER:disabled}
     endpoint: ${STORAGE_ENDPOINT:}
     region: ${STORAGE_REGION:ap-south-1}
-    bucket: ${STORAGE_BUCKET:budgetme-local}
+    bucket: ${STORAGE_BUCKET:spenticals-local}
     access-key: ${STORAGE_ACCESS_KEY:}
     secret-key: ${STORAGE_SECRET_KEY:}
 
   notification:
     email:
       provider: ${EMAIL_PROVIDER:disabled}   # disabled | selfhosted
-      # provider=selfhosted: the budgetme-mail-service (separate repo)
+      # provider=selfhosted: the spenticals-mail-service (separate repo)
       base-url: ${EMAIL_SERVICE_URL:}
       api-key: ${EMAIL_SERVICE_API_KEY:}
       connect-timeout-ms: ${EMAIL_SERVICE_CONNECT_TIMEOUT_MS:2000}
       read-timeout-ms: ${EMAIL_SERVICE_READ_TIMEOUT_MS:5000}
       retries: ${EMAIL_SERVICE_RETRIES:2}
-      from-address: ${EMAIL_FROM_ADDRESS:noreply@budgetme.local}
+      from-address: ${EMAIL_FROM_ADDRESS:noreply@spenticals.local}
       host: ${SMTP_HOST:}
       port: ${SMTP_PORT:587}
       username: ${SMTP_USERNAME:}

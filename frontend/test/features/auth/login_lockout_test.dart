@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:budgetme/core/validation/validators.dart';
-import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/core/validation/validators.dart';
+import 'package:spenticals/core/widgets/feedback/bm_rate_limit.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

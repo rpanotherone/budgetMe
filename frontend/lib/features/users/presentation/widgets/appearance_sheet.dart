@@ -1,7 +1,7 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/theme/theme_mode_controller.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/theme/theme_mode_controller.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,7 +119,7 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> {
                 ],
               ),
               Text(
-                'Choose how BudgetMe looks. System default follows your device setting.',
+                'Choose how Spenticals looks. System default follows your device setting.',
                 style: context.bmText.body,
               ),
               const SizedBox(height: 12),
@@ -152,7 +152,7 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            "Couldn't save your choice. It's applied for now, but may reset the next time you open BudgetMe.",
+                            "Couldn't save your choice. It's applied for now, but may reset the next time you open Spenticals.",
                             style: TextStyle(color: c.onWarningContainer),
                           ),
                         ),

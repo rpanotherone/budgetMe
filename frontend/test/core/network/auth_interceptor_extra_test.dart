@@ -1,6 +1,6 @@
-import 'package:budgetme/core/network/auth_interceptor.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/core/security/token_store.dart';
+import 'package:spenticals/core/network/auth_interceptor.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/core/security/token_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

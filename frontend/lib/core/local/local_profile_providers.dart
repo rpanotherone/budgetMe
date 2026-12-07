@@ -1,15 +1,15 @@
 import 'dart:convert';
 
-import 'package:budgetme/core/local/backup/backup_models.dart';
-import 'package:budgetme/core/security/biometric_service.dart';
-import 'package:budgetme/core/security/biometric_vault.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/local/backup/backup_models.dart';
+import 'package:spenticals/core/security/biometric_service.dart';
+import 'package:spenticals/core/security/biometric_vault.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:budgetme/core/local/backup/backup_service.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/core/local/local_providers.dart';
-import 'package:budgetme/core/local/profiles/open_database.dart';
-import 'package:budgetme/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/local/backup/backup_service.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/core/local/profiles/open_database.dart';
+import 'package:spenticals/core/local/profiles/profile_registry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The registry of local profiles (opened lazily; tests override it with an in-memory registry).
@@ -230,7 +230,7 @@ class LocalAuthController {
   Future<bool> unlockWithBiometric(LocalProfile profile) async {
     final bio = _biometric;
     if (bio == null || !await biometricEnabledFor(profile.id)) return false;
-    if (!await bio.authenticate('Unlock BudgetMe')) return false;
+    if (!await bio.authenticate('Unlock Spenticals')) return false;
     final pin = await _vault.read(profile.id);
     if (pin == null) return false;
     try {

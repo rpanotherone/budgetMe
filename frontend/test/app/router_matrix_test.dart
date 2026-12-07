@@ -1,4 +1,4 @@
-import 'package:budgetme/app/router.dart';
+import 'package:spenticals/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _public = <String>['/', '/register', '/otp', '/forgot-password'];

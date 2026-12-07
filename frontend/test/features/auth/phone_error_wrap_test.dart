@@ -1,5 +1,5 @@
-import 'package:budgetme/core/validation/validators.dart';
-import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
+import 'package:spenticals/core/validation/validators.dart';
+import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

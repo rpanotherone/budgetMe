@@ -18,11 +18,11 @@ Where the automated tests live
 
 | Layer | Files |
 |---|---|
-| Unit | `backend/src/test/java/com/budgetme/auth/LoginLogoutDtoValidationTest.java` |
+| Unit | `backend/src/test/java/com/spenticals/auth/LoginLogoutDtoValidationTest.java` |
 | API / integration | `.../auth/e2e/LoginE2ETest.java`, `LogoutE2ETest.java`, shared harness `AuthApiHarness.java` |
 | Concurrency | `.../auth/e2e/LoginLogoutConcurrencyE2ETest.java` |
 | Flutter controller / interceptor | `frontend/test/features/auth/login_logout_controller_test.dart` |
-| Flutter widget (real `BudgetMeApp`, router, guards) | `frontend/test/features/auth/login_flow_test.dart`, `logout_flow_test.dart` (fake backend: `frontend/test/support/scripted_auth.dart`) |
+| Flutter widget (real `SpenticalsApp`, router, guards) | `frontend/test/features/auth/login_flow_test.dart`, `logout_flow_test.dart` (fake backend: `frontend/test/support/scripted_auth.dart`) |
 | Browser e2e | `frontend/e2e/specs/*.spec.js` (run steps: `frontend/e2e/README.md`) |
 
 Existing related tests (not duplicated): `StoresContextTest` (Redis-down matrix, token 401 JSON, CORS), `OtpConcurrencyTest`,
@@ -315,7 +315,7 @@ Preconditions: memory stores (`OtpResendCooldownE2ETest`, 3 s cooldown so the "a
 
 ## 11. Real Redis (BE-024, BE-023) - `AuthRealRedisE2ETest`, `*RedisE2ETest`
 
-Run with `BUDGETME_TEST_REDIS_URL` (e.g. a throw-away `redis:7.4-alpine`); skipped without it unless `BUDGETME_TEST_REQUIRE_REDIS=true`. Nothing is flushed.
+Run with `SPENTICALS_TEST_REDIS_URL` (e.g. a throw-away `redis:7.4-alpine`); skipped without it unless `SPENTICALS_TEST_REQUIRE_REDIS=true`. Nothing is flushed.
 
 | ID | Title | Expected |
 |---|---|---|

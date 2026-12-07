@@ -1,7 +1,7 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/validation/validators.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/validation/validators.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
 
 /// One allocation line of the plan being edited in the wizard (local state until Review saves everything with one
 /// bulk call). Money is integer paise.

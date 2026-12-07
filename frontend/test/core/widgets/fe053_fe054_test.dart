@@ -1,7 +1,7 @@
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/widgets/feedback/bm_error_banner.dart';
-import 'package:budgetme/core/widgets/inputs/autocomplete_token.dart';
-import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/widgets/feedback/bm_error_banner.dart';
+import 'package:spenticals/core/widgets/inputs/autocomplete_token.dart';
+import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';

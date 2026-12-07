@@ -1,6 +1,6 @@
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

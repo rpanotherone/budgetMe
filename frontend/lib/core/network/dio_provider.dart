@@ -1,8 +1,8 @@
-import 'package:budgetme/core/config/config_provider.dart';
-import 'package:budgetme/core/network/auth_interceptor.dart';
-import 'package:budgetme/core/network/redacting_log_interceptor.dart';
-import 'package:budgetme/core/security/token_store.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/core/config/config_provider.dart';
+import 'package:spenticals/core/network/auth_interceptor.dart';
+import 'package:spenticals/core/network/redacting_log_interceptor.dart';
+import 'package:spenticals/core/security/token_store.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';

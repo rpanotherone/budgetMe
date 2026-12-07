@@ -1,5 +1,5 @@
-name: budgetme
-description: BudgetMe mobile client for Android and iOS.
+name: spenticals
+description: Spenticals mobile client for Android and iOS.
 publish_to: "none"
 
 version: 0.1.0+1
@@ -44,7 +44,7 @@ flutter:
   assets:
     - assets/images/
 
-# App icon from the BudgetMe logo mark (assets/icon/*.svg are the sources; regenerate with
+# App icon from the Spenticals logo mark (assets/icon/*.svg are the sources; regenerate with
 # `dart run flutter_launcher_icons`).
 flutter_launcher_icons:
   android: true

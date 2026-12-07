@@ -130,7 +130,7 @@ IDs are UUIDs; a malformed UUID in the path is `400 Invalid request parameter`. 
 
 ## Tests
 
-Backend only; Postgres from `ScratchDb` (`BUDGETME_TEST_REQUIRE_PG=true`), memory stores.
+Backend only; Postgres from `ScratchDb` (`SPENTICALS_TEST_REQUIRE_PG=true`), memory stores.
 
 | Class | What |
 |---|---|

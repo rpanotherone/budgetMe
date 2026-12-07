@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_response.dart';
+import 'package:spenticals/core/network/api_response.dart';
 
 /// Income or expense. One category model serves both (owner decision D1); the type is fixed at creation.
 enum CategoryType {

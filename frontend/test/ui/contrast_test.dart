@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

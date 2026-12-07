@@ -1,6 +1,6 @@
-import 'package:budgetme/features/groups/data/group_failure.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
-import 'package:budgetme/features/groups/data/groups_repository.dart';
+import 'package:spenticals/features/groups/data/group_failure.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
+import 'package:spenticals/features/groups/data/groups_repository.dart';
 
 /// In-memory [GroupsRepository] that follows the server rules in docs/groups/GROUPS_API.md (roles, last-admin 409,
 /// personal group restrictions, idempotent join, same 404 for outsiders). It is the test double for widget tests

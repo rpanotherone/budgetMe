@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# BudgetMe backend image. Build context = backend/ :  docker build -t budgetme-backend backend
+# Spenticals backend image. Build context = backend/ :  docker build -t spenticals-backend backend
 # Multi-stage: Maven build (tests are run in CI, not here) -> slim JRE runtime as a non-root user.
 
 FROM maven:3.9.9-eclipse-temurin-21 AS build
@@ -9,7 +9,7 @@ COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
-    && cp target/budgetme-backend-*.jar app.jar
+    && cp target/spenticals-backend-*.jar app.jar
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app -h /app app

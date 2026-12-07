@@ -1,5 +1,5 @@
 'use strict';
-// WCAG 2.2 contrast checker for the BudgetMe theme roles.   Usage:  node design/theme/contrast.js [--md] [--quiet]
+// WCAG 2.2 contrast checker for the Spenticals theme roles.   Usage:  node design/theme/contrast.js [--md] [--quiet]
 // Formula (WCAG 2.x):  L = 0.2126 R + 0.7152 G + 0.0722 B  with  c = ((s+0.055)/1.055)^2.4 (s = sRGB/255, s > 0.03928; else s/12.92)
 //                      ratio = (L_light + 0.05) / (L_dark + 0.05)
 // Alpha colours are composited (source-over, sRGB space - exactly what Flutter paints) over their REAL background stack first.

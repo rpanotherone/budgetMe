@@ -53,7 +53,7 @@ Legend: FIXED = VERIFIED FIXED in the browser/widget suite on this build; BROKEN
 | 052 | FIXED | UI-F7: one register request on double click |
 | 053 | BROKEN | `autocomplete=off` on name/phone/password inputs, OTP input has no one-time-code, two inputs per field |
 | 054 | BROKEN (DOM) | error text not inside an aria-live/alert element (UI-A5 fixme) |
-| 055 | FIXED | logo exposed as image "BudgetMe" |
+| 055 | FIXED | logo exposed as image "Spenticals" |
 | 056 | FIXED | Enter submits login (UI-A8) |
 | 057 | FIXED | copy "Enter a valid phone number, for example +919876543210." |
 | 058 | BROKEN (Info) | still loads CanvasKit and Roboto from gstatic.com |
@@ -63,7 +63,7 @@ Legend: FIXED = VERIFIED FIXED in the browser/widget suite on this build; BROKEN
 | 062 | FIXED | touch-size widget test passes for in-view controls |
 | 063 | FIXED | OTP input named "Verification code" (axe clean) |
 | 064 | FIXED | countdown from real Retry-After (14:51 for 891 s) |
-| 065 | FIXED (environment) | stale web plugin registrant on the tester's tree (FE-028); clean build: key `flutter.budgetme.themeMode` = light/dark/system, no alert, survives reload, no flash |
+| 065 | FIXED (environment) | stale web plugin registrant on the tester's tree (FE-028); clean build: key `flutter.spenticals.themeMode` = light/dark/system, no alert, survives reload, no flash |
 | 066 | FIXED | sheet light after switching from dark |
 | 067 | FIXED | banner title + body |
 | 068 | FIXED | handle, preview left, radio right (check-circle styling cosmetic) |

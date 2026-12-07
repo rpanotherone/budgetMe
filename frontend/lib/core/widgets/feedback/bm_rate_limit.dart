@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/feedback/bm_alert.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 

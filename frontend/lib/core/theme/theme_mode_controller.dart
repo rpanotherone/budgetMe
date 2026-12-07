@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// `shared_preferences` key holding `system | light | dark` (also read by the web pre-paint script in
 /// `web/index.html` under the `flutter.` prefix).
-const String themeModePrefKey = 'budgetme.themeMode';
+const String themeModePrefKey = 'spenticals.themeMode';
 
 /// Parses a stored value; anything unknown (null, garbage) falls back to following the device.
 ThemeMode parseThemeMode(String? value) => switch (value) {

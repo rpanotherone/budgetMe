@@ -1,10 +1,10 @@
-import 'package:budgetme/features/categories/presentation/pages/categories_page.dart';
-import 'package:budgetme/features/exports/presentation/pages/export_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
-import 'package:budgetme/features/icons/presentation/pages/icon_manager_page.dart';
-import 'package:budgetme/features/investments/presentation/pages/investments_page.dart';
-import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
-import 'package:budgetme/features/reports/presentation/pages/reports_page.dart';
+import 'package:spenticals/features/categories/presentation/pages/categories_page.dart';
+import 'package:spenticals/features/exports/presentation/pages/export_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
+import 'package:spenticals/features/icons/presentation/pages/icon_manager_page.dart';
+import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
+import 'package:spenticals/features/loans/presentation/pages/loans_page.dart';
+import 'package:spenticals/features/reports/presentation/pages/reports_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

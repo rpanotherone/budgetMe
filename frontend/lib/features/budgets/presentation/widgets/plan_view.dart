@@ -1,14 +1,14 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/states/bm_states.dart';
-import 'package:budgetme/features/budgets/data/plan_failure.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/budgets/presentation/widgets/plan_cards.dart';
-import 'package:budgetme/features/groups/data/group_models.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
+import 'package:spenticals/features/budgets/data/plan_failure.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/budgets/presentation/widgets/plan_cards.dart';
+import 'package:spenticals/features/groups/data/group_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

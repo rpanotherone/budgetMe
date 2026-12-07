@@ -83,7 +83,7 @@ void main() {
   test('the old app/theme.dart alias is gone (FE-025)', () {
     expect(File('lib/app/theme.dart').existsSync(), isFalse);
     final lightIsDark =
-        RegExp(r'buildLightTheme\(\)\s*\{\s*return buildBudgetMeTheme');
+        RegExp(r'buildLightTheme\(\)\s*\{\s*return buildSpenticalsTheme');
     for (final f in _dartFiles('lib')) {
       expect(lightIsDark.hasMatch(f.readAsStringSync()), isFalse,
           reason: f.path);

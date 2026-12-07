@@ -1,7 +1,7 @@
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/home/data/dashboard_failure.dart';
-import 'package:budgetme/features/home/data/dashboard_repository.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/home/data/dashboard_failure.dart';
+import 'package:spenticals/features/home/data/dashboard_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

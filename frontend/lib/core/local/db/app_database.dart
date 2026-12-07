@@ -1,5 +1,5 @@
-import 'package:budgetme/core/local/db/seed_categories.dart';
-import 'package:budgetme/core/local/db/tables.dart';
+import 'package:spenticals/core/local/db/seed_categories.dart';
+import 'package:spenticals/core/local/db/tables.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';

@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/redacting_log_interceptor.dart';
+import 'package:spenticals/core/network/redacting_log_interceptor.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

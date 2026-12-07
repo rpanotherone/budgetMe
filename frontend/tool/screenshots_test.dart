@@ -2,14 +2,14 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/transactions/presentation/pages/add_expense_page.dart';
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/add_expense_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

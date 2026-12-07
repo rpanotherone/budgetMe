@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_response.dart';
+import 'package:spenticals/core/network/api_response.dart';
 
 /// Group kind (docs/groups/GROUPS_API.md). Only [family] and [business] can be created by the user; [personal] is
 /// created by the server at registration.

@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/budgetMe_0.0.1}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/spenticals_0.0.1}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:root}
   flyway:
@@ -18,13 +18,13 @@ springdoc:
 
 logging:
   level:
-    com.budgetme: DEBUG
+    com.spenticals: DEBUG
     org.springframework.security: INFO
 
-budgetme:
+spenticals:
   security:
     expose-dev-codes: true
     jwt:
-      secret: ${JWT_SECRET:budgetme-local-dev-secret-change-me}
+      secret: ${JWT_SECRET:spenticals-local-dev-secret-change-me}
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:[*],http://127.0.0.1:[*],http://[::1]:[*]}

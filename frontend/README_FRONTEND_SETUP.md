@@ -1,4 +1,4 @@
-# BudgetMe Frontend Setup
+# Spenticals Frontend Setup
 
 ## Prerequisites
 
@@ -61,8 +61,8 @@ server" banner and a Retry action; the stored session is left untouched.
 ## Appearance (theme mode)
 
 The app follows the device (System default) until the user picks Light or Dark in Profile > Preferences > Appearance.
-The choice is stored with `shared_preferences` under `budgetme.themeMode` and read before the first frame; on web
-`index.html` pre-paints the page colour from `localStorage` (`flutter.budgetme.themeMode`) or `prefers-color-scheme`.
+The choice is stored with `shared_preferences` under `spenticals.themeMode` and read before the first frame; on web
+`index.html` pre-paints the page colour from `localStorage` (`flutter.spenticals.themeMode`) or `prefers-color-scheme`.
 
 ## Tests
 

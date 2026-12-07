@@ -1,17 +1,17 @@
-import 'package:budgetme/core/widgets/feedback/bm_alert.dart';
-import 'package:budgetme/core/widgets/buttons/bm_back_button.dart';
-import 'package:budgetme/core/widgets/brand/bm_logo.dart';
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/feedback/bm_rate_limit.dart';
-import 'package:budgetme/core/widgets/inputs/bm_otp_input.dart';
-import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
-import 'package:budgetme/core/widgets/layout/bm_screen.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
+import 'package:spenticals/core/widgets/feedback/bm_alert.dart';
+import 'package:spenticals/core/widgets/buttons/bm_back_button.dart';
+import 'package:spenticals/core/widgets/brand/bm_logo.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/feedback/bm_rate_limit.dart';
+import 'package:spenticals/core/widgets/inputs/bm_otp_input.dart';
+import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
+import 'package:spenticals/core/widgets/layout/bm_screen.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -170,7 +170,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // UX-THEME-5 header: back arrow, BudgetMe lockup, 48 dp brand shield badge (stacked).
+            // UX-THEME-5 header: back arrow, Spenticals lockup, 48 dp brand shield badge (stacked).
             BmBackButton(
               onPressed: () => context.canPop()
                   ? context.pop()

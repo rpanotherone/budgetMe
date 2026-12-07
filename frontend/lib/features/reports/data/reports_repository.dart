@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// v2 Reports data (design/v2/Reports). No reports backend exists yet; [MockReportsRepository] serves design data.

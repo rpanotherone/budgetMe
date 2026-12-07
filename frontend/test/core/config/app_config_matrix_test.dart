@@ -1,5 +1,5 @@
-import 'package:budgetme/core/config/app_config.dart';
-import 'package:budgetme/core/config/app_environment.dart';
+import 'package:spenticals/core/config/app_config.dart';
+import 'package:spenticals/core/config/app_environment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

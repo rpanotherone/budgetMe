@@ -1,4 +1,4 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-26T09:00:00Z"},"title":"BudgetMe — Full App UI/UX","launch":{"view":"canvas"},"pages":[],"boards":{
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-26T09:00:00Z"},"title":"Spenticals — Full App UI/UX","launch":{"view":"canvas"},"pages":[],"boards":{
 "Onboarding.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"1 · Onboarding"},
 "Login.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"2 · Login / Register"},
 "Main.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"3 · Home"},

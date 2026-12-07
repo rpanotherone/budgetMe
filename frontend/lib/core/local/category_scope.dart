@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:budgetme/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
 
 /// Who is using the device: the profile owner (ADMIN of the personal group).
 class LocalIdentity {

@@ -1,4 +1,4 @@
-# BudgetMe Frontend Architecture
+# Spenticals Frontend Architecture
 
 Last updated: 2026-10-30 (branch feature/ui-functionality). Keep this file current when structure, routing, state,
 networking, theming or conventions change.
@@ -10,7 +10,7 @@ flutter_secure_storage (tokens), shared_preferences (theme mode only), intl, flu
 
 ```text
 lib/
-  main.dart, app/            bootstrap (reads the saved theme mode before runApp), BudgetMeApp, router.dart
+  main.dart, app/            bootstrap (reads the saved theme mode before runApp), SpenticalsApp, router.dart
   core/
     config/                  --dart-define configuration (AppConfig)
     network/                 Dio + AuthInterceptor, ApiEndpoints, apiErrorMessage, Retry-After helpers
@@ -65,7 +65,7 @@ shown as offline; typed input is kept.
   approved token table (`design/theme/tokens.md`). Widgets read `context.bm.<role>` and `context.bmText.<style>`; a guard
   test bans `AppColors.` and `Color(0x` outside `core/theme`. `AppColors` keeps only the owner's brand constants.
 - `buildDarkTheme()` / `buildLightTheme()` share `buildTheme()`. `themeModeProvider` (System default / Light / Dark)
-  is persisted with shared_preferences (`budgetme.themeMode`), read before the first frame (verified on a clean release build; see the FE-065 note about stale plugin registrants on machines where `flutter pub get` fails); `web/index.html` pre-paints
+  is persisted with shared_preferences (`spenticals.themeMode`), read before the first frame (verified on a clean release build; see the FE-065 note about stale plugin registrants on machines where `flutter pub get` fails); `web/index.html` pre-paints
   the page colour. Appearance row + bottom sheet in Profile > Preferences. Sign-out does not reset it.
 - Contrast: `test/core/theme/contrast_test.dart` checks every text/boundary role pair for both themes (AA).
   `dark_goldens_test.dart` pins the dark renderings; regenerate only for an intended dark change.

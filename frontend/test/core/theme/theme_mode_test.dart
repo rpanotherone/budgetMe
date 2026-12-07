@@ -1,9 +1,9 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/theme_mode_controller.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/theme_mode_controller.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,7 +94,7 @@ void main() {
           initialThemeModeProvider.overrideWithValue(initial),
           authSessionControllerProvider.overrideWith(() => FakeSession(null)),
         ],
-        child: const BudgetMeApp(),
+        child: const SpenticalsApp(),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -151,7 +151,7 @@ void main() {
       final container = await openSheet(tester);
       expect(
           find.text(
-              'Choose how BudgetMe looks. System default follows your device setting.'),
+              'Choose how Spenticals looks. System default follows your device setting.'),
           findsOneWidget);
       expect(find.text('Matches your device setting'), findsOneWidget);
 
@@ -208,7 +208,7 @@ void main() {
           container.read(themeModeProvider), ThemeMode.light); // applied anyway
       expect(
           find.text(
-              "Couldn't save your choice. It's applied for now, but may reset the next time you open BudgetMe."),
+              "Couldn't save your choice. It's applied for now, but may reset the next time you open Spenticals."),
           findsOneWidget);
       expect(find.bySemanticsLabel(RegExp("^Couldn't save your choice")),
           findsOneWidget);

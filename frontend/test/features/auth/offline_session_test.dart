@@ -1,13 +1,13 @@
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/app/router.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
-import 'package:budgetme/features/auth/presentation/pages/register_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/app/router.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
+import 'package:spenticals/features/auth/presentation/pages/register_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,7 +64,7 @@ Future<ProviderContainer> _pumpApp(
       secureStorageProvider.overrideWithValue(storage),
       onboardingStorageProvider.overrideWithValue(_Onboarding()),
     ],
-    child: const BudgetMeApp(),
+    child: const SpenticalsApp(),
   ));
   await tester.pumpAndSettle();
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -148,7 +148,7 @@ void main() {
           secureStorageProvider.overrideWithValue(FakeSecureStorage()),
           onboardingStorageProvider.overrideWithValue(_Onboarding()),
         ],
-        child: const BudgetMeApp(),
+        child: const SpenticalsApp(),
       ));
       await tester.pumpAndSettle();
       final container =
@@ -213,7 +213,7 @@ void main() {
           secureStorageProvider.overrideWithValue(FakeSecureStorage(_tokens)),
           onboardingStorageProvider.overrideWithValue(_Onboarding()),
         ],
-        child: const BudgetMeApp(),
+        child: const SpenticalsApp(),
       ));
       final container =
           ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));

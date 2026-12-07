@@ -4,8 +4,8 @@ Closes FE-024 (no light theme/toggle) and FE-025 (misnamed alias). Owner decisio
 
 ## 1. Current state (audited from the code)
 - `core/theme/app_colors.dart`: a static class `AppColors` of CONST colours, dark-only: brand #6C2EFA, brandDeep #4F46E5, lavender #A78BFA, amber #F59E0B, danger #EF4444, success #10B981, midnight #0F0A1E, surface #1A1030, surfaceHigh #251840, text white / 70% / 45% white, border 12% white, field 10% white, card 8% white, cardHigh 13% white.
-- `core/theme/app_theme.dart`: `buildBudgetMeTheme()` is dark (ColorScheme.fromSeed dark, scaffold midnight, input decoration).
-- `app/theme.dart`: `buildLightTheme()` just returns the dark theme (FE-025). `BudgetMeApp` passes it as `theme` and has no `darkTheme`/`themeMode`.
+- `core/theme/app_theme.dart`: `buildSpenticalsTheme()` is dark (ColorScheme.fromSeed dark, scaffold midnight, input decoration).
+- `app/theme.dart`: `buildLightTheme()` just returns the dark theme (FE-025). `SpenticalsApp` passes it as `theme` and has no `darkTheme`/`themeMode`.
 - 32 files reference `AppColors`/raw colours (about 326 `AppColors.` uses and 40 raw `Color(0x...)` literals in features/core widgets, e.g. the `BmScreen` gradient `Color(0xFF2A0F6E)`). White-alpha tokens (card/border/field) are meaningless on a light background, so the tokens must become roles, not constants.
 
 ## 2. Decision: semantic colour roles in a `ThemeExtension`, plus a normal `ColorScheme`
@@ -35,12 +35,12 @@ Status-bar/system chrome: `SystemUiOverlayStyle` set per brightness via `Annotat
 - The pre-login screens (onboarding/login) follow the same mode; no separate setting. Sign-out does NOT reset the preference (it is a device preference).
 
 ## 5. Persistence: `shared_preferences` (decision)
-- Pick `shared_preferences` (official flutter.dev package; new dependency, the only one in this work) key `budgetme.themeMode` = `system|light|dark`.
+- Pick `shared_preferences` (official flutter.dev package; new dependency, the only one in this work) key `spenticals.themeMode` = `system|light|dark`.
 - Why not `flutter_secure_storage` (already used for tokens): the value is not a secret; secure storage is slow-ish on Android (Keystore) and on web is async-only and heavier, and we must read the value BEFORE the first frame. Mixing a UI preference into the token store also complicates logout clearing (`deleteAll`) and tests.
 - Why not server-side profile: no schema/endpoint, and the choice must work before login. Syncing to the profile may be revisited with module 16 (extras); noted, not built.
 - Why not in-memory only: loses the choice on restart.
 - No flash of the wrong theme at startup: `bootstrap.dart` awaits `SharedPreferences.getInstance()` BEFORE `runApp`, reads the mode, and overrides `initialThemeModeProvider` in the `ProviderScope`; the first frame already has the right theme. On read failure (exception) fall back to `system` and continue (try/catch, never block startup).
-- Web: Flutter's canvas appears after JS/wasm loads, so `web/index.html` gets a tiny inline script that sets `document.body.style.background` before Flutter starts: from `localStorage['flutter.budgetme.themeMode']` (shared_preferences web stores strings JSON-encoded under the `flutter.` prefix, e.g. `"dark"` with quotes; the script must `JSON.parse` defensively) else from `matchMedia('(prefers-color-scheme: dark)')`; colours = the dark/light `background` role hex from the approved token table; also set `<meta name="theme-color">` and `color-scheme`. The existing splash/loader in index.html uses the same colours.
+- Web: Flutter's canvas appears after JS/wasm loads, so `web/index.html` gets a tiny inline script that sets `document.body.style.background` before Flutter starts: from `localStorage['flutter.spenticals.themeMode']` (shared_preferences web stores strings JSON-encoded under the `flutter.` prefix, e.g. `"dark"` with quotes; the script must `JSON.parse` defensively) else from `matchMedia('(prefers-color-scheme: dark)')`; colours = the dark/light `background` role hex from the approved token table; also set `<meta name="theme-color">` and `color-scheme`. The existing splash/loader in index.html uses the same colours.
 - Tests: controller (default system; set/persist/restore; garbage stored value -> system); widget test that toggling changes `Theme.of(context).brightness`; startup test with a pre-seeded `SharedPreferences.setMockInitialValues`.
 
 ## 6. Colour decisions and brand constraint

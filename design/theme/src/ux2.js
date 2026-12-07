@@ -22,9 +22,9 @@ function sheet(selected, { states = {}, error = false, wide = false } = {}) {
   return `<div class="sheet ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="Appearance">
   <div class="grab" aria-hidden="true"></div>
   <div class="sh-head"><h3>Appearance</h3><button class="x ${states.close || ''}" aria-label="Close">${ic('close')}</button></div>
-  <p class="sh-help">Choose how BudgetMe looks. System default follows your device setting.</p>
+  <p class="sh-help">Choose how Spenticals looks. System default follows your device setting.</p>
   <div class="grp" role="radiogroup" aria-label="Appearance">${OPTS.map((o) => option(o, selected, states[o.id] || '')).join('')}</div>
-  ${error ? `<div class="sh-err" role="alert">${ic('error')}<span>Couldn't save your choice. It's applied for now, but may reset the next time you open BudgetMe.</span></div>` : ''}
+  ${error ? `<div class="sh-err" role="alert">${ic('error')}<span>Couldn't save your choice. It's applied for now, but may reset the next time you open Spenticals.</span></div>` : ''}
 </div>`;
 }
 
@@ -199,7 +199,7 @@ function build() {
 <div class="doc">
   <nav class="top"><a href="index.html">Index</a> <a href="ux-theme-1-tokens.html">UX-THEME-1 Tokens</a> <a href="notes.md">notes.md</a></nav>
   <h1>UX-THEME-2: Theme toggle <span class="badge">v1 - In review</span></h1>
-  <p class="lead">An <b>Appearance</b> row in Profile &gt; Preferences opens a bottom sheet with three radio options: System default (default), Light, Dark. Selecting applies instantly (animated) and persists (<code>shared_preferences</code>, key <code>budgetme.themeMode</code>, as decided by the CTO). No icon button is added to any app bar. Every frame below is shown in dark and light; all colours are the UX-THEME-1 roles.</p>
+  <p class="lead">An <b>Appearance</b> row in Profile &gt; Preferences opens a bottom sheet with three radio options: System default (default), Light, Dark. Selecting applies instantly (animated) and persists (<code>shared_preferences</code>, key <code>spenticals.themeMode</code>, as decided by the CTO). No icon button is added to any app bar. Every frame below is shown in dark and light; all colours are the UX-THEME-1 roles.</p>
 
   <h2>1. Entry point: Profile &gt; Preferences &gt; Appearance</h2>
   <p>New fourth row after Language, same <code>BmSettingsTile</code> (32 px icon tile, title 13/700, subtitle 11, chevron; min height 56). Icon: <code>brightness_6</code> (half-filled sun) on the lavender tint. Subtitle shows the current choice: "System default", "Light" or "Dark". Nothing else on the page changes.</p>
@@ -259,6 +259,6 @@ function build() {
     <tr><td>Error</td><td>12/400 <code>dangerText</code> + 16 px error icon, 12 px below the group, <code>liveRegion</code></td></tr>
   </tbody></table></div>
 </div>`;
-  return shell({ title: 'BudgetMe Theme Toggle', body, extraCss: css, script });
+  return shell({ title: 'Spenticals Theme Toggle', body, extraCss: css, script });
 }
 module.exports = { build };

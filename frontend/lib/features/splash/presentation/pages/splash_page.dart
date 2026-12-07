@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/brand/bm_logo.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/brand/bm_logo.dart';
 import 'package:flutter/material.dart';
 
 /// Startup gate shown while the stored session is being restored (UX-THEME-3): gradient hero, mark, wordmark,
@@ -57,7 +57,7 @@ class _SplashPageState extends State<SplashPage> {
                 const SizedBox(height: 14),
                 Text.rich(
                   TextSpan(
-                    text: 'Budget',
+                    text: 'Spent',
                     style: TextStyle(
                       color: c.textPrimary,
                       fontSize: 28,
@@ -65,7 +65,7 @@ class _SplashPageState extends State<SplashPage> {
                     ),
                     children: <InlineSpan>[
                       TextSpan(
-                        text: 'Me',
+                        text: 'icals',
                         style: TextStyle(
                           color: Theme.of(context).brightness == Brightness.dark
                               ? c.accent

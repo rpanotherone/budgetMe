@@ -1,19 +1,19 @@
 import 'dart:io';
 
-import 'package:budgetme/core/local/backup/backup_models.dart';
-import 'package:budgetme/core/local/backup/backup_service.dart';
-import 'package:budgetme/core/local/category_scope.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/core/local/db/seed_categories.dart';
-import 'package:budgetme/core/local/local_profile_providers.dart';
-import 'package:budgetme/core/local/local_providers.dart';
-import 'package:budgetme/core/local/profiles/pin_hasher.dart';
-import 'package:budgetme/core/local/profiles/profile_registry.dart';
-import 'package:budgetme/core/local/profiles/registry_database.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/categories/data/local_categories_repository.dart';
-import 'package:budgetme/features/transactions/data/local_transactions_repository.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/core/local/backup/backup_models.dart';
+import 'package:spenticals/core/local/backup/backup_service.dart';
+import 'package:spenticals/core/local/category_scope.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/core/local/db/seed_categories.dart';
+import 'package:spenticals/core/local/local_profile_providers.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/core/local/profiles/pin_hasher.dart';
+import 'package:spenticals/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/local/profiles/registry_database.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/categories/data/local_categories_repository.dart';
+import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +52,7 @@ void main() {
   }
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('budgetme_backup_');
+    root = Directory.systemTemp.createTempSync('spenticals_backup_');
     service = BackupService(profileFile: profileFile);
   });
   tearDown(() => root.deleteSync(recursive: true));
@@ -69,7 +69,7 @@ void main() {
 
     final out = Directory(p.join(root.path, 'out'))..createSync();
     final backup = await service.createBackup(src, 'Asha K.', now: DateTime(2026, 12, 3), directory: out);
-    expect(backup.fileName, 'budgetme-backup-Asha-K-2026-12-03.sqlite');
+    expect(backup.fileName, 'spenticals-backup-Asha-K-2026-12-03.sqlite');
     await src.close();
 
     final info = await service.inspect(backup.path);
@@ -125,14 +125,14 @@ void main() {
 
     test('plain text', () async {
       final f = File(p.join(root.path, 'x.sqlite'))..writeAsStringSync('hello, not a database');
-      await expectRejected(f.path, 'not a BudgetMe backup');
+      await expectRejected(f.path, 'not a Spenticals backup');
     });
 
     test('another SQLite database', () async {
       final f = File(p.join(root.path, 'other.sqlite'));
       final db = sql.sqlite3.open(f.path)..execute('CREATE TABLE t (a INT)');
       db.close();
-      await expectRejected(f.path, 'not a BudgetMe backup');
+      await expectRejected(f.path, 'not a Spenticals backup');
     });
 
     test('a backup from a newer app version', () async {

@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:budgetme/core/local/backup/backup_models.dart';
-import 'package:budgetme/core/local/local_profile_providers.dart';
-import 'package:budgetme/core/local/local_providers.dart';
-import 'package:budgetme/core/local/profiles/profile_registry.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/buttons/bm_back_button.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/inputs/bm_text_field.dart';
-import 'package:budgetme/core/widgets/layout/bm_screen.dart';
-import 'package:budgetme/core/widgets/settings/bm_settings_tile.dart';
+import 'package:spenticals/core/local/backup/backup_models.dart';
+import 'package:spenticals/core/local/local_profile_providers.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_back_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
+import 'package:spenticals/core/widgets/layout/bm_screen.dart';
+import 'package:spenticals/core/widgets/settings/bm_settings_tile.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,8 +105,8 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
           sharePositionOrigin: origin,
           files: <XFile>[XFile(file.path, mimeType: 'application/octet-stream')],
           fileNameOverrides: <String>[file.fileName],
-          subject: 'BudgetMe backup',
-          text: 'BudgetMe backup. Keep this file private: anyone who has it can read your budget data.',
+          subject: 'Spenticals backup',
+          text: 'Spenticals backup. Keep this file private: anyone who has it can read your budget data.',
         ));
       });
 

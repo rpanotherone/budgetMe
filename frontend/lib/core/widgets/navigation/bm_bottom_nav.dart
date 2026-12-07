@@ -1,5 +1,5 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 

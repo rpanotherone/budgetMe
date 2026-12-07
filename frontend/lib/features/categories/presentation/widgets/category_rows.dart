@@ -1,9 +1,9 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/icons/presentation/widgets/category_visuals.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/widgets/display/bm_pill.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/icons/presentation/widgets/category_visuals.dart';
 import 'package:flutter/material.dart';
 
 /// What the row menu can ask for.

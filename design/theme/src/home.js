@@ -30,7 +30,7 @@ function summary(state) {
 
 function body(state) {
   const empty = state === 'empty';
-  return `<div class="insight" role="note">${ic('sparkle')}<div><div class="it">AI Insight</div><div class="ib">${state === 'over' ? 'You have crossed this month’s budget by ₹6,800. Dining and Shopping drove most of it.' : empty ? 'Add a few expenses and BudgetMe will start spotting patterns for you.' : 'Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.'}</div></div></div>
+  return `<div class="insight" role="note">${ic('sparkle')}<div><div class="it">AI Insight</div><div class="ib">${state === 'over' ? 'You have crossed this month’s budget by ₹6,800. Dining and Shopping drove most of it.' : empty ? 'Add a few expenses and Spenticals will start spotting patterns for you.' : 'Dining spend is 40% above last month. At this rate you may overshoot by ₹2,100.'}</div></div></div>
   <div class="sh"><span>Top Categories</span><a href="#">See all</a></div>
   ${empty ? `<div class="bm-card empty">${ic('receipt')}<div class="t-sec">No spending yet</div><div class="caption">Your top categories appear here once you add expenses.</div></div>` : `<div class="bm-card" style="padding:4px 12px">
     ${catRow({ icon: 'restaurant', t: 'danger', name: 'Dining', amount: '₹9,200', cap: '92% of ₹10k', pct: 92 })}
@@ -147,6 +147,6 @@ function build() {
   <tr><td>Empty cards</td><td><code>BmCard</code> centred, icon 40 <code>textTertiary</code>, title 14/700, caption 12, secondary button "Add expense" (48 high)</td></tr>
   </tbody></table></div>
 </div>`;
-  return shell({ title: 'BudgetMe Home', body: page, extraCss: CSS });
+  return shell({ title: 'Spenticals Home', body: page, extraCss: CSS });
 }
 module.exports = { build };

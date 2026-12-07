@@ -60,7 +60,7 @@ jobs:
       # NOTE: the Gradle release config still signs with the debug key (fine for testing, not for the Play Store).
       - uses: actions/upload-artifact@v4
         with:
-          name: budgetme-android-${{ env.DATA_SOURCE }}
+          name: spenticals-android-${{ env.DATA_SOURCE }}
           path: frontend/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
@@ -86,9 +86,9 @@ jobs:
           flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE
           cd build/ios/iphoneos
           mkdir Payload && cp -R Runner.app Payload/
-          zip -qry "$GITHUB_WORKSPACE/BudgetMe-unsigned.ipa" Payload
+          zip -qry "$GITHUB_WORKSPACE/Spenticals-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: budgetme-ios-${{ env.DATA_SOURCE }}
-          path: BudgetMe-unsigned.ipa
+          name: spenticals-ios-${{ env.DATA_SOURCE }}
+          path: Spenticals-unsigned.ipa
           if-no-files-found: error

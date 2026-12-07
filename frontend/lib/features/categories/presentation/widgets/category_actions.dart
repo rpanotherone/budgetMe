@@ -1,8 +1,8 @@
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/features/categories/application/categories_providers.dart';
-import 'package:budgetme/features/categories/data/category_failure.dart';
-import 'package:budgetme/features/groups/application/groups_providers.dart';
-import 'package:budgetme/features/groups/presentation/widgets/group_widgets.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/features/categories/application/categories_providers.dart';
+import 'package:spenticals/features/categories/data/category_failure.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/groups/presentation/widgets/group_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:budgetme/app/budgetme_app.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/features/auth/data/auth_models.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/app/spenticals_app.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/features/auth/data/auth_models.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -213,7 +213,7 @@ class SeenOnboarding implements OnboardingStorage {
   Future<void> markSeen() async => seen = true;
 }
 
-/// Pumps the REAL [BudgetMeApp] (router, guards, session controller) on top of [ScriptedAuth].
+/// Pumps the REAL [SpenticalsApp] (router, guards, session controller) on top of [ScriptedAuth].
 Future<ProviderContainer> pumpScriptedApp(
   WidgetTester tester,
   ScriptedAuth repo,
@@ -229,7 +229,7 @@ Future<ProviderContainer> pumpScriptedApp(
       secureStorageProvider.overrideWithValue(storage),
       onboardingStorageProvider.overrideWithValue(SeenOnboarding(seen)),
     ],
-    child: const BudgetMeApp(),
+    child: const SpenticalsApp(),
   ));
   await tester.pumpAndSettle();
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));

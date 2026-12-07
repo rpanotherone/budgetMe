@@ -1,11 +1,11 @@
-import 'package:budgetme/core/widgets/v2/bm_choice.dart';
-import 'package:budgetme/features/exports/data/export_repository.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
-import 'package:budgetme/core/widgets/display/bm_card.dart';
-import 'package:budgetme/core/widgets/master/master_widgets.dart';
+import 'package:spenticals/core/widgets/v2/bm_choice.dart';
+import 'package:spenticals/features/exports/data/export_repository.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/master/master_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

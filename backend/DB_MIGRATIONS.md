@@ -25,9 +25,9 @@ reports any difference between the hand-made tables and the entities. Outside lo
 
 ## Verifying
 ```
-createdb budgetme_flyway_test
-DB_URL=jdbc:postgresql://localhost:5432/budgetme_flyway_test DB_USERNAME=postgres DB_PASSWORD=... \
+createdb spenticals_flyway_test
+DB_URL=jdbc:postgresql://localhost:5432/spenticals_flyway_test DB_USERNAME=postgres DB_PASSWORD=... \
   mvn spring-boot:run          # look for "Successfully applied 1 migration" and a clean startup
-dropdb budgetme_flyway_test
+dropdb spenticals_flyway_test
 ```
 Tests: `mvn -q test`.

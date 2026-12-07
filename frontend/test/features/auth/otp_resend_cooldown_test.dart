@@ -1,5 +1,5 @@
-import 'package:budgetme/core/network/api_error_message.dart';
-import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/features/auth/presentation/pages/otp_page.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

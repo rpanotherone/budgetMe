@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:dio/dio.dart';
 
 /// A typed Transactions API error (docs/transactions/TRANSACTIONS_API.md, "Errors"). `toString` is the message.

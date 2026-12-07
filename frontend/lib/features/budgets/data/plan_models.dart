@@ -1,5 +1,5 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/network/api_response.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_response.dart';
 
 /// Alert thresholds an allocation may use (UX-THEME-10, PLANS_API): 75, 80 or 90; absent means the default 80.
 const List<int> budgetAlertThresholds = <int>[75, 80, 90];

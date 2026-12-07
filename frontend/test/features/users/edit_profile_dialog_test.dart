@@ -1,6 +1,6 @@
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

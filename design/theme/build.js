@@ -40,9 +40,9 @@ const planned = [
   ['UX-THEME-8', 'Transactions list', 2], ['UX-THEME-9', 'Add expense', 3], ['UX-THEME-10', 'Budget plan', 4], ['UX-THEME-13', 'Master page (Categories)', 5],
 ];
 out('index.html', shell({
-  title: 'BudgetMe Theme Designs',
+  title: 'Spenticals Theme Designs',
   body: `<div class="doc">
-  <h1>BudgetMe light theme + theme toggle</h1>
+  <h1>Spenticals light theme + theme toggle</h1>
   <p class="lead">Design set UX-THEME-1..13 (designer: UI/UX). Each page is shown in dark (shipped, unchanged) and light, side by side. Sources: <code>roles.js</code> (values), <code>contrast.js</code> (ratios), <code>build.js</code> (generates these files). Run <code>node design/theme/build.js</code> after editing <code>roles.js</code>.</p>
   <ul>
     <li><a href="tokens.md">tokens.md</a> - role table, pairs and ratios, findings</li>
@@ -119,7 +119,7 @@ Gradients: hero (BmScreen gradient) = \`backgroundGradientStart\` to \`backgroun
 
 - Modes: \`system\` (default), \`light\`, \`dark\`. First launch follows the device; web follows \`prefers-color-scheme\` live.
 - Control: Profile > Preferences > **Appearance** row (value: System default / Light / Dark) opening a bottom sheet with three radio rows; applies instantly, animated 250 ms easeInOut (0 ms with reduce-motion), persists. Selected = radio fill + check + border + heavier title (not colour alone). No app-bar sun/moon icon.
-- Persistence: \`shared_preferences\`, key \`budgetme.themeMode\` = \`system|light|dark\`; read before \`runApp\`; failure falls back to \`system\` silently; sign-out does not reset it. Web: inline script sets body background (\`background\` hex) + \`theme-color\` + \`color-scheme\` before Flutter starts: dark #0F0A1E, light #F4F0FF.
+- Persistence: \`shared_preferences\`, key \`spenticals.themeMode\` = \`system|light|dark\`; read before \`runApp\`; failure falls back to \`system\` silently; sign-out does not reset it. Web: inline script sets body background (\`background\` hex) + \`theme-color\` + \`color-scheme\` before Flutter starts: dark #0F0A1E, light #F4F0FF.
 - Save failure (design addition, see notes Q3): inline alert in the sheet; the theme still applies for the session.
 
 ## Dark a11y v1.1 (CTO-approved D-1..D-5; D-7 proposed)

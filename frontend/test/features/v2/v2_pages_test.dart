@@ -1,20 +1,20 @@
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
-import 'package:budgetme/core/theme/app_theme.dart';
-import 'package:budgetme/core/widgets/navigation/bm_bottom_nav.dart';
-import 'package:budgetme/features/groups/presentation/pages/group_split_page.dart';
-import 'package:budgetme/features/groups/presentation/pages/groups_page.dart';
-import 'package:budgetme/features/insights/presentation/pages/insights_page.dart';
-import 'package:budgetme/features/receipts/presentation/pages/receipt_page.dart';
-import 'package:budgetme/features/recurring/presentation/pages/recurring_page.dart';
-import 'package:budgetme/features/rules/presentation/pages/rules_page.dart';
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/core/theme/app_theme.dart';
+import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
+import 'package:spenticals/features/groups/presentation/pages/group_split_page.dart';
+import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
+import 'package:spenticals/features/insights/presentation/pages/insights_page.dart';
+import 'package:spenticals/features/receipts/presentation/pages/receipt_page.dart';
+import 'package:spenticals/features/recurring/presentation/pages/recurring_page.dart';
+import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:budgetme/features/loans/data/loans_repository.dart';
-import 'package:budgetme/features/loans/presentation/pages/loans_page.dart';
-import 'package:budgetme/core/mock/v2_mock_repositories.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/features/users/presentation/pages/profile_page.dart';
+import 'package:spenticals/features/loans/data/loans_repository.dart';
+import 'package:spenticals/features/loans/presentation/pages/loans_page.dart';
+import 'package:spenticals/core/mock/v2_mock_repositories.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 
 import '../../support/page_harness.dart';
 

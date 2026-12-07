@@ -1,12 +1,12 @@
-import 'package:budgetme/features/home/presentation/pages/home_page.dart';
-import 'package:budgetme/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_page.dart';
+import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import '../../support/categories_fakes.dart';
 import '../../support/groups_fakes.dart';
 import '../../support/home_fakes.dart';
 import '../../support/plans_fakes.dart';
 import '../../support/transactions_fakes.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';

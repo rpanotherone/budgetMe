@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Shared text styles whose colours come from the current theme's [BmColors] (replaces the old const

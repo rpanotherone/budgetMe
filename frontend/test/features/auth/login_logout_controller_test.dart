@@ -1,12 +1,12 @@
 // Controller / interceptor level cases (LI-CTL-xx, LO-CTL-xx) for docs/TEST_CASES_LOGIN_LOGOUT.md.
-import 'package:budgetme/core/network/api_endpoints.dart';
-import 'package:budgetme/core/network/auth_interceptor.dart';
-import 'package:budgetme/core/security/secure_storage_provider.dart';
-import 'package:budgetme/core/security/token_keys.dart';
-import 'package:budgetme/core/security/token_store.dart';
-import 'package:budgetme/features/auth/application/auth_session_controller.dart';
-import 'package:budgetme/features/auth/data/auth_repository.dart';
-import 'package:budgetme/features/users/data/user_profile.dart';
+import 'package:spenticals/core/network/api_endpoints.dart';
+import 'package:spenticals/core/network/auth_interceptor.dart';
+import 'package:spenticals/core/security/secure_storage_provider.dart';
+import 'package:spenticals/core/security/token_keys.dart';
+import 'package:spenticals/core/security/token_store.dart';
+import 'package:spenticals/features/auth/application/auth_session_controller.dart';
+import 'package:spenticals/features/auth/data/auth_repository.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

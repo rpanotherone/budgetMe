@@ -1,6 +1,6 @@
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
 
 /// `2026-11-10` for the wire (date only, no time zone).
 String isoDate(DateTime d) =>

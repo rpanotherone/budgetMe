@@ -1,5 +1,5 @@
-import 'package:budgetme/features/auth/presentation/pages/forgot_password_page.dart';
-import 'package:budgetme/features/auth/presentation/pages/otp_page.dart';
+import 'package:spenticals/features/auth/presentation/pages/forgot_password_page.dart';
+import 'package:spenticals/features/auth/presentation/pages/otp_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';

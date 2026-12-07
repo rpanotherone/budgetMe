@@ -1,8 +1,8 @@
 {
-  "name": "budgetme-e2e-ui",
+  "name": "spenticals-e2e-ui",
   "private": true,
   "version": "1.0.0",
-  "description": "Playwright UI specs (layout, a11y, navigation, forms, console hygiene, perf) for the BudgetMe Flutter web build",
+  "description": "Playwright UI specs (layout, a11y, navigation, forms, console hygiene, perf) for the Spenticals Flutter web build",
   "scripts": {
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium",

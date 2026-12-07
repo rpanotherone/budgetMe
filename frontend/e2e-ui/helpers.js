@@ -1,4 +1,4 @@
-// Shared helpers for the BudgetMe Flutter-web UI specs.
+// Shared helpers for the Spenticals Flutter-web UI specs.
 const fs = require('fs');
 const path = require('path');
 

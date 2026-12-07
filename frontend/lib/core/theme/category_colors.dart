@@ -1,4 +1,4 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter/painting.dart';
 
 final RegExp _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');

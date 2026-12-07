@@ -109,7 +109,7 @@ Table `category_group_settings (group_id, category_id, display_name, icon, color
 
 ## Tests
 
-Backend only; Postgres from `ScratchDb` (`BUDGETME_TEST_REQUIRE_PG=true`), memory stores.
+Backend only; Postgres from `ScratchDb` (`SPENTICALS_TEST_REQUIRE_PG=true`), memory stores.
 
 | Class | What |
 |---|---|

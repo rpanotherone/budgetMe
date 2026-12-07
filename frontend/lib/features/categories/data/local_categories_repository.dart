@@ -1,8 +1,8 @@
-import 'package:budgetme/core/local/category_scope.dart';
-import 'package:budgetme/core/local/db/app_database.dart';
-import 'package:budgetme/features/categories/data/categories_repository.dart';
-import 'package:budgetme/features/categories/data/category_failure.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
+import 'package:spenticals/core/local/category_scope.dart';
+import 'package:spenticals/core/local/db/app_database.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/categories/data/category_failure.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:drift/drift.dart';
 
 /// Icon keys the backend accepts (`CategoryIcons.KEYS`).

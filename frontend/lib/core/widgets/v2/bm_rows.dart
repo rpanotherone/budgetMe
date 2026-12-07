@@ -1,7 +1,7 @@
-import 'package:budgetme/core/theme/app_radius.dart';
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
-import 'package:budgetme/core/widgets/buttons/bm_tap.dart';
+import 'package:spenticals/core/theme/app_radius.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 
 /// Rounded tile with a tinted fill (18 %) and a letter/glyph in the legible tone (design/v2 list rows).

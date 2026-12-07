@@ -11,7 +11,7 @@ Evidence caveat: the UI Tester's verdicts (`test/ui:docs/UI_DESIGN_CONFORMANCE.m
 
 | ID | Fix | Tests (read) | Independent verification | Verdict |
 |----|-----|--------------|--------------------------|---------|
-| BE-023 | fe22a97 real-Redis tests | `RedisScriptsRealRedisTest` (create, revoke-all, attempt counter, compare-and-delete, cooldown, throttle on real Redis), `AuthRealRedisE2ETest.sessionLifecycleOnRealRedis`, `concurrentRefreshOneWinner` | Skipped unless `BUDGETME_TEST_REDIS_URL` is set; Auth Tester ran them | CLOSED (gate: run with `BUDGETME_TEST_REQUIRE_REDIS=true`) |
+| BE-023 | fe22a97 real-Redis tests | `RedisScriptsRealRedisTest` (create, revoke-all, attempt counter, compare-and-delete, cooldown, throttle on real Redis), `AuthRealRedisE2ETest.sessionLifecycleOnRealRedis`, `concurrentRefreshOneWinner` | Skipped unless `SPENTICALS_TEST_REDIS_URL` is set; Auth Tester ran them | CLOSED (gate: run with `SPENTICALS_TEST_REQUIRE_REDIS=true`) |
 | BE-024 | 8dee164 TYPE-checked scripts, token restored on store failure, 503 | `RedisScriptsRealRedisTest.corruptedIndexGives503OutcomesWithoutStrayKeysAndResetTokenSurvives`, `createWithWrongTypeIndexFailsBeforeAnyWrite`, `AuthRealRedisE2ETest.corruptedIndexGives503NotFiveHundred` | Auth Tester suites | CLOSED |
 | BE-025 | docs only (4e0ebba) | n/a | LOCAL_SETUP.md L149-151 present | ACCEPTED (CTO_DECISIONS b) |
 | BE-026 | 8dee164 `NameRules` (Unicode-aware, NFC, code points) | `NameRulesTest.rejectsNamesWithoutAnyVisibleCharacter`, `PasswordAndNameE2ETest.blankLookingNamesRejected`, `profileUpdateUsesSameRules`; FE validator test (names) | Auth Tester | CLOSED |
@@ -59,7 +59,7 @@ Evidence caveat: the UI Tester's verdicts (`test/ui:docs/UI_DESIGN_CONFORMANCE.m
 | FE-052 | 6c81f1f | `login_lockout_test` "double tap submits once" | UI Tester VERIFIED (UI-F7) | CLOSED |
 | FE-053 | 6c81f1f hints, 9629896 doc | `field_semantics_test` | UI Tester: DOM still showed autocomplete off and two inputs | ACCEPTED (documented in FRONTEND_ARCHITECTURE.md; the claim "autofill hints are set" is true in code, `autofillHints` on register/login/forgot/OTP, but not browser-verified) |
 | FE-054 | 6c81f1f `liveRegion` on banners | no test asserts the live-region flag (code only: `bm_error_banner.dart:16`, `bm_text_field.dart:79`) | UI Tester: STILL BROKEN at DOM level before the fix | CUIB (test gap) |
-| FE-055 | ac9071d | `a11y_controls_test` "FE-055: the logo is one image named BudgetMe" | UI Tester VERIFIED | CLOSED |
+| FE-055 | ac9071d | `a11y_controls_test` "FE-055: the logo is one image named Spenticals" | UI Tester VERIFIED | CLOSED |
 | FE-056 | 6c81f1f | `login_lockout_test` "Enter in the password field submits the login (FE-056)" | UI Tester VERIFIED (UI-A8) | CLOSED |
 | FE-057 | 6c81f1f | `login_lockout_test` "validators: phone" | UI Tester VERIFIED | CLOSED |
 | FE-058 | none | n/a | Documented | DEFERRED (module 17: bundle Roboto) |
@@ -69,7 +69,7 @@ Evidence caveat: the UI Tester's verdicts (`test/ui:docs/UI_DESIGN_CONFORMANCE.m
 | FE-062 | 9e8b1b8 (BmButton min 44x44) | `fe062_fe070_test` "Keep mine / Use server are >= 44 dp", "Save Category is >= 44 dp" | none | CUIB |
 | FE-063 | 422f2d7 | `field_semantics_test` "otp form" (name "Verification code"); `bm_otp_input.dart:84` one-time-code hint | none (the axe "label" finding was browser-only) | CUIB |
 | FE-064 | 6175989 + CORS 7e214de | `login_lockout_test` "FE-064: Retry-After 891 starts at 14:51, banner says 15 minutes"; `StoresContextTest` CORS block (asserts `Access-Control-Expose-Headers` contains Retry-After on the login and OTP 429) | Root cause was browser-only (header unreadable cross-origin); no browser re-check | CUIB |
-| FE-065 | 15c5763 diagnostics + real-store tests | `theme_mode_test` group "SharedPreferencesThemeModeStore (FE-065)": "save writes the key and returns true for every mode", "a failing disk returns false instead of throwing" | Dev: NOT REPRODUCIBLE at this tip; the tester's repro was on 50b5c42; root cause never identified | OPEN (gate). A High bug with no independent retest. Close only when the UI Tester retests the real flow (Profile > Appearance > Light > reload; localStorage key `flutter.budgetme.themeMode`; no alert) |
+| FE-065 | 15c5763 diagnostics + real-store tests | `theme_mode_test` group "SharedPreferencesThemeModeStore (FE-065)": "save writes the key and returns true for every mode", "a failing disk returns false instead of throwing" | Dev: NOT REPRODUCIBLE at this tip; the tester's repro was on 50b5c42; root cause never identified | OPEN (gate). A High bug with no independent retest. Close only when the UI Tester retests the real flow (Profile > Appearance > Light > reload; localStorage key `flutter.spenticals.themeMode`; no alert) |
 | FE-066 | 28d7730 sheet surface built from the live theme | `theme_mode_test` "choosing Light applies instantly, persists, sheet stays open" (asserts mode, text, prefs; does NOT assert the sheet colour) | none; commit message says "UNVERIFIED: analyze/tests not run" for that commit | CUIB (test gap) |
 | FE-067 | 6175989 | `login_lockout_test` (banner text "Too many failed login attempts.") | none | CUIB |
 | FE-068 | 28d7730 | no test for drag handle or thumbnail/radio order | none | CUIB (test gap) |
@@ -138,14 +138,14 @@ Basis: commits and code, dark goldens, and the UI Tester report up to 50b5c42. N
 - `backend/LOCAL_SETUP.md` is accurate for lockout, cooldown, BE-024/025/027/028/030/045 and the phone rules. Missing: one sentence that CORS exposes `Authorization` and `Retry-After` (browsers need Retry-After for the countdowns).
 
 ## 3. Remaining gates before tag `p0-closure-complete`
-1. Full backend suite on merged v_0.0.1 green, with real Redis and PostgreSQL: `BUDGETME_TEST_REQUIRE_REDIS=true` and `BUDGETME_TEST_REQUIRE_PG=true`, so BE-023/024 tests cannot skip silently.
+1. Full backend suite on merged v_0.0.1 green, with real Redis and PostgreSQL: `SPENTICALS_TEST_REQUIRE_REDIS=true` and `SPENTICALS_TEST_REQUIRE_PG=true`, so BE-023/024 tests cannot skip silently.
 2. Full Flutter suite and `flutter analyze` on merged v_0.0.1 (running now); goldens unchanged after the run.
 3. Merge `test/ui` into v_0.0.1 (specs, tracker rows, report), then the UI Tester final pass on the release web build against the real backend: FE-065 retest (Profile > Appearance > Light > reload, localStorage key, no alert); FE-066/068 (sheet in both themes); FE-061/062/063/064/067/069..075; FE-054 (aria-live) and FE-053 (autocomplete) at DOM level; FE-018 sweep (UI-N12); UX-THEME-9/10/13; glyph tone in light; login lockout countdown (header equals button); OTP resend countdown; axe on all pages. Any new High or Medium blocks the tag.
 4. Remove or label `frontend/tool/appearance_probe.dart` and `screenshots_test.dart`.
 5. Apply the tracker and doc edits in 2d (FE-065 wording, tracker rows, LOCAL_SETUP CORS line).
 6. Owner confirms the BE-029 default (30 s).
 
-Follow-ups (P0.5/P1, not blockers): tests for the FE-054 live region, FE-066 sheet colour, FE-068, FE-072/073/075 and Categories swatches/hover; light-theme goldens; guard the theme `debugPrint` with `kDebugMode` after FE-065 closes; OTP "attempts left" and expired copy (needs backend support); bundle Roboto (FE-058, module 17); real persistence for Add expense, Budget plan and Categories (BE-031, modules 5+); general rate limiter and CI with `BUDGETME_TEST_REQUIRE_PG` (module 17, INT-005); `server.forward-headers-strategy` deployment checklist; UX-THEME-14 Plans overview.
+Follow-ups (P0.5/P1, not blockers): tests for the FE-054 live region, FE-066 sheet colour, FE-068, FE-072/073/075 and Categories swatches/hover; light-theme goldens; guard the theme `debugPrint` with `kDebugMode` after FE-065 closes; OTP "attempts left" and expired copy (needs backend support); bundle Roboto (FE-058, module 17); real persistence for Add expense, Budget plan and Categories (BE-031, modules 5+); general rate limiter and CI with `SPENTICALS_TEST_REQUIRE_PG` (module 17, INT-005); `server.forward-headers-strategy` deployment checklist; UX-THEME-14 Plans overview.
 
 ## 4. Overall verdict
 READY TO TAG once gates 1 to 6 pass. No known defect blocks the tag, but FE-065 (High) stays OPEN until the UI Tester retest, and 23 items are CUIB because no frontend fix after 50b5c42 has had independent browser verification. If the final UI Tester pass is skipped, the tag should not be cut.

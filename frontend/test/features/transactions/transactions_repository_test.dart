@@ -1,8 +1,8 @@
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/features/categories/data/category_models.dart';
-import 'package:budgetme/features/transactions/data/transaction_failure.dart';
-import 'package:budgetme/features/transactions/data/transaction_models.dart';
-import 'package:budgetme/features/transactions/data/transactions_repository.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/transactions/data/transaction_failure.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

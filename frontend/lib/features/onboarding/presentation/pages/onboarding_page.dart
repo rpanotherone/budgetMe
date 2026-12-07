@@ -1,13 +1,13 @@
-import 'package:budgetme/core/theme/bm_colors.dart';
-import 'package:budgetme/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'dart:async';
 
-import 'package:budgetme/core/widgets/brand/bm_logo.dart';
-import 'package:budgetme/core/widgets/buttons/bm_button.dart';
-import 'package:budgetme/core/widgets/display/bm_pill.dart';
-import 'package:budgetme/core/widgets/layout/bm_page.dart';
-import 'package:budgetme/core/widgets/layout/bm_screen.dart';
-import 'package:budgetme/features/onboarding/data/onboarding_storage.dart';
+import 'package:spenticals/core/widgets/brand/bm_logo.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_pill.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/layout/bm_screen.dart';
+import 'package:spenticals/features/onboarding/data/onboarding_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

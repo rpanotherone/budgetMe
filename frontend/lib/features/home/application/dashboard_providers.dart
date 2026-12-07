@@ -1,7 +1,7 @@
-import 'package:budgetme/core/time/clock.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
-import 'package:budgetme/features/home/data/dashboard_models.dart';
-import 'package:budgetme/features/home/data/dashboard_repository.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
+import 'package:spenticals/features/home/data/dashboard_models.dart';
+import 'package:spenticals/features/home/data/dashboard_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The month Home shows: always the current month of the app clock (Home has no month switcher).

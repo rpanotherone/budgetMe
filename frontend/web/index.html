@@ -23,23 +23,23 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="budgetme">
+  <meta name="apple-mobile-web-app-title" content="spenticals">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>BudgetMe</title>
+  <title>Spenticals</title>
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0F0A1E">
   <script>
     // Pre-paint: colour the page before Flutter loads so a reload does not flash the wrong theme.
-    // Reads the saved mode (shared_preferences web key "flutter.budgetme.themeMode", stored JSON-encoded) else the
+    // Reads the saved mode (shared_preferences web key "flutter.spenticals.themeMode", stored JSON-encoded) else the
     // device preference. Background = the "background" role: dark #0F0A1E, light #F4F0FF. Never throws.
     (function () {
       var mode = 'system';
       try {
-        var raw = window.localStorage.getItem('flutter.budgetme.themeMode');
+        var raw = window.localStorage.getItem('flutter.spenticals.themeMode');
         if (raw) {
           try { raw = JSON.parse(raw); } catch (e) {}
           if (raw === 'light' || raw === 'dark') mode = raw;

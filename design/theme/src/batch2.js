@@ -95,7 +95,7 @@ function buildProfile() {
   <tr><td>Switch (Biometric)</td><td>36 x 20: on = <code>success</code> track + <code>onBrand</code> thumb; off = <code>field</code> track + 1 px <code>borderStrong</code> + <code>textTertiary</code> thumb (shape differs, not colour alone); the whole 56 px tile is the tap target; semantics switch, "Biometric Login, on"</td></tr>
   <tr><td>Sign Out</td><td>danger <code>BmButton</code>: <code>danger</code> 12 % fill, 25 % border, label + icon <code>dangerText</code> (6.2:1 light / 8.5:1 dark)</td></tr>
   <tr><td>Nav</td><td>as UX-THEME-1 (Profile active)</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Profile', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Profile', body, extraCss: CSS });
 }
 
 // ---------- UX-THEME-12 Edit-profile dialog ----------
@@ -125,7 +125,7 @@ function buildDialog() {
   <tr><td>Dialog</td><td><code>surfaceHigh</code>, radius 18, padding 24, shadow 0 12 32 <code>shadow</code>, inset 40 x 24 (max width 400 on wide), barrier <code>scrim</code>; title "Edit profile" 24 regular <code>textPrimary</code>, 16 below</td></tr>
   <tr><td>Field</td><td>floating-label <code>TextField</code> from <code>InputDecorationTheme</code>: fill <code>field</code>, 1 px <code>borderStrong</code>, radius 12, min height 56; label 12 <code>textSecondary</code>, value 14 <code>textPrimary</code>; focus <code>brand</code> 1.2 px (dark v1.1 <code>focusRing</code> 2 px); error <code>danger</code> + 12 <code>dangerText</code> message; fields 10 apart</td></tr>
   <tr><td>Actions</td><td>Cancel <code>textSecondary</code> 14/500, Save <code>accentText</code> 14/700 (dark lavender 6.0:1, light 7.9:1); both 48 high, min width 64, 8 apart, right-aligned; focus <code>focusRing</code> 2 px</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Edit Profile Dialog', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Edit Profile Dialog', body, extraCss: CSS });
 }
 
 // ---------- shared OTP / reset widgets ----------
@@ -172,7 +172,7 @@ function buildOtp() {
   <tr><td>Countdown / 429</td><td>exactly the UX-THEME-4 components: banner <code>warningContainer</code> + 1 px <code>amberText</code> + timer icon; button <code>field</code> fill + <code>borderStrong</code> + <code>textSecondary</code>; resend link <code>accentText</code>; all text pairs in tokens.md</td></tr>
   <tr><td>Messages</td><td>success note 12 <code>successText</code> + check icon; expiry caption 12 <code>textTertiary</code>; errors 12 <code>dangerText</code> + icon</td></tr>
   <tr><td>Targets</td><td>Resend 48 high, Back to login 48, buttons 48</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe OTP', body, extraCss: CSS });
+  return shell({ title: 'Spenticals OTP', body, extraCss: CSS });
 }
 
 // ---------- UX-THEME-6 Forgot / Reset ----------
@@ -212,6 +212,6 @@ function buildForgot() {
   <tr><td>Fields / strength / banners</td><td>as UX-THEME-4 (identifier disabled once the token is sent)</td></tr>
   <tr><td>Success note</td><td>12 <code>successText</code> + check; "Password updated" 22/800</td></tr>
   <tr><td>Copy</td><td>"Forgot password?", "Request a reset token, then set a new password for your account.", "Send Reset Token", "If the account exists, a reset code was sent. Enter it below.", "Reset Password", "Back to Login", "Reset token is invalid or has expired.", "Too many reset requests. Try again in N minutes."</td></tr></tbody></table></div></div>`;
-  return shell({ title: 'BudgetMe Forgot Password', body, extraCss: CSS });
+  return shell({ title: 'Spenticals Forgot Password', body, extraCss: CSS });
 }
 module.exports = { buildProfile, buildDialog, buildOtp, buildForgot, CSS, pair, topnav, cdBtn, banner429 };

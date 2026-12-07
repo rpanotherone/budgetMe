@@ -1,10 +1,10 @@
-import 'package:budgetme/core/local/local_providers.dart';
-import 'package:budgetme/core/formatting/money.dart';
-import 'package:budgetme/core/network/api_endpoints.dart';
-import 'package:budgetme/core/network/api_response.dart';
-import 'package:budgetme/core/network/dio_provider.dart';
-import 'package:budgetme/features/budgets/data/plan_failure.dart';
-import 'package:budgetme/features/budgets/data/plan_models.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_endpoints.dart';
+import 'package:spenticals/core/network/api_response.dart';
+import 'package:spenticals/core/network/dio_provider.dart';
+import 'package:spenticals/features/budgets/data/plan_failure.dart';
+import 'package:spenticals/features/budgets/data/plan_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

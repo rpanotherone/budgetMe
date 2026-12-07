@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

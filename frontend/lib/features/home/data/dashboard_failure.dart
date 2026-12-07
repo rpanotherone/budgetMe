@@ -1,4 +1,4 @@
-import 'package:budgetme/core/network/api_error_message.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:dio/dio.dart';
 
 /// A typed Dashboard API error (docs/home/HOME_API.md, "Errors"). `toString` is the message.
