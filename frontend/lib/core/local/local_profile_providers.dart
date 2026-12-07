@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:budgetme/core/local/backup/backup_models.dart';
+import 'package:budgetme/core/security/biometric_service.dart';
+import 'package:budgetme/core/security/biometric_vault.dart';
 import 'package:budgetme/core/security/secure_storage_provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:budgetme/core/local/backup/backup_service.dart';
@@ -91,7 +93,11 @@ class LocalAuthController {
     BackupService? backup,
     Future<void> Function(String profileId)? deleteFiles,
     LockoutStore? lockoutStore,
+    BiometricService? biometric,
+    BiometricVault? biometricVault,
   })  : _store = lockoutStore ?? MemoryLockoutStore(),
+        _biometric = biometric,
+        _vault = biometricVault ?? MemoryBiometricVault(),
         _clock = clock ?? DateTime.now,
         _open = openDatabase ?? openProfileDatabase,
         _backup = backup ?? BackupService(),
@@ -105,6 +111,8 @@ class LocalAuthController {
   final BackupService _backup;
   final Future<void> Function(String profileId) _deleteFiles;
   final LockoutStore _store;
+  final BiometricService? _biometric;
+  final BiometricVault _vault;
   final Map<String, int> _failures = <String, int>{};
   final Map<String, DateTime> _lockedUntil = <String, DateTime>{};
   bool _loaded = false;
@@ -182,6 +190,56 @@ class LocalAuthController {
     final s = _requireSession();
     await _checkPin(s.identity.userId, oldPin);
     await (await _registry).changePin(s.identity.userId, oldPin, newPin);
+    // Keep biometric unlock working: it must present the NEW pin from now on.
+    if (await _vault.has(s.identity.userId)) {
+      await _vault.save(s.identity.userId, newPin);
+    }
+  }
+
+  // ---- biometric unlock (a shortcut for typing the PIN, never a bypass: see BiometricVault) ----
+
+  /// True when this device can do fingerprint / face unlock (hardware present and something enrolled).
+  Future<bool> biometricSupported() async => await _biometric?.isAvailable() ?? false;
+
+  /// True when this profile turned biometric unlock on and the device still supports it.
+  Future<bool> biometricEnabledFor(String profileId) async =>
+      await biometricSupported() && await _vault.has(profileId);
+
+  /// Turns biometric unlock on for the open profile. The PIN is checked first (same lockout as unlocking) and the person
+  /// must pass one biometric prompt, so a stranger holding an unlocked phone cannot enrol their own finger silently.
+  /// Returns false when the prompt was cancelled or failed (nothing is stored then).
+  Future<bool> enableBiometric(String pin) async {
+    final s = _requireSession();
+    final bio = _biometric;
+    if (bio == null || !await bio.isAvailable()) {
+      throw const ProfileException('Biometric unlock is not available on this device');
+    }
+    await _checkPin(s.identity.userId, pin);
+    if (!await bio.authenticate('Confirm to turn on biometric unlock')) return false;
+    await _vault.save(s.identity.userId, pin);
+    return true;
+  }
+
+  /// Turns biometric unlock off for the open profile.
+  Future<void> disableBiometric() => _vault.remove(_requireSession().identity.userId);
+
+  /// Unlocks [profile] with the device biometrics. Returns true when unlocked, false when the prompt was cancelled or
+  /// failed (the caller falls back to the PIN field). The stored PIN still goes through the normal wrong-PIN lockout,
+  /// so [PinLockedException] can be thrown. If the stored PIN no longer matches, biometric unlock is switched off and a
+  /// [ProfileException] asks for the PIN.
+  Future<bool> unlockWithBiometric(LocalProfile profile) async {
+    final bio = _biometric;
+    if (bio == null || !await biometricEnabledFor(profile.id)) return false;
+    if (!await bio.authenticate('Unlock BudgetMe')) return false;
+    final pin = await _vault.read(profile.id);
+    if (pin == null) return false;
+    try {
+      await unlock(profile, pin);
+      return true;
+    } on ProfileException {
+      await _vault.remove(profile.id);
+      throw const ProfileException('Biometric unlock was reset. Enter your PIN.');
+    }
   }
 
   /// Writes a backup of the open profile and returns the file to share.
@@ -212,6 +270,7 @@ class LocalAuthController {
     await _checkPin(s.identity.userId, pin);
     final id = s.identity.userId;
     await _ref.read(activeLocalSessionProvider.notifier).deactivate();
+    await _vault.remove(id);
     await (await _registry).remove(id);
     await _deleteFiles(id);
   }
@@ -228,4 +287,6 @@ class LocalAuthController {
 
 final Provider<LocalAuthController> localAuthControllerProvider =
     Provider<LocalAuthController>((ref) => LocalAuthController(ref,
-        lockoutStore: SecureLockoutStore(ref.watch(secureStorageProvider))));
+        lockoutStore: SecureLockoutStore(ref.watch(secureStorageProvider)),
+        biometric: ref.watch(biometricServiceProvider),
+        biometricVault: SecureBiometricVault(ref.watch(secureStorageProvider))));

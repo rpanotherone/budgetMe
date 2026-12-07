@@ -138,7 +138,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Reset code is invalid or expired'), findsNWidgets(2));
+    expect(find.text('Reset code is invalid or expired'), findsOneWidget); // on the code field
     expect(find.text('Reset Password'), findsNothing);
     expect(find.byType(TextField), findsNWidgets(2));
   });

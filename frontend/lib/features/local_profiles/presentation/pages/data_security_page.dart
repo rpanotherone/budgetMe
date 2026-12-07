@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:budgetme/core/local/backup/backup_models.dart';
 import 'package:budgetme/core/local/local_profile_providers.dart';
+import 'package:budgetme/core/local/local_providers.dart';
 import 'package:budgetme/core/local/profiles/profile_registry.dart';
 import 'package:budgetme/core/theme/bm_colors.dart';
 import 'package:budgetme/core/theme/bm_text_styles.dart';
@@ -26,6 +27,49 @@ class DataSecurityPage extends ConsumerStatefulWidget {
 
 class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
   bool _busy = false;
+  bool _bioSupported = false;
+  bool _bioOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadBiometric());
+  }
+
+  Future<void> _loadBiometric() async {
+    final auth = ref.read(localAuthControllerProvider);
+    final id = ref.read(activeLocalSessionProvider)?.identity.userId;
+    final supported = await auth.biometricSupported();
+    final on = supported && id != null && await auth.biometricEnabledFor(id);
+    if (!mounted) return;
+    setState(() {
+      _bioSupported = supported;
+      _bioOn = on;
+    });
+  }
+
+  Future<void> _toggleBiometric() async {
+    final auth = ref.read(localAuthControllerProvider);
+    if (_bioOn) {
+      await _run(() async {
+        await auth.disableBiometric();
+        _snack('Biometric unlock turned off.');
+      });
+    } else {
+      final pin = await _askPin(
+        title: 'Turn on biometric unlock?',
+        message: 'You will unlock with your fingerprint or face instead of typing the PIN. '
+            'The PIN keeps working. Enter it to confirm.',
+        action: 'Continue',
+      );
+      if (pin == null) return;
+      await _run(() async {
+        final ok = await auth.enableBiometric(pin);
+        _snack(ok ? 'Biometric unlock is on.' : 'Biometric check was cancelled.');
+      });
+    }
+    await _loadBiometric();
+  }
 
   void _snack(String message) {
     if (!mounted) return;
@@ -181,6 +225,19 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
                         subtitle: 'Replace this profile with a saved copy',
                         onTap: _busy ? null : () => unawaited(_restore()),
                       ),
+                      if (_bioSupported)
+                        BmSettingsTile(
+                          icon: Icons.fingerprint_rounded,
+                          iconColor: c.accent,
+                          title: 'Unlock with biometrics',
+                          subtitle: 'Fingerprint or face. Your PIN always works too',
+                          trailing: Switch(
+                            value: _bioOn,
+                            onChanged:
+                                _busy ? null : (_) => unawaited(_toggleBiometric()),
+                          ),
+                          onTap: _busy ? null : () => unawaited(_toggleBiometric()),
+                        ),
                       BmSettingsTile(
                         icon: Icons.pin_outlined,
                         iconColor: c.accent,

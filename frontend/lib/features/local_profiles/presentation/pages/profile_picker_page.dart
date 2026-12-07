@@ -29,6 +29,7 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
   final TextEditingController _pin2 = TextEditingController();
   String? _error;
   bool _busy = false;
+  bool _bioAvailable = false;
 
   @override
   void dispose() {
@@ -43,10 +44,44 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
       _selected = selected;
       _creating = creating;
       _error = null;
+      _bioAvailable = false;
       _name.clear();
       _pin.clear();
       _pin2.clear();
     });
+    if (selected != null) unawaited(_prepareBiometric(selected));
+  }
+
+  /// Offers biometric unlock for the chosen profile when it was turned on and the device supports it: the prompt is
+  /// shown once automatically, and the button stays for another try. The PIN field is always there as the fallback.
+  Future<void> _prepareBiometric(LocalProfile profile) async {
+    final enabled =
+        await ref.read(localAuthControllerProvider).biometricEnabledFor(profile.id);
+    if (!mounted || _selected?.id != profile.id || !enabled) return;
+    setState(() => _bioAvailable = true);
+    await _unlockWithBiometric();
+  }
+
+  Future<void> _unlockWithBiometric() async {
+    final profile = _selected;
+    if (profile == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ok =
+          await ref.read(localAuthControllerProvider).unlockWithBiometric(profile);
+      // On success the router leaves this page; on cancel/failure the PIN field takes over.
+      if (!ok && mounted) setState(() => _busy = false);
+    } on PinLockedException catch (e) {
+      _setError(e.toString());
+    } on ProfileException catch (e) {
+      _setError(e.message);
+      if (mounted) setState(() => _bioAvailable = false);
+    } catch (_) {
+      _setError('Could not open this profile on this device.');
+    }
   }
 
   Future<void> _submit() async {
@@ -221,6 +256,15 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
           loading: _busy,
           onPressed: _busy ? null : () => unawaited(_submit()),
         ),
+        if (!creating && _bioAvailable) ...<Widget>[
+          const SizedBox(height: 8),
+          BmButton(
+            label: 'Use biometrics',
+            icon: Icons.fingerprint_rounded,
+            variant: BmButtonVariant.secondary,
+            onPressed: _busy ? null : () => unawaited(_unlockWithBiometric()),
+          ),
+        ],
         if (canCancel) ...<Widget>[
           const SizedBox(height: 8),
           BmButton(
