@@ -9,6 +9,7 @@ import com.spenticals.infrastructure.notification.email.SelfHostedEmailClient;
 import com.spenticals.infrastructure.notification.push.NoopPushNotificationGateway;
 import com.spenticals.infrastructure.notification.push.PushNotificationGateway;
 import com.spenticals.infrastructure.notification.sms.NoopSmsGateway;
+import com.spenticals.infrastructure.notification.sms.SelfHostedSmsGateway;
 import com.spenticals.infrastructure.notification.sms.SmsGateway;
 import com.spenticals.infrastructure.notification.whatsapp.NoopWhatsappGateway;
 import com.spenticals.infrastructure.notification.whatsapp.WhatsappGateway;
@@ -54,6 +55,15 @@ public class IntegrationConfig {
         String provider = properties.getNotification().getSms().getProvider();
         if (isDisabled(provider)) {
             return new NoopSmsGateway();
+        }
+        if ("selfhosted".equalsIgnoreCase(provider)) {
+            SpenticalsProperties.Sms sms = properties.getNotification().getSms();
+            if (isBlank(sms.getBaseUrl()) || isBlank(sms.getApiKey())) {
+                throw new IllegalStateException(
+                        "sms provider 'selfhosted' needs SMS_SERVICE_URL and SMS_SERVICE_API_KEY");
+            }
+            return new SelfHostedSmsGateway(sms.getBaseUrl(), sms.getApiKey(), sms.getConnectTimeoutMs(),
+                    sms.getReadTimeoutMs());
         }
         throw unsupportedProvider("sms", provider);
     }

@@ -6,4 +6,9 @@ public class NoopSmsGateway implements SmsGateway {
     public void send(String phoneNumber, String message) {
         throw new UnsupportedOperationException("SMS provider is disabled");
     }
+
+    @Override
+    public boolean enabled() {
+        return false;
+    }
 }

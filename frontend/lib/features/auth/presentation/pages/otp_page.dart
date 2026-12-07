@@ -200,13 +200,13 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             Text('Enter the code', style: context.bmText.pageTitle),
             const SizedBox(height: 4),
             Text(
-              'Enter your registered email or phone and request a one-time code.',
+              'Enter your registered email and request a one-time code.',
               style: context.bmText.caption,
             ),
             const SizedBox(height: 20),
             BmTextField(
               controller: _destinationController,
-              label: 'Email or phone',
+              label: 'Email address',
               hint: 'you@example.com',
               icon: Icons.mail_rounded,
               autofillHints: const <String>[AutofillHints.username],
@@ -226,7 +226,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             else
               BmButton(
                 label: _loading ? 'Sending...' : 'Send OTP',
-                icon: Icons.sms_rounded,
+                icon: Icons.mark_email_read_rounded,
                 onPressed: _loading || _resendWait ? null : _sendOtp,
               ),
             const SizedBox(height: 18),

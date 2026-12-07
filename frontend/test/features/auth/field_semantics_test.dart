@@ -47,7 +47,7 @@ void main() {
   testWidgets('otp form', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpPage(tester, const OtpPage(), repo);
-    expectLabelled(tester, ['Email or phone', 'Verification code']);
+    expectLabelled(tester, ['Email address', 'Verification code']);
     handle.dispose();
   });
 }

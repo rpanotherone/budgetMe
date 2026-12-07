@@ -543,6 +543,16 @@ public class SpenticalsProperties {
         private String provider = "disabled";
         private String apiKey;
         private String senderId;
+        private String baseUrl;
+        private int connectTimeoutMs = 2000;
+        private int readTimeoutMs = 10000;
+
+        public String getBaseUrl() { return baseUrl; }
+        public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
+        public int getConnectTimeoutMs() { return connectTimeoutMs; }
+        public void setConnectTimeoutMs(int v) { this.connectTimeoutMs = v; }
+        public int getReadTimeoutMs() { return readTimeoutMs; }
+        public void setReadTimeoutMs(int v) { this.readTimeoutMs = v; }
 
         public String getProvider() {
             return provider;

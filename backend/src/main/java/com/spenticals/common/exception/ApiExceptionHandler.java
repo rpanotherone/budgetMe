@@ -106,6 +106,15 @@ public class ApiExceptionHandler {
                 .body(ApiResponse.failure("We could not send the email right now. Please try again shortly."));
     }
 
+    @ExceptionHandler(com.spenticals.infrastructure.notification.sms.SmsDeliveryException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSmsDelivery(
+            com.spenticals.infrastructure.notification.sms.SmsDeliveryException ex) {
+        LoggerFactory.getLogger(ApiExceptionHandler.class).error("SMS provider unavailable");
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.failure("We could not send the text message right now. Please try again shortly."));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadable(HttpMessageNotReadableException ex) {
         return ResponseEntity.badRequest().body(ApiResponse.failure("Malformed request body"));

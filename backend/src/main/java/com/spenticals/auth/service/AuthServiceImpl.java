@@ -79,6 +79,8 @@ public class AuthServiceImpl implements AuthService {
 
     /** Optional (setter-injected like audit): null or disabled = the OTP is not emailed (dev codes / tests). */
     private EmailClient emailClient;
+    /** Optional like emailClient: null or disabled = phone codes are not texted (dev codes / tests). */
+    private com.spenticals.infrastructure.notification.sms.SmsGateway smsGateway;
     /** Sends password-reset emails off the request thread so response time never depends on account existence. */
     private java.util.concurrent.Executor mailExecutor = newMailExecutor();
 
@@ -99,6 +101,15 @@ public class AuthServiceImpl implements AuthService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setAudit(SecurityAuditService audit) {
         this.audit = audit;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSmsGateway(com.spenticals.infrastructure.notification.sms.SmsGateway smsGateway) {
+        this.smsGateway = smsGateway;
+    }
+
+    private boolean smsEnabled() {
+        return smsGateway != null && smsGateway.enabled();
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -235,7 +246,23 @@ public class AuthServiceImpl implements AuthService {
      * not depend on whether an account exists (send-otp never looks accounts up), so surfacing the 503 leaks nothing.
      */
     private void deliverOtp(String destination, String otp, String digest) {
-        if (emailClient == null || !emailClient.enabled() || !destination.contains("@")) {
+        if (!destination.contains("@")) {
+            if (!smsEnabled()) {
+                return;
+            }
+            try {
+                smsGateway.send(destination, OtpSmsTemplate.verification(otp, OTP_TTL));
+            } catch (RuntimeException e) {
+                verificationCodeStore.removeIfEquals(OTP_PREFIX + destination, digest);
+                verificationCodeStore.remove(OTP_COOLDOWN_PREFIX + destination);
+                org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
+                        .error("OTP SMS delivery failed: {}", e.getClass().getSimpleName());
+                throw e instanceof com.spenticals.infrastructure.notification.sms.SmsDeliveryException ? e
+                        : new com.spenticals.infrastructure.notification.sms.SmsDeliveryException("OTP SMS delivery failed", e);
+            }
+            return;
+        }
+        if (emailClient == null || !emailClient.enabled()) {
             return;
         }
         try {
@@ -368,7 +395,7 @@ public class AuthServiceImpl implements AuthService {
         String otp = null;
         boolean tokenStored = false;
         try {
-            if (eligible != null && email) {
+            if (eligible != null && (email || smsEnabled())) {
                 // Email flow: the emailed OTP is the credential. The reset token is minted only after it is verified
                 // (verifyPasswordResetOtp), so it never exists before the mailbox owner proves access.
                 otp = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(1_000_000));
@@ -400,13 +427,18 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void sendResetOtpAsync(String destination, String otp) {
+        boolean toEmail = destination.contains("@");
         EmailClient client = emailClient;
-        if (client == null || !client.enabled()) {
+        if (toEmail ? (client == null || !client.enabled()) : !smsEnabled()) {
             return;
         }
         try {
             mailExecutor.execute(() -> {
                 try {
+                    if (!toEmail) {
+                        smsGateway.send(destination, OtpSmsTemplate.passwordReset(otp, OTP_TTL));
+                        return;
+                    }
                     OtpEmailTemplate.Message mail = OtpEmailTemplate.passwordReset(otp, OTP_TTL);
                     client.send(destination, mail.subject(), mail.text(), mail.html());
                 } catch (RuntimeException e) {

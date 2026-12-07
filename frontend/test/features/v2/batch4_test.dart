@@ -43,7 +43,7 @@ void main() {
     drainOverflow(tester);
     expect(find.text('Enter the code'), findsOneWidget);
     expect(find.text('Verify your login'), findsNothing);
-    expect(find.text('Email or phone'), findsWidgets);
+    expect(find.text('Email address'), findsWidgets);
   });
 
 }
