@@ -1,3 +1,4 @@
+import 'package:spenticals/features/legal/presentation/pages/privacy_policy_page.dart';
 import 'package:spenticals/core/local/local_providers.dart';
 import 'package:spenticals/core/ui/coming_soon_page.dart';
 import 'package:spenticals/features/auth/presentation/pages/forgot_password_page.dart';
@@ -65,6 +66,10 @@ String? resolveRedirect({
   String? from,
   bool localMode = false,
 }) {
+  // The privacy policy is readable in every state (signed out, locked, loading).
+  if (location == '/privacy') {
+    return null;
+  }
   if (localMode) {
     // Local-first: no onboarding or server auth. Signed in = an unlocked profile; everything else is the picker.
     if (!authenticated) {
@@ -249,6 +254,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/transactions',
         name: 'transactions',
         builder: (context, state) => const TransactionsPage(),
+      ),
+      GoRoute(
+        path: '/privacy',
+        name: 'privacy',
+        builder: (context, state) => const PrivacyPolicyPage(),
       ),
       GoRoute(
         path: '/sync-status',

@@ -114,7 +114,7 @@ spenticals:
       connect-timeout-ms: ${EMAIL_SERVICE_CONNECT_TIMEOUT_MS:2000}
       read-timeout-ms: ${EMAIL_SERVICE_READ_TIMEOUT_MS:5000}
       retries: ${EMAIL_SERVICE_RETRIES:2}
-      from-address: ${EMAIL_FROM_ADDRESS:noreply@spenticals.local}
+      from-address: ${EMAIL_FROM_ADDRESS:support@spenticals.com}
       host: ${SMTP_HOST:}
       port: ${SMTP_PORT:587}
       username: ${SMTP_USERNAME:}

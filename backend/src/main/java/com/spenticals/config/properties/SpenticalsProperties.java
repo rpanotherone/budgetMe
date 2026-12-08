@@ -436,7 +436,7 @@ public class SpenticalsProperties {
 
     public static class Email {
         private String provider = "disabled";
-        private String fromAddress = "noreply@spenticals.local";
+        private String fromAddress = "support@spenticals.com";
         private String host;
         private int port = 587;
         private String username;

@@ -194,14 +194,14 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Envelopes and icons',
                           onTap: () => context.push('/categories'),
                         ),
-                        BmSettingsTile(
+                        if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.account_balance_rounded,
                           iconColor: context.bm.chartBlue,
                           title: 'Loans & EMIs',
                           subtitle: 'Borrowed, lent, EMIs',
                           onTap: () => context.push('/loans'),
                         ),
-                        BmSettingsTile(
+                        if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.trending_up_rounded,
                           iconColor: context.bm.success,
                           title: 'Investments',
@@ -211,11 +211,12 @@ class _ProfileContent extends ConsumerWidget {
                         BmSettingsTile(
                           icon: Icons.groups_rounded,
                           iconColor: context.bm.accent,
-                          title: 'Groups & splits',
+                          title: showUnfinishedControls ? 'Groups & splits' : 'Groups',
                           subtitle: 'Shared expenses',
                           onTap: () => context.push('/groups'),
+                          showDivider: showUnfinishedControls,
                         ),
-                        BmSettingsTile(
+                        if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.event_repeat_rounded,
                           iconColor: context.bm.amber,
                           title: 'Recurring & bills',
@@ -226,6 +227,7 @@ class _ProfileContent extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (showUnfinishedControls) ...<Widget>[
                   const SizedBox(height: 18),
                   const _SectionLabel('Tools'),
                   BmCard(
@@ -264,6 +266,7 @@ class _ProfileContent extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  ],
                   const SizedBox(height: 18),
                   const _SectionLabel('App'),
                   BmCard(
@@ -280,6 +283,13 @@ class _ProfileContent extends ConsumerWidget {
                           onTap: () => showAppearanceSheet(context),
                         ),
                         BmSettingsTile(
+                          icon: Icons.privacy_tip_outlined,
+                          iconColor: context.bm.accent,
+                          title: 'Privacy policy',
+                          subtitle: 'What stays on your device',
+                          onTap: () => context.push('/privacy'),
+                        ),
+                        if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.notifications_rounded,
                           iconColor: context.bm.success,
                           title: 'Notifications',
@@ -294,7 +304,7 @@ class _ProfileContent extends ConsumerWidget {
                             subtitle: 'Back up, restore, change PIN',
                             onTap: () => context.push('/data-security'),
                           )
-                        else
+                        else if (showUnfinishedControls)
                           BmSettingsTile(
                             icon: Icons.sync_rounded,
                             iconColor: context.bm.accent,
@@ -307,19 +317,19 @@ class _ProfileContent extends ConsumerWidget {
                           iconColor: context.bm.accent,
                           title: 'Currency',
                           subtitle: user.preferredCurrency ?? 'INR',
-                          onTap: comingSoon(context, 'Currency settings'),
+                          onTap: showUnfinishedControls ? comingSoon(context, 'Currency settings') : null,
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,
                           iconColor: context.bm.amber,
                           title: 'Language',
                           subtitle: user.locale ?? 'en-IN',
-                          onTap: comingSoon(context, 'Language settings'),
-                          showDivider: false,
+                          onTap: showUnfinishedControls ? comingSoon(context, 'Language settings') : null,
                         ),
                       ],
                     ),
                   ),
+                  if (showUnfinishedControls) ...<Widget>[
                   const SizedBox(height: 18),
                   const _SectionLabel('Security'),
                   BmCard(
@@ -343,6 +353,7 @@ class _ProfileContent extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  ],
                   const SizedBox(height: 18),
                   BmButton(
                     label: 'Sign Out',

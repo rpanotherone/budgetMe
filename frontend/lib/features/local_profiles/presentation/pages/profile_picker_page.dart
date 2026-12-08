@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'dart:async';
 
 import 'package:spenticals/core/local/local_profile_providers.dart';
@@ -278,6 +279,10 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
           'The PIN guards the app on this device. Keep it safe: it cannot be recovered.',
           textAlign: TextAlign.center,
           style: text.caption,
+        ),
+        TextButton(
+          onPressed: () => context.push('/privacy'),
+          child: const Text('Privacy policy'),
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
@@ -219,7 +220,7 @@ class _BudgetPlanPageState extends ConsumerState<BudgetPlanPage> {
       actions: <Widget>[
         BmPill(label: 'Monthly', color: context.bm.accent),
         // v2 (design/v2/Budget): Reports lives on the Budget header.
-        BmIconAction(
+        if (showUnfinishedControls) BmIconAction(
           icon: Icons.bar_chart_rounded,
           tooltip: 'Reports',
           onPressed: () => context.push('/reports'),

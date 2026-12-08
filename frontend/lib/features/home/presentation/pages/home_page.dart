@@ -1,3 +1,4 @@
+import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:spenticals/core/formatting/money.dart';
 import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:spenticals/core/theme/app_radius.dart';
@@ -323,7 +324,7 @@ class _HomeHeader extends ConsumerWidget {
                 ),
               ),
               // No unread dot: notifications are not wired yet, so there is no real count to show.
-              BmTap(
+              if (showUnfinishedControls) BmTap(
                 label: 'Notifications',
                 onTap: () => context.push('/notifications'),
                 borderRadius: BorderRadius.circular(24),
@@ -1164,13 +1165,13 @@ class _QuickActions extends StatelessWidget {
         onTap: canWrite ? () => context.push('/add-expense?type=income') : null,
         note: canWrite ? null : 'View only',
       ),
-      const _QuickAction(
+      if (showUnfinishedControls) const _QuickAction(
         icon: Icons.call_split_rounded,
         label: 'Split',
         tone: BmTone.accent,
         note: soon,
       ),
-      const _QuickAction(
+      if (showUnfinishedControls) const _QuickAction(
         icon: Icons.event_repeat_rounded,
         label: 'Bills',
         tone: BmTone.amber,

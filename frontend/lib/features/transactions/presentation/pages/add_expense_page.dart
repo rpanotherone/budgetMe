@@ -1,3 +1,4 @@
+import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:spenticals/core/formatting/money.dart';
 import 'package:spenticals/core/theme/app_radius.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
@@ -328,17 +329,19 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             onTap: _pickDate,
           ),
           const SizedBox(height: 16),
-          const _ComingSoonControl(
-            icon: Icons.refresh_rounded,
-            label: 'Recurring',
-          ),
-          const SizedBox(height: 10),
-          const _ComingSoonControl(
-            icon: Icons.photo_camera_rounded,
-            label: 'Add receipt (photo or PDF)',
-            dashed: true,
-          ),
-          const SizedBox(height: 20),
+          if (showUnfinishedControls) ...<Widget>[
+            const _ComingSoonControl(
+              icon: Icons.refresh_rounded,
+              label: 'Recurring',
+            ),
+            const SizedBox(height: 10),
+            const _ComingSoonControl(
+              icon: Icons.photo_camera_rounded,
+              label: 'Add receipt (photo or PDF)',
+              dashed: true,
+            ),
+            const SizedBox(height: 20),
+          ],
           BmButton(
             label: _saving
                 ? 'Saving...'

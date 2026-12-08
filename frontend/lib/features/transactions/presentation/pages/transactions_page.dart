@@ -1,3 +1,4 @@
+import 'package:spenticals/core/ui/coming_soon.dart';
 import 'dart:async';
 
 import 'package:spenticals/core/formatting/money.dart';
@@ -99,7 +100,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final header = BmPageHeader(
       title: 'Activity',
       actions: <Widget>[
-        BmIconAction(
+        if (showUnfinishedControls) BmIconAction(
           icon: Icons.download_rounded,
           tooltip: 'Export transactions',
           onPressed: () => context.push('/export'),
