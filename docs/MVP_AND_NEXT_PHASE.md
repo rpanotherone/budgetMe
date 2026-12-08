@@ -2,6 +2,9 @@
 
 Agreed with the owner on 2026-11-30. Module numbers match `PROGRESS_TRACKER.md`.
 
+> **Changed 2026-12-09:** offline and online profiles, with upgrade from offline to online. See
+> `PROFILE_MODES_PLAN.md`. It replaces module 13 (offline sync) as planned here.
+
 ## 1. MVP (what we ship first)
 A person can sign in, belong to a group, set a monthly budget by category, record spending and see what is left.
 

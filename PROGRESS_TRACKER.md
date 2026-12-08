@@ -123,6 +123,9 @@ Flow per module/feature: Designer designs -> CTO approves the design -> Frontend
 | 2026-11-30 | Transactions D6: optimistic concurrency with a NEW `version` column (JPA `@Version`, starts at 0), not `sync_version` (reserved for offline sync, module 13); PATCH must send `version`, mismatch 409; `type` cannot be changed. | Keeps the sync column free for module 13. |
 | 2026-11-30 | Transactions D7: list is paged (default 20, max 100, 400 outside), sorted `txn_date desc, id desc`, with whole-filtered-set totals (one grouped query) and day totals for the dates on the page; `GET /transactions/summary?from&to` gives totals by type and effective category. `is_recurring`, `recurrence_rule`, `receipt_url`, `sync_*` ignored on write, returned null/false. | Serves the Activity and Add expense screens, Home and Reports; reserved columns belong to modules 8, 10, 13. |
 
+## Plan change - 2026-12-09: offline and online profiles
+Owner decision: each profile is **offline** (data on the phone) or **online** (verified email, server-only, no offline sync). Online gets all features; offline can upgrade to online at any time. Plan only, nothing built: `docs/PROFILE_MODES_PLAN.md`. Replaces the planned sync module (13).
+
 ## UI redesign v2 (branch `feature/ui-redesign-v2`) - READY FOR OWNER REVIEW, not merged
 - Scope: new bottom nav; 5 new mock-backed screens (Group split, Recurring, Rules, Insights, Receipt); restyle of Home, Activity, Budget, Add expense, Profile, Loans, Reports, Notifications, Categories, Icon manager, Investments, Export, Sync and light touches on Login, Onboarding, OTP, Forgot password. Mockups: `design/v2/`.
 - Testing: 5 rounds by the UI tester (`UI_TEST_REPORT_v2.md`). Round 5: analyze 4 info only, 703 tests passed / 1 skipped, web build OK, 230/230 on the route matrix (320x568 at 2.0x and 360x740, light and dark). All Critical/High/Medium bugs closed.

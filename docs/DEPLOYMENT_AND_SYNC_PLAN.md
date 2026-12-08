@@ -6,6 +6,10 @@ after a loss). This document covers the cloud, the sync feature, the release pat
 
 Items marked **DECISION** need an answer from the owner before the step that depends on them.
 
+> **Changed 2026-12-09:** profiles are now either offline or online, and online profiles are server-only. See
+> `PROFILE_MODES_PLAN.md`. The sync design below (sections 3.2 to 3.5, and the sync phases in section 6) is no longer
+> planned. Sections 4 (cloud) and 5 (store release) still apply.
+
 ## 1. Where we are today
 
 | Area | State |
