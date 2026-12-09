@@ -3,6 +3,7 @@ import 'package:spenticals/core/local/db/app_database.dart';
 import 'package:spenticals/features/budgets/data/local_plans_repository.dart';
 import 'package:spenticals/features/categories/data/local_categories_repository.dart';
 import 'package:spenticals/features/home/data/local_dashboard_repository.dart';
+import 'package:spenticals/features/loans/data/local_loans_repository.dart';
 import 'package:spenticals/features/recurring/data/local_recurring_repository.dart';
 import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
@@ -121,3 +122,6 @@ final Provider<LocalRecurringRepository> localRecurringRepositoryProvider =
           _requireSession(ref).database,
           ref.watch(localTransactionsRepositoryProvider),
         ));
+
+final Provider<LocalLoansRepository> localLoansRepositoryProvider =
+    Provider<LocalLoansRepository>((ref) => LocalLoansRepository(_requireSession(ref).database));

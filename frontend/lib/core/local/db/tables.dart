@@ -133,3 +133,27 @@ class RecurringRules extends Table with SyncColumns {
   /// Day of the newest entry created for this rule (`YYYY-MM-DD`); null before the first one.
   TextColumn get lastCreated => text().nullable()();
 }
+
+/// Money borrowed or lent. The balance is the amount minus the repayments (nothing is accrued).
+@DataClassName('LoanRow')
+class Loans extends Table with SyncColumns {
+  TextColumn get groupId => text()();
+
+  /// `BORROWED` or `LENT`.
+  TextColumn get direction => text()();
+  TextColumn get name => text()();
+  IntColumn get principalPaise => integer()();
+  RealColumn get interestRate => real().nullable()();
+  IntColumn get emiPaise => integer().nullable()();
+  TextColumn get startDate => text()();
+  TextColumn get dueDate => text().nullable()();
+  TextColumn get note => text().nullable()();
+}
+
+@DataClassName('LoanPaymentRow')
+class LoanPayments extends Table with SyncColumns {
+  TextColumn get loanId => text()();
+  IntColumn get amountPaise => integer()();
+  TextColumn get paidOn => text()();
+  TextColumn get note => text().nullable()();
+}

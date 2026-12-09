@@ -1,9 +1,6 @@
 import 'package:spenticals/core/security/secure_storage_provider.dart';
-import 'package:spenticals/features/exports/presentation/pages/export_page.dart';
 import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
-import 'package:spenticals/features/loans/presentation/pages/loans_page.dart';
 import 'package:spenticals/features/notifications/presentation/pages/notifications_page.dart';
-import 'package:spenticals/features/reports/presentation/pages/reports_page.dart';
 import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
@@ -38,13 +35,7 @@ void main() {
         tester, find.byTooltip('Add investment'), 'Add investment');
     await expectSoon(
         tester, find.bySemanticsLabel('Holding details'), 'Holding details');
-    await pumpAppPage(tester, '/loans', const LoansPage(),
-        size: const Size(430, 2400));
-    await expectSoon(tester, find.byTooltip('Add loan'), 'Add loan');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Loan details'), 'Loan details');
-    await expectSoon(
-        tester, find.bySemanticsLabel('Record Repayment'), 'Record Repayment');
+
   });
 
   testWidgets('Notifications and Sync', (tester) async {

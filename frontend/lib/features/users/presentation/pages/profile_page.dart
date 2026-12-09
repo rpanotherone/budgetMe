@@ -194,11 +194,11 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Envelopes and icons',
                           onTap: () => context.push('/categories'),
                         ),
-                        if (showUnfinishedControls) BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.account_balance_rounded,
                           iconColor: context.bm.chartBlue,
                           title: 'Loans & EMIs',
-                          subtitle: 'Borrowed, lent, EMIs',
+                          subtitle: 'Borrowed and lent',
                           onTap: () => context.push('/loans'),
                         ),
                         if (showUnfinishedControls) BmSettingsTile(
@@ -216,13 +216,13 @@ class _ProfileContent extends ConsumerWidget {
                             title: showUnfinishedControls ? 'Groups & splits' : 'Groups',
                             subtitle: 'Shared expenses',
                             onTap: () => context.push('/groups'),
-                            showDivider: showUnfinishedControls,
+                            showDivider: true,
                           ),
-                        if (showUnfinishedControls) BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.event_repeat_rounded,
                           iconColor: context.bm.amber,
-                          title: 'Recurring & bills',
-                          subtitle: 'Upcoming payments',
+                          title: 'Recurring',
+                          subtitle: 'Rent, salary, subscriptions',
                           onTap: () => context.push('/recurring'),
                           showDivider: false,
                         ),

@@ -23,6 +23,8 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
       final allocations = await (db.select(db.budgetAllocations)..where((a) => a.deletedAt.isNull())).get();
       final transactions = await (db.select(db.transactions)..where((t) => t.deletedAt.isNull())).get();
       final rules = await (db.select(db.recurringRules)..where((r) => r.deletedAt.isNull())).get();
+      final loans = await (db.select(db.loans)..where((l) => l.deletedAt.isNull())).get();
+      final payments = await (db.select(db.loanPayments)..where((p) => p.deletedAt.isNull())).get();
       return <String, Object?>{
         'categories': <Object?>[
           for (final c in categories)
@@ -77,6 +79,29 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
               'startDate': r.startDate,
               'endDate': r.endDate,
               'lastCreated': r.lastCreated,
+            },
+        ],
+        'loans': <Object?>[
+          for (final l in loans)
+            <String, Object?>{
+              'id': l.id,
+              'loan': <String, Object?>{
+                'direction': l.direction,
+                'name': l.name,
+                'principal': _rupees(l.principalPaise),
+                'interestRate': l.interestRate,
+                'emi': l.emiPaise == null ? null : _rupees(l.emiPaise!),
+                'startDate': l.startDate,
+                'dueDate': l.dueDate,
+                'note': l.note,
+              },
+              'payments': <Object?>[
+                for (final p in payments.where((p) => p.loanId == l.id))
+                  <String, Object?>{
+                    'id': p.id,
+                    'payment': <String, Object?>{'amount': _rupees(p.amountPaise), 'paidOn': p.paidOn, 'note': p.note},
+                  },
+              ],
             },
         ],
         'transactions': <Object?>[

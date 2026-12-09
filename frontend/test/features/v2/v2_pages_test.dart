@@ -9,8 +9,6 @@ import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spenticals/features/loans/data/loans_repository.dart';
-import 'package:spenticals/features/loans/presentation/pages/loans_page.dart';
 import 'package:spenticals/core/mock/v2_mock_repositories.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
@@ -92,34 +90,6 @@ void main() {
     expect(router.canPop(), isTrue);
   });
 
-  testWidgets('loans: list comes from the loans repository', (tester) async {
-    await pumpAppPage(tester, '/loans', const LoansPage(),
-        size: const Size(430, 2000),
-        overrides: [loansRepositoryProvider.overrideWithValue(_OneLoan())]);
-    drainOverflow(tester);
-    expect(find.text('Test Loan'), findsWidgets); // row + Next EMIs
-    expect(find.text('Ramesh friend'), findsNothing);
-    expect(find.text('₹1,000'), findsWidgets); // outstanding card total
-  });
-
-  testWidgets('loans (v2): total outstanding card and per-loan progress',
-      (tester) async {
-    await pumpAppPage(tester, '/loans', const LoansPage(),
-        size: const Size(430, 2400));
-    drainOverflow(tester);
-    expect(find.text('Total outstanding'), findsOneWidget);
-    // R3-1: 16,10,000 + 2,32,000 + 25,000 + 12,500 (lent money excluded).
-    expect(find.text('₹18,79,500'), findsWidgets);
-    expect(find.text('₹2,22,500'), findsNothing);
-    // 15,000 + 7,400 = 22,400 of 68,000 income.
-    expect(find.textContaining('EMIs this month ₹22,400 · 33% of income'),
-        findsOneWidget);
-    expect(find.text('Paid 38 of 240 EMIs'), findsWidgets);
-    expect(find.text('₹18,000'), findsOneWidget); // owed to me, computed
-    expect(find.text('Next EMIs'.toUpperCase()), findsOneWidget); // EMI card kept
-    expect(find.text('Record Repayment'), findsOneWidget);
-  });
-
   testWidgets('receipt: Use details on a deep link (empty stack) goes Home',
       (tester) async {
     await pumpAppPage(tester, '/receipt', const ReceiptPage());
@@ -189,19 +159,6 @@ void main() {
   }
 }
 
-class _OneLoan implements LoansRepository {
-  @override
-  Future<List<Loan>> activeLoans() async => const <Loan>[
-        Loan(
-            name: 'Test Loan',
-            detail: '1% | 2 EMIs left',
-            outstanding: 1000,
-            emi: 500,
-            dueInDays: 2,
-            icon: Icons.account_balance_rounded,
-            tone: BmTone.danger),
-      ];
-}
 
 class _OddSplit4 implements GroupSplitRepository {
   @override

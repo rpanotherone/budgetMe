@@ -27,6 +27,8 @@ const Uuid _uuid = Uuid();
     BudgetAllocations,
     Transactions,
     RecurringRules,
+    Loans,
+    LoanPayments,
     ChangeLog,
   ],
 )
@@ -42,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   final SeedProfile seed;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +59,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(recurringRules);
             await customStatement(
                 'CREATE INDEX idx_recurring_group ON recurring_rules (group_id) WHERE deleted_at IS NULL');
+          }
+          if (from < 3) {
+            await m.createTable(loans);
+            await m.createTable(loanPayments);
           }
         },
         beforeOpen: (OpeningDetails details) async {

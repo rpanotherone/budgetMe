@@ -143,7 +143,7 @@ void main() {
         'Loans & EMIs',
         'Investments',
         'Groups & splits',
-        'Recurring & bills',
+        'Recurring',
         'Insights',
         'Reports',
         'Rules',

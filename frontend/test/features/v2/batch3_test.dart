@@ -1,5 +1,4 @@
 import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
-import 'package:spenticals/features/exports/presentation/pages/export_page.dart';
 import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

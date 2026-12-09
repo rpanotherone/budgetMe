@@ -1,91 +1,9 @@
 import 'package:spenticals/core/theme/bm_colors.dart';
-import 'package:spenticals/features/investments/data/investments_repository.dart';
-import 'package:spenticals/features/loans/data/loans_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Repository interfaces + mock implementations for the v2 screens whose backend modules do not exist yet
 /// (recurring bills, receipts, rules, insights, group splits). No endpoints are assumed: swap the provider override
 /// for a real implementation when the module ships. Data mirrors design/v2 mockups.
-
-// ---------------------------------------------------------------- Recurring
-
-class RecurringBill {
-  const RecurringBill({
-    required this.name,
-    required this.frequency,
-    required this.amount,
-    required this.dueInDays,
-    required this.status,
-    required this.tone,
-    this.estimate = false,
-  });
-
-  final String name;
-  final String frequency;
-  final double amount;
-  final int dueInDays;
-  final String status;
-  final BmTone tone;
-  final bool estimate;
-}
-
-abstract class RecurringRepository {
-  Future<List<RecurringBill>> upcoming();
-}
-
-class MockRecurringRepository implements RecurringRepository {
-  const MockRecurringRepository();
-
-  @override
-  Future<List<RecurringBill>> upcoming() async {
-    // R3-2: loan EMIs come from the shared mock loan list, so Loans and Recurring agree.
-    final emis = <RecurringBill>[
-      for (final l in mockLoans)
-        if (!l.lent && l.emi > 0 && l.dueInDays != null)
-          RecurringBill(
-              name: '${l.name} EMI',
-              frequency: 'Monthly · auto-debit',
-              amount: l.emi,
-              dueInDays: l.dueInDays!,
-              status: l.dueInDays == 1 ? 'Tomorrow' : 'Scheduled',
-              tone: l.dueInDays! <= 3 ? BmTone.amber : BmTone.success),
-    ];
-    return <RecurringBill>[..._otherBills, ...emis]
-      ..sort((a, b) => a.dueInDays.compareTo(b.dueInDays));
-  }
-
-  static const List<RecurringBill> _otherBills = <RecurringBill>[
-        RecurringBill(
-            name: 'Netflix',
-            frequency: 'Monthly · card',
-            amount: 649,
-            dueInDays: 4,
-            status: 'In 4 days',
-            tone: BmTone.accent),
-        RecurringBill(
-            name: 'BESCOM Bill',
-            frequency: 'Monthly · varies',
-            amount: 1850,
-            dueInDays: 5,
-            status: 'Estimate',
-            tone: BmTone.blue,
-            estimate: true),
-        RecurringBill(
-            name: 'SIP — Index fund',
-            frequency: 'Monthly',
-            amount: mockMutualFundSip,
-            dueInDays: 5,
-            status: 'Scheduled',
-            tone: BmTone.success),
-      ];
-}
-
-final Provider<RecurringRepository> recurringRepositoryProvider =
-    Provider<RecurringRepository>((ref) => const MockRecurringRepository());
-
-final FutureProvider<List<RecurringBill>> recurringBillsProvider =
-    FutureProvider<List<RecurringBill>>(
-        (ref) => ref.watch(recurringRepositoryProvider).upcoming());
 
 // ---------------------------------------------------------------- Rules
 

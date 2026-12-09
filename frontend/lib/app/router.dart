@@ -25,6 +25,7 @@ import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:spenticals/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
+import 'package:spenticals/features/loans/presentation/pages/loan_form_page.dart';
 import 'package:spenticals/features/loans/presentation/pages/loans_page.dart';
 import 'package:spenticals/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:spenticals/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -285,7 +286,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/loans',
         name: 'loans',
-        builder: (context, state) => _gated('Loans', const LoansPage()),
+        builder: (context, state) => const LoansPage(),
+      ),
+      GoRoute(
+        path: '/loans/new',
+        name: 'loan-new',
+        builder: (context, state) => const LoanFormPage(),
       ),
       GoRoute(
         path: '/groups',

@@ -1,349 +1,262 @@
-import 'package:spenticals/core/formatting/money.dart';
-import 'package:spenticals/core/widgets/states/bm_states.dart';
-import 'package:spenticals/features/loans/data/loans_repository.dart';
-import 'package:spenticals/core/theme/bm_colors.dart';
-import 'package:spenticals/core/theme/bm_text_styles.dart';
-import 'package:spenticals/core/widgets/buttons/bm_button.dart';
-import 'package:spenticals/core/widgets/display/bm_card.dart';
-import 'package:spenticals/core/widgets/display/bm_pill.dart';
-import 'package:spenticals/core/widgets/master/master_widgets.dart';
-import 'package:spenticals/core/time/clock.dart';
-import 'package:spenticals/core/ui/coming_soon.dart';
-import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/loans/application/loans_providers.dart';
+import 'package:spenticals/features/loans/data/loan_models.dart';
+import 'package:spenticals/features/loans/data/loans_repository.dart';
 
+/// Money borrowed and lent: what is still owed, repayments, and what is overdue.
 class LoansPage extends ConsumerWidget {
   const LoansPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // R3-1: every total is computed from the loans.
-    final o = ref.watch(loansOutstandingProvider).valueOrNull;
-    return MasterPageShell(
-      title: 'Loans & EMIs',
-      subtitle: o == null ? null : 'You owe ${formatInr(o.total)}',
-      trailing: BmIconAction(
-        icon: Icons.add_rounded,
-        tooltip: 'Add loan',
-        onPressed: comingSoon(context, 'Add loan'),
-      ),
-      children: <Widget>[
-        const _OutstandingCard(),
-        SizedBox(height: 12),
-        MasterToggle(items: <String>['Borrowed', 'Lent', 'EMI']),
-        SizedBox(height: 12),
-        MasterStatGrid(
-          stats: <MasterStat>[
-            MasterStat(
-                label: 'I owe',
-                value: o == null ? '—' : formatInr(o.total),
-                color: context.bm.danger),
-            MasterStat(
-                label: 'Owed to me',
-                value: o == null ? '—' : formatInr(o.owedToMe),
-                color: context.bm.success),
-          ],
-        ),
-        MasterSectionLabel('Active loans'),
-        _LoanList(),
-        const _LoanProgressList(),
-        MasterSectionLabel('Next EMIs'),
-        _EmiCard(),
-        SizedBox(height: 12),
-        _RepaymentCard(),
-        SizedBox(height: 14),
-        BmComingSoonButton(label: 'Record Repayment'),
-      ],
-    );
-  }
-}
-
-class _LoanList extends ConsumerWidget {
-  const _LoanList();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final loans = ref.watch(activeLoansProvider);
-    return AsyncValueView<List<Loan>>(
-      value: loans,
-      onRetry: () => ref.invalidate(activeLoansProvider),
-      data: (all) => _rows(context, all.where((l) => !l.lent).toList()),
-    );
-  }
-
-  Widget _rows(BuildContext context, List<Loan> list) {
-    return BmCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Column(
-          children: <Widget>[
-            for (var i = 0; i < list.length; i++)
-              MasterIconRow(
-                comingSoon: 'Loan details',
-                icon: list[i].icon,
-                color: context.bm.tone(list[i].tone),
-                title: list[i].name,
-                subtitle: list[i].detail,
-                trailing: _AmountTrail(
-                    value: list[i].amount,
-                    meta: list[i].meta,
-                    color: context.bm.tone(list[i].tone)),
-                last: i == list.length - 1,
+    final loans = ref.watch(loansProvider);
+    return BmPage(
+      body: Column(
+        children: <Widget>[
+          const BmPageHeader(title: 'Loans', showBack: true),
+          Expanded(
+            child: AsyncValueView<List<Loan>>(
+              value: loans,
+              onRetry: () => ref.invalidate(loansProvider),
+              isEmpty: (l) => l.isEmpty,
+              empty: BmEmptyState(
+                title: 'No loans yet',
+                message: 'Track money you borrowed or lent, and every repayment.',
+                icon: Icons.account_balance_rounded,
+                actionLabel: 'Add loan',
+                primaryAction: true,
+                onAction: () => context.push('/loans/new'),
               ),
-          ],
-        ),
-      );
-  }
-}
-
-/// Next EMIs from the loans (R3-2: same figures as Recurring).
-class _EmiCard extends ConsumerWidget {
-  const _EmiCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(clockProvider)();
-    final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
-        .where((l) => !l.lent && l.emi > 0 && l.dueInDays != null)
-        .toList()
-      ..sort((a, b) => a.dueInDays!.compareTo(b.dueInDays!));
-    if (loans.isEmpty) return const SizedBox.shrink();
-    return BmCard(
-      child: Column(
-        children: <Widget>[
-          for (var i = 0; i < loans.length; i++) ...<Widget>[
-            if (i > 0) Divider(color: context.bm.border),
-            _EmiRow(
-                title: loans[i].name,
-                date: dayMonthYear(now.add(Duration(days: loans[i].dueInDays!))),
-                amount: formatInr(loans[i].emi),
-                status: loans[i].dueInDays == 1
-                    ? 'Tomorrow'
-                    : '${loans[i].dueInDays} days',
-                color: loans[i].dueInDays! <= 3
-                    ? context.bm.amber
-                    : context.bm.accent),
-          ],
-        ],
-      ),
-    );
-  }
-}
-class _EmiRow extends StatelessWidget {
-  const _EmiRow({
-    required this.title,
-    required this.date,
-    required this.amount,
-    required this.status,
-    required this.color,
-  });
-
-  final String title;
-  final String date;
-  final String amount;
-  final String status;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(title, style: TextStyle(color: context.bm.textPrimary)),
-              Text(date, style: context.bmText.caption),
-            ],
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            Text(amount,
-                style: TextStyle(
-                    color: context.bm.textPrimary,
-                    fontWeight: FontWeight.w900)),
-            BmPill(label: status, color: color),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Repayment of the largest loan with a schedule, from the same data.
-class _RepaymentCard extends ConsumerWidget {
-  const _RepaymentCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
-        .where((l) => l.progress != null)
-        .toList();
-    if (loans.isEmpty) return const SizedBox.shrink();
-    final l = loans.first;
-    final pct = (l.progress! * 100).round();
-    return BmCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text('${l.name} repayment', style: context.bmText.sectionTitle),
-          const SizedBox(height: 8),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            children: <Widget>[
-              Text(l.progressLabel ?? '', style: context.bmText.caption),
-              Text('Remaining ${formatInr(l.outstanding)}',
-                  style: context.bmText.caption),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: l.progress,
-              minHeight: 7,
-              color: context.bm.success,
-              backgroundColor: context.bm.field,
+              data: (list) {
+                final totals = LoanTotals.of(list);
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: <Widget>[
+                    _Totals(totals: totals),
+                    const SizedBox(height: 12),
+                    for (final loan in list) ...<Widget>[
+                      _LoanCard(loan: loan),
+                      const SizedBox(height: 10),
+                    ],
+                    BmButton(
+                      label: 'Add loan',
+                      icon: Icons.add_rounded,
+                      variant: BmButtonVariant.secondary,
+                      onPressed: () => context.push('/loans/new'),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: 5),
-          Text('$pct% complete', style: context.bmText.caption),
         ],
       ),
     );
   }
 }
-class _AmountTrail extends StatelessWidget {
-  const _AmountTrail({
-    required this.value,
-    required this.meta,
-    required this.color,
-  });
 
-  final String value;
-  final String meta;
-  final Color color;
+class _Totals extends StatelessWidget {
+  const _Totals({required this.totals});
+
+  final LoanTotals totals;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Text(value,
-            style: TextStyle(
-                color: context.bm.legible(color), fontWeight: FontWeight.w900)),
-        Text(meta, style: context.bmText.caption),
-      ],
+    final bm = context.bm;
+    Widget line(String label, int paise, Color color) => MergeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: <Widget>[
+                Expanded(child: Text(label, style: TextStyle(color: bm.textSecondary))),
+                Text(formatPaise(paise), style: TextStyle(color: color, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        );
+    return BmCard(
+      child: Column(
+        children: <Widget>[
+          line('I owe', totals.iOwePaise, bm.dangerText),
+          line('Owed to me', totals.owedToMePaise, bm.successText),
+          if (totals.emiPaise > 0) line('Monthly instalments', totals.emiPaise, bm.textPrimary),
+        ],
+      ),
     );
   }
 }
 
-/// v2 total-outstanding card (design/v2/Loans).
-class _OutstandingCard extends ConsumerWidget {
-  const _OutstandingCard();
+class _LoanCard extends ConsumerWidget {
+  const _LoanCard({required this.loan});
+
+  final Loan loan;
+
+  Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function(String groupId) action) async {
+    try {
+      final group = await ref.read(currentGroupProvider.future);
+      await action(group.id);
+      ref.invalidate(loansProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+    }
+  }
+
+  Future<bool> _confirm(BuildContext context, String title, String body) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+          ],
+        ),
+      ) ==
+      true;
+
+  Future<void> _repay(BuildContext context, WidgetRef ref) async {
+    final amount = await showDialog<int>(
+        context: context, builder: (c) => _RepaymentDialog(max: loan.outstandingPaise));
+    if (amount == null || !context.mounted) return;
+    await _run(
+        context,
+        ref,
+        (g) => ref
+            .read(loansRepositoryProvider)
+            .addPayment(g, loan.id, amountPaise: amount, paidOn: ref.read(clockProvider)()));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final o = ref.watch(loansOutstandingProvider).valueOrNull;
-    if (o == null) return const SizedBox.shrink();
     final bm = context.bm;
-    return MergeSemantics(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bm.brandContainer,
-          border: Border.all(color: bm.brandContainerBorder),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
+    final today = ref.watch(clockProvider)();
+    final lent = loan.direction == LoanDirection.lent;
+    final status = loan.settled
+        ? 'Settled'
+        : loan.isOverdue(today)
+            ? 'Overdue'
+            : lent
+                ? 'Owed to me'
+                : 'I owe';
+    String day(DateTime d) => '${d.day}/${d.month}/${d.year}';
+    return BmCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        title: Text(loan.name, style: TextStyle(color: bm.textPrimary, fontWeight: FontWeight.w800)),
+        subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Total outstanding',
-                style: TextStyle(color: bm.textSecondary, fontSize: 12)),
-            const SizedBox(height: 4),
-            Text(formatInr(o.total),
+            Text('$status · ${formatPaise(loan.outstandingPaise)} of ${formatPaise(loan.principalPaise)} left',
                 style: TextStyle(
-                    color: bm.textPrimary,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(
-                'EMIs this month ${formatInr(o.emisThisMonth)} · ${o.incomeSharePercent}% of income',
-                style: TextStyle(color: bm.textSecondary, fontSize: 13)),
+                    color: loan.isOverdue(today) ? bm.dangerText : bm.textSecondary, fontSize: 12)),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(value: loan.progress, semanticsLabel: 'Repaid'),
           ],
         ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            <String>[
+              'Since ${day(loan.startDate)}',
+              if (loan.dueDate != null) 'due ${day(loan.dueDate!)}',
+              if (loan.emiPaise != null) '${formatPaise(loan.emiPaise!)} a month',
+              if (loan.interestRate != null) '${loan.interestRate}% interest (for reference)',
+            ].join(' · '),
+            style: TextStyle(color: bm.textTertiary, fontSize: 12),
+          ),
+          if (loan.note != null) Text(loan.note!, style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+          for (final p in loan.payments)
+            Row(
+              children: <Widget>[
+                Expanded(child: Text('Repaid ${day(p.paidOn)}', style: TextStyle(color: bm.textSecondary))),
+                Text(formatPaise(p.amountPaise), style: TextStyle(color: bm.textPrimary)),
+                IconButton(
+                  tooltip: 'Delete repayment of ${formatPaise(p.amountPaise)}',
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () async {
+                    if (await _confirm(context, 'Delete this repayment?', 'The balance goes back up.') &&
+                        context.mounted) {
+                      await _run(context, ref,
+                          (g) => ref.read(loansRepositoryProvider).deletePayment(g, loan.id, p.id));
+                    }
+                  },
+                ),
+              ],
+            ),
+          const SizedBox(height: 8),
+          if (!loan.settled) BmButton(label: 'Add repayment', onPressed: () => _repay(context, ref)),
+          TextButton(
+            onPressed: () async {
+              if (await _confirm(context, 'Delete this loan?', '"${loan.name}" and its repayments are removed.') &&
+                  context.mounted) {
+                await _run(context, ref, (g) => ref.read(loansRepositoryProvider).delete(g, loan.id));
+              }
+            },
+            child: Text('Delete loan', style: TextStyle(color: bm.dangerText)),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// v2 per-loan repayment progress for loans that carry one.
-class _LoanProgressList extends ConsumerWidget {
-  const _LoanProgressList();
+class _RepaymentDialog extends StatefulWidget {
+  const _RepaymentDialog({required this.max});
+
+  final int max;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final loans = (ref.watch(activeLoansProvider).valueOrNull ?? const <Loan>[])
-        .where((l) => l.progress != null && !l.lent)
-        .toList();
-    if (loans.isEmpty) return const SizedBox.shrink();
-    final bm = context.bm;
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: BmCard(
-        child: Column(
-          children: <Widget>[
-            for (final l in loans)
-              Semantics(
-                label:
-                    '${l.name} repayment, ${(l.progress! * 100).round()} percent',
-                excludeSemantics: true,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(l.name,
-                                style: TextStyle(
-                                    color: bm.textPrimary,
-                                    fontWeight: FontWeight.w700)),
-                          ),
-                          Text('${(l.progress! * 100).round()}%',
-                              style: TextStyle(
-                                  color: bm.successText,
-                                  fontWeight: FontWeight.w800)),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: l.progress,
-                          minHeight: 7,
-                          color: bm.success,
-                          backgroundColor: bm.field,
-                        ),
-                      ),
-                      if (l.progressLabel != null) ...<Widget>[
-                        const SizedBox(height: 4),
-                        Text(l.progressLabel!,
-                            style: TextStyle(
-                                color: bm.textSecondary, fontSize: 12)),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+  State<_RepaymentDialog> createState() => _RepaymentDialogState();
+}
+
+class _RepaymentDialogState extends State<_RepaymentDialog> {
+  final _amount = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
   }
+
+  void _save() {
+    final paise = parsePaise(_amount.text);
+    if (paise == null || paise <= 0 || paise > widget.max) {
+      setState(() => _error = 'Enter up to ${formatPaise(widget.max)}');
+      return;
+    }
+    Navigator.pop(context, paise);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Add repayment'),
+        content: TextField(
+          controller: _amount,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'Amount', prefixText: '₹ ', errorText: _error),
+          onSubmitted: (_) => _save(),
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: _save, child: const Text('Save')),
+        ],
+      );
 }
