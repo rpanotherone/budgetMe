@@ -59,12 +59,15 @@ public class ProfileImportService {
     private final Clock clock;
     private final SecurityAuditService audit;
     private final com.spenticals.loans.service.LoanService loanService;
+    private final com.spenticals.investments.service.InvestmentService investmentService;
 
     public ProfileImportService(CurrentUserService currentUserService, CategoryValidator categoryValidator,
             PlanValidator planValidator, BudgetValidator budgetValidator, TransactionValidator transactionValidator,
             JdbcTemplate jdbc, Clock clock, SecurityAuditService audit,
-            com.spenticals.loans.service.LoanService loanService) {
+            com.spenticals.loans.service.LoanService loanService,
+            com.spenticals.investments.service.InvestmentService investmentService) {
         this.loanService = loanService;
+        this.investmentService = investmentService;
         this.currentUserService = currentUserService;
         this.categoryValidator = categoryValidator;
         this.planValidator = planValidator;
@@ -97,9 +100,16 @@ public class ProfileImportService {
         int transactions = importTransactions(groupId, userId, request.transactions(), categories);
         int recurring = importRecurring(groupId, userId, request.recurring(), categories);
         int loans = importLoans(groupId, userId, request.loans());
+        int investments = 0;
+        if (request.investments() != null) {
+            for (ImportRequest.InvestmentItem item : request.investments()) {
+                investmentService.insert(serverId(userId, item.id()), groupId, userId, item.investment());
+                investments++;
+            }
+        }
 
         ImportResponse result = new ImportResponse(categoryCounts[0], categoryCounts[1], planCounts[0], planCounts[1],
-                transactions, recurring, loans);
+                transactions, recurring, loans, investments);
         audit.success(SecurityAuditService.PROFILE_IMPORT, userId, groupId, null, null);
         return result;
     }

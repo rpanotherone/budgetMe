@@ -19,7 +19,8 @@ public record ImportRequest(
         @NotNull @Size(max = 600) List<@NotNull @Valid PlanItem> plans,
         @NotNull @Size(max = 50000) List<@NotNull @Valid TransactionItem> transactions,
         @Size(max = 500) List<@NotNull @Valid RecurringItem> recurring,
-        @Size(max = 500) List<@NotNull @Valid LoanItem> loans
+        @Size(max = 500) List<@NotNull @Valid LoanItem> loans,
+        @Size(max = 500) List<@NotNull @Valid InvestmentItem> investments
 ) {
     public record CategoryItem(@NotNull UUID id, UUID parentId, @NotNull String name, @NotNull String type,
             String icon, String color, int sortOrder, boolean archived) {
@@ -46,6 +47,10 @@ public record ImportRequest(
     }
 
     public record PaymentItem(@NotNull UUID id, @NotNull @Valid com.spenticals.loans.dto.PaymentRequest payment) {
+    }
+
+    public record InvestmentItem(@NotNull UUID id,
+            @NotNull @Valid com.spenticals.investments.dto.InvestmentRequest investment) {
     }
 
     public record TransactionItem(@NotNull UUID id, UUID categoryId, @NotNull String type, @NotNull BigDecimal amount,
