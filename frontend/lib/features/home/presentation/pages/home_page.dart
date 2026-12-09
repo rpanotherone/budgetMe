@@ -325,8 +325,7 @@ class _HomeHeader extends ConsumerWidget {
                   ],
                 ),
               ),
-              // No unread dot: notifications are not wired yet, so there is no real count to show.
-              if (showUnfinishedControls) BmTap(
+              BmTap(
                 label: 'Notifications',
                 onTap: () => context.push('/notifications'),
                 borderRadius: BorderRadius.circular(24),

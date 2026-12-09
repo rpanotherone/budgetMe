@@ -6,6 +6,9 @@ import 'package:spenticals/features/recurring/data/recurring_repository.dart';
 import 'package:spenticals/features/transactions/application/transactions_providers.dart';
 import 'package:spenticals/features/budgets/application/plans_providers.dart';
 import 'package:spenticals/features/home/application/dashboard_providers.dart';
+import 'package:spenticals/core/time/clock.dart';
+import 'package:spenticals/features/notifications/application/notifications_providers.dart';
+import 'package:spenticals/features/notifications/data/notification_store.dart';
 
 /// Rules of the current group.
 final AutoDisposeFutureProvider<List<RecurringRule>> recurringRulesProvider =
@@ -24,6 +27,17 @@ final FutureProvider<RecurringRun> recurringCatchUpProvider = FutureProvider<Rec
     final group = await ref.watch(currentGroupProvider.future);
     final run = await ref.watch(recurringRepositoryProvider).processDue(group.id);
     if (run.created > 0) {
+      final now = ref.read(clockProvider)();
+      await ref.read(notificationStoreProvider).addEvent(
+            ref.read(notificationScopeProvider),
+            LoggedEvent(
+              id: 'recurring:${now.millisecondsSinceEpoch}',
+              title: run.created == 1 ? '1 recurring item added' : '${run.created} recurring items added',
+              body: 'See them in Activity.',
+              atMs: now.millisecondsSinceEpoch,
+            ),
+          );
+      ref.invalidate(notificationsProvider);
       ref.invalidate(activityListProvider);
       ref.invalidate(recurringRulesProvider);
       ref.invalidate(currentPlanProvider);

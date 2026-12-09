@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/notifications_fakes.dart';
 import '../../support/page_harness.dart';
 
 void main() {
@@ -98,7 +99,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-            ProviderScope(child: MaterialApp.router(routerConfig: router)));
+            ProviderScope(overrides: notificationsOverrides(), child: MaterialApp.router(routerConfig: router)));
         await tester.pumpAndSettle();
         drainOverflow(tester);
         final back = find.byTooltip('Back');
@@ -130,7 +131,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-            ProviderScope(child: MaterialApp.router(routerConfig: router)));
+            ProviderScope(overrides: notificationsOverrides(), child: MaterialApp.router(routerConfig: router)));
         await tester.pumpAndSettle();
         router.push(e.key);
         await tester.pumpAndSettle();

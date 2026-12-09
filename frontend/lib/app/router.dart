@@ -275,7 +275,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/notifications',
         name: 'notifications',
-        builder: (context, state) => _gated('Notifications', const NotificationsPage()),
+        builder: (context, state) => const NotificationsPage(),
       ),
       GoRoute(
         path: '/investments',

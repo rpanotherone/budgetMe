@@ -1,7 +1,7 @@
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/theme/app_radius.dart';
-import 'package:spenticals/core/ui/coming_soon.dart';
+import 'package:spenticals/core/time/clock.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:spenticals/core/widgets/layout/bm_page.dart';
@@ -9,12 +9,14 @@ import 'package:spenticals/core/widgets/display/bm_card.dart';
 import 'package:spenticals/core/widgets/display/bm_pill.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:spenticals/core/widgets/states/bm_states.dart';
+import 'package:spenticals/features/notifications/application/notifications_providers.dart';
 import 'package:spenticals/features/notifications/data/notifications_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Notifications (design/v2/Notifications): filter tabs (All · N new / Budget alerts / Groups), unread items
-/// highlighted, Mark all read. Data from [notificationsProvider] (mock until the module ships); read state is local.
+/// highlighted, Mark all read. Alerts come from the current budget; read state is kept on the phone.
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
@@ -24,11 +26,10 @@ class NotificationsPage extends ConsumerStatefulWidget {
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   int _tab = 0;
-  bool _allRead = false;
 
   bool _matches(AppNotification n) => switch (_tab) {
         1 => n.kind == NotificationKind.budget,
-        2 => n.kind == NotificationKind.group,
+        2 => n.kind == NotificationKind.recurring,
         _ => true,
       };
 
@@ -37,16 +38,22 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         NotificationKind.loan => context.bm.danger,
         NotificationKind.group => context.bm.accent,
         NotificationKind.report => context.bm.success,
+        NotificationKind.recurring => context.bm.accent,
       };
+
+  Future<void> _markAllRead(List<AppNotification> all) async {
+    await ref
+        .read(notificationStoreProvider)
+        .markRead(ref.read(notificationScopeProvider), all.map((n) => n.id));
+    ref.invalidate(notificationsProvider);
+  }
 
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(notificationsProvider);
-    final unread = _allRead
-        ? 0
-        : (items.valueOrNull ?? const <AppNotification>[])
-            .where((n) => n.unread)
-            .length;
+    final now = ref.watch(clockProvider)();
+    final all = items.valueOrNull ?? const <AppNotification>[];
+    final unread = all.where((n) => n.unread).length;
     return BmScreen(
       padding: EdgeInsets.zero,
       child: Column(
@@ -55,12 +62,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             tabs: <String>[
               unread > 0 ? 'All · $unread new' : 'All',
               'Budget alerts',
-              'Groups',
+              'Recurring',
             ],
             selected: _tab,
             onTab: (i) => setState(() => _tab = i),
-            onMarkAllRead:
-                unread == 0 ? null : () => setState(() => _allRead = true),
+            onMarkAllRead: unread == 0 ? null : () => _markAllRead(all),
           ),
           Expanded(
             child: AsyncValueView<List<AppNotification>>(
@@ -68,6 +74,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               onRetry: () => ref.invalidate(notificationsProvider),
               data: (list) {
                 final shown = list.where(_matches).toList();
+                if (shown.isEmpty) {
+                  return const BmEmptyState(
+                    title: 'Nothing to tell you yet',
+                    message: 'Budget alerts and recurring items will show up here.',
+                    icon: Icons.notifications_none_rounded,
+                  );
+                }
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: <Widget>[
@@ -79,10 +92,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                         tag: shown[i].tag,
                         title: shown[i].title,
                         body: shown[i].body,
-                        meta: shown[i].when,
-                        unread: shown[i].unread && !_allRead,
-                        // Budget alerts keep the View budget / Dismiss actions.
-                        actions: identical(shown[i], list.first),
+                        meta: relativeDayLabel(shown[i].at, now),
+                        unread: shown[i].unread,
+                        onViewBudget: shown[i].kind == NotificationKind.budget
+                            ? () => context.push('/budget-plan')
+                            : null,
                       ),
                     ],
                   ],
@@ -123,11 +137,6 @@ class _NotificationsHeader extends StatelessWidget {
             showBack: true,
             bordered: false,
             actions: <Widget>[
-              BmIconAction(
-                icon: Icons.settings_rounded,
-                tooltip: 'Notification settings',
-                onPressed: comingSoon(context, 'Notification settings'),
-              ),
               TextButton(
                 onPressed: onMarkAllRead,
                 child: Text('Mark all read',
@@ -211,7 +220,7 @@ class _NotificationCard extends StatelessWidget {
     required this.title,
     required this.body,
     required this.meta,
-    this.actions = false,
+    this.onViewBudget,
     this.unread = false,
   });
 
@@ -224,7 +233,7 @@ class _NotificationCard extends StatelessWidget {
   final String title;
   final String body;
   final String meta;
-  final bool actions;
+  final VoidCallback? onViewBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -272,22 +281,11 @@ class _NotificationCard extends StatelessWidget {
               ],
             ),
           ),
-          if (actions)
+          if (onViewBudget != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Row(
-                children: const <Widget>[
-                  Expanded(
-                      child: BmComingSoonButton(
-                          label: 'View budget',
-                          variant: BmButtonVariant.danger)),
-                  SizedBox(width: 8),
-                  Expanded(
-                      child: BmComingSoonButton(
-                          label: 'Dismiss',
-                          variant: BmButtonVariant.secondary)),
-                ],
-              ),
+              child: BmButton(
+                  label: 'View budget', variant: BmButtonVariant.secondary, onPressed: onViewBudget),
             ),
         ],
       ),

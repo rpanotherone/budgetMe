@@ -77,11 +77,8 @@ void main() {
   testWidgets('Notifications and Sync', (tester) async {
     await pumpAppPage(tester, '/notifications', const NotificationsPage(),
         size: const Size(430, 2400));
-    await expectSoon(tester, find.byTooltip('Notification settings'),
-        'Notification settings');
-    // v2: Mark all read and the filter tabs are real local state (see test/features/v2/batch2_test.dart).
-    await expectSoon(
-        tester, find.bySemanticsLabel('View budget'), 'View budget');
+    // Notifications are real since 0.4.0 (see test/features/v2/batch2_test.dart).
+    expect(find.bySemanticsLabel('View budget'), findsWidgets);
 
     await pumpAppPage(tester, '/sync-status', const SyncStatusPage(),
         size: const Size(430, 2400));
