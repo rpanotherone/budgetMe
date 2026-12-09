@@ -124,6 +124,8 @@ Flow per module/feature: Designer designs -> CTO approves the design -> Frontend
 | 2026-11-30 | Transactions D7: list is paged (default 20, max 100, 400 outside), sorted `txn_date desc, id desc`, with whole-filtered-set totals (one grouped query) and day totals for the dates on the page; `GET /transactions/summary?from&to` gives totals by type and effective category. `is_recurring`, `recurrence_rule`, `receipt_url`, `sync_*` ignored on write, returned null/false. | Serves the Activity and Add expense screens, Home and Reports; reserved columns belong to modules 8, 10, 13. |
 
 ## Plan change - 2026-12-09: offline and online profiles
+Next release (0.4.0, money tracking): plan in `docs/NEXT_RELEASE_PLAN.md`, awaiting owner decisions.
+
 Owner decision: each profile is **offline** (data on the phone) or **online** (verified email, server-only, no offline sync). Online gets all features; offline can upgrade to online at any time. **Built on `v_0.0.2` (app and server 0.3.0) and committed (`b22a8e9`); backend 941 and Flutter 2050 tests pass.** Details and what is left for the owner: `docs/PROFILE_MODES_PLAN.md` section 7. Replaces the planned sync module (13).
 
 ## UI redesign v2 (branch `feature/ui-redesign-v2`) - READY FOR OWNER REVIEW, not merged
