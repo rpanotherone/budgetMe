@@ -109,7 +109,6 @@ void main() {
         expect(find.text('Viewer'), findsOneWidget);
         expect(find.byTooltip('Create group'), findsOneWidget);
         expect(find.text('Join with a code'), findsOneWidget);
-        expect(find.text('Split an expense'), findsOneWidget);
       });
     }
 

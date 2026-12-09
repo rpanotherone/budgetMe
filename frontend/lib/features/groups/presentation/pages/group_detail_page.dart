@@ -268,6 +268,33 @@ class _DetailBody extends StatelessWidget {
             ),
           ),
         ),
+        // Splits are kept on the server and need other people.
+        if (!group.isPersonal) ...<Widget>[
+          const MasterSectionLabel('Money'),
+          BmCard(
+            child: BmTap(
+              label: 'Shared expenses, who owes whom',
+              onTap: () => context.push('/groups/${group.id}/splits'),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.call_split_rounded, color: bm.accentText),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('Shared expenses',
+                            style: TextStyle(color: bm.textPrimary, fontWeight: FontWeight.w800)),
+                        Text('Split bills and see who owes whom', style: context.bmText.caption),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: bm.textTertiary),
+                ],
+              ),
+            ),
+          ),
+        ],
         if (group.canLeave || group.canDelete) ...<Widget>[
           const MasterSectionLabel('Manage'),
           if (group.canLeave)

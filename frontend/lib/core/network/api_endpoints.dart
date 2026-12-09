@@ -59,6 +59,7 @@ class ApiEndpoints {
       '/api/v1/groups/$groupId/transactions';
   static String groupTransactionsSummary(String groupId) =>
       '/api/v1/groups/$groupId/transactions/summary';
+  static String groupSplits(String groupId) => '/api/v1/groups/$groupId/splits';
   static String groupRules(String groupId) => '/api/v1/groups/$groupId/rules';
   static String groupInvestments(String groupId) => '/api/v1/groups/$groupId/investments';
   static String groupLoans(String groupId) => '/api/v1/groups/$groupId/loans';

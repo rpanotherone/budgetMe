@@ -2,7 +2,7 @@ import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Repository interfaces + mock implementations for the v2 screens whose backend modules do not exist yet
-/// (receipts, insights, group splits). No endpoints are assumed: swap the provider override
+/// (receipts, insights). No endpoints are assumed: swap the provider override
 /// for a real implementation when the module ships. Data mirrors design/v2 mockups.
 
 // ---------------------------------------------------------------- Insights
@@ -105,59 +105,3 @@ final Provider<ReceiptRepository> receiptRepositoryProvider =
 final FutureProvider<List<ReceiptField>> receiptScanProvider =
     FutureProvider<List<ReceiptField>>(
         (ref) => ref.watch(receiptRepositoryProvider).scan());
-
-// ---------------------------------------------------------------- Group split
-
-class SplitMember {
-  const SplitMember(this.initial, this.name, {this.included = true});
-
-  final String initial;
-  final String name;
-  final bool included;
-}
-
-class SplitDraft {
-  const SplitDraft({
-    required this.group,
-    required this.title,
-    required this.amount,
-    required this.paidBy,
-    required this.members,
-  });
-
-  final String group;
-  final String title;
-  final double amount;
-  final String paidBy;
-  final List<SplitMember> members;
-}
-
-abstract class GroupSplitRepository {
-  Future<SplitDraft> draft();
-}
-
-class MockGroupSplitRepository implements GroupSplitRepository {
-  const MockGroupSplitRepository();
-
-  @override
-  Future<SplitDraft> draft() async => const SplitDraft(
-        group: 'Goa trip',
-        title: "Dinner at Fisherman's Wharf",
-        amount: 3600,
-        paidBy: 'you',
-        members: <SplitMember>[
-          SplitMember('A', 'You'),
-          SplitMember('R', 'Riya'),
-          SplitMember('S', 'Sahil'),
-          SplitMember('V', 'Vikram'),
-          SplitMember('M', 'Meera', included: false),
-        ],
-      );
-}
-
-final Provider<GroupSplitRepository> groupSplitRepositoryProvider =
-    Provider<GroupSplitRepository>((ref) => const MockGroupSplitRepository());
-
-final FutureProvider<SplitDraft> splitDraftProvider =
-    FutureProvider<SplitDraft>(
-        (ref) => ref.watch(groupSplitRepositoryProvider).draft());

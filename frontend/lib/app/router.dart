@@ -14,7 +14,8 @@ import 'package:spenticals/features/exports/presentation/pages/export_page.dart'
 import 'package:spenticals/features/groups/presentation/pages/create_group_page.dart';
 import 'package:spenticals/features/groups/presentation/pages/group_detail_page.dart';
 import 'package:spenticals/features/groups/presentation/pages/group_members_page.dart';
-import 'package:spenticals/features/groups/presentation/pages/group_split_page.dart';
+import 'package:spenticals/features/splits/presentation/pages/split_form_page.dart';
+import 'package:spenticals/features/splits/presentation/pages/splits_page.dart';
 import 'package:spenticals/features/groups/presentation/pages/join_group_page.dart';
 import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
 import 'package:spenticals/features/insights/presentation/pages/insights_page.dart';
@@ -332,6 +333,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             GroupMembersPage(groupId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: '/groups/:id/splits',
+        name: 'group-splits',
+        builder: (context, state) => SplitsPage(groupId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/groups/:id/splits/new',
+        name: 'split-new',
+        builder: (context, state) => SplitFormPage(groupId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/categories',
         name: 'categories',
         builder: (context, state) => const CategoriesPage(),
@@ -352,11 +363,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/export',
         name: 'export',
         builder: (context, state) => const ExportPage(),
-      ),
-      GoRoute(
-        path: '/group-split',
-        name: 'group-split',
-        builder: (context, state) => _gated('Group split', const GroupSplitPage()),
       ),
       GoRoute(
         path: '/recurring',

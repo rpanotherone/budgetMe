@@ -1,14 +1,11 @@
 import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:spenticals/core/theme/app_theme.dart';
 import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
-import 'package:spenticals/features/groups/presentation/pages/group_split_page.dart';
-import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
 import 'package:spenticals/features/insights/presentation/pages/insights_page.dart';
 import 'package:spenticals/features/receipts/presentation/pages/receipt_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spenticals/core/mock/v2_mock_repositories.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 
@@ -26,10 +23,6 @@ void main() {
       const ReceiptPage(),
       <String>['Receipt', 'Big Basket', 'Use details', 'Retake'],
     ),
-    '/group-split': (
-      const GroupSplitPage(),
-      <String>['Split expense', 'Goa trip', 'Equally', 'Save split'],
-    ),
   };
 
   for (final e in pages.entries) {
@@ -45,25 +38,6 @@ void main() {
       });
     }
   }
-
-  testWidgets('group split: toggling a member rebalances the shares',
-      (tester) async {
-    await pumpAppPage(tester, '/group-split', const GroupSplitPage());
-    expect(find.textContaining('4 of 5 people · ₹900 each'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel(RegExp('^Meera')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('5 of 5 people · ₹720 each'), findsOneWidget);
-  });
-
-  testWidgets('Groups opens the split screen (push)', (tester) async {
-    final router = await pumpAppPage(tester, '/groups', const GroupsPage(),
-        size: const Size(430, 2400));
-    drainOverflow(tester);
-    await tester.tap(find.text('Split an expense'));
-    await tester.pumpAndSettle();
-    expect(find.text('ROUTE:/group-split'), findsOneWidget);
-    expect(router.canPop(), isTrue);
-  });
 
   testWidgets('centre + in the bottom nav opens Add expense', (tester) async {
     final router = await pumpAppPage(tester, '/home', const HomePage(),
@@ -86,44 +60,6 @@ void main() {
     expect(find.text('ROUTE:/home'), findsOneWidget);
   });
 
-  testWidgets('group split: no one selected shows a warning, not balanced',
-      (tester) async {
-    await pumpAppPage(tester, '/group-split', const GroupSplitPage());
-    for (final n in <String>['You', 'Riya', 'Sahil', 'Vikram']) {
-      await tester.tap(find.bySemanticsLabel(RegExp('^$n,')));
-      await tester.pumpAndSettle();
-    }
-    expect(
-        find.text('Select at least one person to split with'), findsOneWidget);
-    expect(find.textContaining('balanced'), findsNothing);
-  });
-
-  testWidgets('R2-2: remainder goes to the first TICKED member',
-      (tester) async {
-    // ₹1,000 over Riya, Sahil, Vikram (You unticked): 333 each, the ₹1 goes to Riya, not You.
-    await pumpAppPage(tester, '/group-split', const GroupSplitPage(),
-        overrides: [
-          groupSplitRepositoryProvider.overrideWithValue(_OddSplit4()),
-        ]);
-    await tester.tap(find.bySemanticsLabel(RegExp('^You,')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('(+₹1 to Riya) · balanced'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^You, share —')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Riya, share ₹334')), findsOneWidget);
-  });
-
-  testWidgets('group split: rounding remainder goes to the payer',
-      (tester) async {
-    await pumpAppPage(tester, '/group-split', const GroupSplitPage(),
-        overrides: [
-          groupSplitRepositoryProvider.overrideWithValue(_OddSplit()),
-        ]);
-    expect(find.textContaining('₹333 each (+₹1 to You) · balanced'),
-        findsOneWidget);
-    expect(find.text('₹334'), findsOneWidget);
-    expect(find.text('₹333'), findsNWidgets(2));
-  });
-
   for (final e in <String, Widget>{
     '/home': const HomePage(),
     '/profile': const ProfilePage(),
@@ -144,36 +80,4 @@ void main() {
           greaterThanOrEqualTo(4.5));
     });
   }
-}
-
-
-class _OddSplit4 implements GroupSplitRepository {
-  @override
-  Future<SplitDraft> draft() async => const SplitDraft(
-        group: 'Test',
-        title: 'Snacks',
-        amount: 1000,
-        paidBy: 'you',
-        members: <SplitMember>[
-          SplitMember('A', 'You'),
-          SplitMember('R', 'Riya'),
-          SplitMember('S', 'Sahil'),
-          SplitMember('V', 'Vikram'),
-        ],
-      );
-}
-
-class _OddSplit implements GroupSplitRepository {
-  @override
-  Future<SplitDraft> draft() async => const SplitDraft(
-        group: 'Test',
-        title: 'Snacks',
-        amount: 1000,
-        paidBy: 'you',
-        members: <SplitMember>[
-          SplitMember('A', 'You'),
-          SplitMember('R', 'Riya'),
-          SplitMember('S', 'Sahil'),
-        ],
-      );
 }

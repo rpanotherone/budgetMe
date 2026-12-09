@@ -1,7 +1,6 @@
 import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/theme/bm_text_styles.dart';
-import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:spenticals/core/widgets/display/bm_card.dart';
 import 'package:spenticals/core/widgets/layout/bm_page.dart';
@@ -85,8 +84,6 @@ class _GroupList extends StatelessWidget {
             child: _GroupCard(group: g),
           ),
         const _JoinCard(),
-        const MasterSectionLabel('Split expense'),
-        const _SplitExpenseCard(),
       ],
     );
   }
@@ -205,31 +202,6 @@ class _JoinCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Entry to the split screen. Splits run on mock data until their module is built (not backed by the groups API).
-class _SplitExpenseCard extends StatelessWidget {
-  const _SplitExpenseCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return BmCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text('Share a bill', style: context.bmText.sectionTitle),
-          const SizedBox(height: 4),
-          Text('Share a bill equally with the people in a group.',
-              style: context.bmText.body),
-          const SizedBox(height: 12),
-          BmButton(
-              label: 'Split an expense',
-              icon: Icons.call_split_rounded,
-              onPressed: () => context.push('/group-split')),
-        ],
       ),
     );
   }

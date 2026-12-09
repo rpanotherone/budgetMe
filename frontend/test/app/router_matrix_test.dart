@@ -17,7 +17,6 @@ const _protected = <String>[
   '/groups/join',
   '/groups/0b6a8f6e-52c1-4d4e-9d58-3d1b8f2f7a10',
   '/groups/0b6a8f6e-52c1-4d4e-9d58-3d1b8f2f7a10/members',
-  '/group-split',
   '/categories',
   '/reports',
   '/export',
