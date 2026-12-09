@@ -78,7 +78,7 @@ class FlywayMigrationTest {
         assertThat(result.success).isTrue();
         assertThat(result.migrationsExecuted).isEqualTo(12);
         assertThat(col("select version || '|' || success from flyway_schema_history where version is not null order by installed_rank"))
-                .containsExactly("1|true", "2|true", "3|true", "4|true", "5|true", "6|true", "7|true", "8|true", "9|true", "10|true", "11|true");
+                .containsExactly("1|true", "2|true", "3|true", "4|true", "5|true", "6|true", "7|true", "8|true", "9|true", "10|true", "11|true", "12|true");
         assertThat(flyway(false).info().current().getState()).isEqualTo(MigrationState.SUCCESS);
     }
 
