@@ -1,176 +1,89 @@
-import 'package:spenticals/core/formatting/money.dart';
-import 'package:spenticals/core/widgets/states/bm_states.dart';
-import 'package:spenticals/features/investments/data/investments_repository.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:spenticals/core/theme/bm_colors.dart';
-import 'package:spenticals/core/theme/bm_text_styles.dart';
-import 'package:spenticals/core/widgets/display/bm_card.dart';
-import 'package:spenticals/core/widgets/master/master_widgets.dart';
-import 'package:spenticals/core/ui/coming_soon.dart';
-import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/investments/application/investments_providers.dart';
+import 'package:spenticals/features/investments/data/investments_repository.dart';
 
-class InvestmentsPage extends StatelessWidget {
+/// Holdings the person keeps track of by hand.
+class InvestmentsPage extends ConsumerWidget {
   const InvestmentsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MasterPageShell(
-      title: 'Investments',
-      trailing: Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final portfolio = ref.watch(portfolioProvider);
+    return BmPage(
+      body: Column(
         children: <Widget>[
-          BmIconAction(
-            icon: Icons.add_rounded,
-            tooltip: 'Add investment',
-            onPressed: comingSoon(context, 'Add investment'),
+          const BmPageHeader(title: 'Investments', showBack: true),
+          Expanded(
+            child: AsyncValueView<Portfolio>(
+              value: portfolio,
+              onRetry: () => ref.invalidate(portfolioProvider),
+              isEmpty: (p) => p.holdings.isEmpty,
+              empty: BmEmptyState(
+                title: 'No investments yet',
+                message: 'Add what you hold and update its value when you like. Prices are not fetched.',
+                icon: Icons.trending_up_rounded,
+                actionLabel: 'Add investment',
+                primaryAction: true,
+                onAction: () => context.push('/investments/new'),
+              ),
+              data: (p) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: <Widget>[
+                  _Summary(portfolio: p),
+                  const SizedBox(height: 12),
+                  for (final h in p.holdings) ...<Widget>[
+                    _HoldingCard(holding: h),
+                    const SizedBox(height: 10),
+                  ],
+                  BmButton(
+                    label: 'Add investment',
+                    icon: Icons.add_rounded,
+                    variant: BmButtonVariant.secondary,
+                    onPressed: () => context.push('/investments/new'),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-      children: const <Widget>[
-        _PortfolioCard(),
-        SizedBox(height: 12),
-        MasterToggle(items: <String>['Portfolio', 'Add new', 'P&L']),
-        MasterSectionLabel('Allocation'),
-        _AllocationBars(),
-        MasterSectionLabel('Holdings'),
-        _HoldingsList(),
-        SizedBox(height: 12),
-        _SipCard(),
-        SizedBox(height: 12),
-        _XirrCard(),
-      ],
     );
   }
 }
 
-/// Allocation bars derived from the same holdings as the portfolio card (cleanup: consistent numbers).
-class _AllocationBars extends ConsumerWidget {
-  const _AllocationBars();
+String _gain(int paise, double percent) =>
+    '${paise < 0 ? '−' : '+'}${formatPaise(paise.abs())} (${percent.abs().toStringAsFixed(1)}%)';
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.portfolio});
+
+  final Portfolio portfolio;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(portfolioProvider).valueOrNull;
-    if (p == null || p.holdings.isEmpty) return const SizedBox.shrink();
-    final total = p.currentValue;
-    final max = p.holdings.fold<double>(0, (m, h) => h.value > m ? h.value : m);
-    return Semantics(
-      label: 'Allocation: ${p.holdings.map((h) => '${h.name} ${(h.value / total * 100).round()} percent').join(', ')}',
-      excludeSemantics: true,
-      child: BmCard(
-        child: SizedBox(
-          // R3-3: room for the two text lines grows with the text scale.
-          height: 90 + MediaQuery.textScalerOf(context).scale(1) * 44,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              for (final h in p.holdings)
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      Text('${(h.value / total * 100).round()}%',
-                          style: TextStyle(
-                              color: context.bm.textSecondary, fontSize: 11)),
-                      const SizedBox(height: 4),
-                      Container(
-                        height: 82 * h.value / max,
-                        width: 28,
-                        decoration: BoxDecoration(
-                          color: context.bm.tone(h.tone),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(h.name.split(' ').first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: context.bm.textSecondary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-class _HoldingsList extends ConsumerWidget {
-  const _HoldingsList();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncValueView<Portfolio>(
-      value: ref.watch(portfolioProvider),
-      onRetry: () => ref.invalidate(portfolioProvider),
-      data: (p) => BmCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Column(
-          children: <Widget>[
-            for (var i = 0; i < p.holdings.length; i++)
-              MasterIconRow(
-                comingSoon: 'Holding details',
-                icon: p.holdings[i].icon,
-                color: context.bm.tone(p.holdings[i].tone),
-                title: p.holdings[i].name,
-                subtitle: p.holdings[i].meta,
-                trailing: _MoneyTrail(
-                  value: formatInr(p.holdings[i].value),
-                  meta: _pct(p.holdings[i].gainPercent),
-                  good: p.holdings[i].gainPercent >= 0,
-                ),
-                last: i == p.holdings.length - 1,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _pct(double v) =>
-    '${v >= 0 ? '+' : minusSign}${v.abs().toStringAsFixed(1)}%';
-
-/// v2 portfolio card: current value and overall gain.
-class _PortfolioCard extends ConsumerWidget {
-  const _PortfolioCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(portfolioProvider).valueOrNull;
-    if (p == null) return const SizedBox.shrink();
+  Widget build(BuildContext context) {
     final bm = context.bm;
-    final up = p.gain >= 0;
-    return MergeSemantics(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bm.brandContainer,
-          border: Border.all(color: bm.brandContainerBorder),
-          borderRadius: BorderRadius.circular(20),
-        ),
+    return BmCard(
+      child: MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Current value',
-                style: TextStyle(color: bm.textSecondary, fontSize: 12)),
-            const SizedBox(height: 4),
-            Text(formatInr(p.currentValue),
+            Text('Current value', style: TextStyle(color: bm.textSecondary, fontSize: 12)),
+            Text(formatPaise(portfolio.currentPaise),
+                style: TextStyle(color: bm.textPrimary, fontSize: 26, fontWeight: FontWeight.w900)),
+            Text('Put in ${formatPaise(portfolio.investedPaise)}', style: TextStyle(color: bm.textSecondary)),
+            Text(_gain(portfolio.gainPaise, portfolio.gainPercent),
                 style: TextStyle(
-                    color: bm.textPrimary,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(
-                '${formatInr(p.gain, showPlus: true)} (${_pct(p.gainPercent).replaceFirst('+', '')}) overall',
-                style: TextStyle(
-                    color: up ? bm.successText : bm.dangerText,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700)),
+                    color: portfolio.gainPaise < 0 ? bm.dangerText : bm.successText, fontWeight: FontWeight.w700)),
           ],
         ),
       ),
@@ -178,120 +91,116 @@ class _PortfolioCard extends ConsumerWidget {
   }
 }
 
-/// v2 "SIPs this month" line.
-class _SipCard extends ConsumerWidget {
-  const _SipCard();
+class _HoldingCard extends ConsumerWidget {
+  const _HoldingCard({required this.holding});
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(portfolioProvider).valueOrNull;
-    if (p == null) return const SizedBox.shrink();
-    final bm = context.bm;
-    return BmCard(
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('SIPs this month',
-                    style: TextStyle(
-                        color: bm.textPrimary, fontWeight: FontWeight.w800)),
-                Text('Counted in your Savings envelope',
-                    style: TextStyle(color: bm.textSecondary, fontSize: 12)),
-              ],
-            ),
-          ),
-          Text(formatInr(p.sipsThisMonth),
-              style: TextStyle(
-                  color: bm.textPrimary, fontWeight: FontWeight.w900)),
+  final Holding holding;
+
+  Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function(String groupId) action) async {
+    try {
+      final group = await ref.read(currentGroupProvider.future);
+      await action(group.id);
+      ref.invalidate(portfolioProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+    }
+  }
+
+  Future<void> _update(BuildContext context, WidgetRef ref) async {
+    final value = await showDialog<int>(context: context, builder: (c) => _ValueDialog(holding.currentPaise));
+    if (value == null || !context.mounted) return;
+    await _run(context, ref, (g) => ref.read(investmentsRepositoryProvider).updateValue(g, holding.id, value));
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Remove this investment?'),
+        content: Text('"${holding.name}" is removed from your list.'),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
         ],
       ),
     );
+    if (ok != true || !context.mounted) return;
+    await _run(context, ref, (g) => ref.read(investmentsRepositoryProvider).delete(g, holding.id));
   }
-}
-
-class _MoneyTrail extends StatelessWidget {
-  const _MoneyTrail({
-    required this.value,
-    required this.meta,
-    required this.good,
-  });
-
-  final String value;
-  final String meta;
-  final bool good;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Text(
-          value,
-          style: TextStyle(
-            color: context.bm.textPrimary,
-            fontWeight: FontWeight.w900,
-            fontSize: 12,
-          ),
-        ),
-        Text(
-          meta,
-          style: TextStyle(
-            color: context.bm
-                .legible(good ? context.bm.success : context.bm.danger),
-            fontWeight: FontWeight.w800,
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Overall return, from the same portfolio (cleanup: replaces the hard-coded XIRR / Nifty numbers).
-class _XirrCard extends ConsumerWidget {
-  const _XirrCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(portfolioProvider).valueOrNull;
-    if (p == null) return const SizedBox.shrink();
-    final up = p.gain >= 0;
+    final bm = context.bm;
     return BmCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('Overall return', style: context.bmText.caption),
-                Text(
-                  _pct(p.gainPercent),
-                  style: TextStyle(
-                    color: up ? context.bm.successText : context.bm.dangerText,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Text(holding.name, style: TextStyle(color: bm.textPrimary, fontWeight: FontWeight.w800)),
+          Text('${holding.type.label} · put in ${formatPaise(holding.investedPaise)}',
+              style: TextStyle(color: bm.textTertiary, fontSize: 12)),
+          const SizedBox(height: 6),
+          Text(formatPaise(holding.currentPaise),
+              style: TextStyle(color: bm.textPrimary, fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(_gain(holding.gainPaise, holding.gainPercent),
+              style: TextStyle(color: holding.gainPaise < 0 ? bm.dangerText : bm.successText, fontSize: 12)),
+          Wrap(
+            alignment: WrapAlignment.end,
             children: <Widget>[
-              Text('Invested', style: context.bmText.caption),
-              Text(
-                formatInr(p.invested),
-                style: TextStyle(
-                  color: context.bm.textPrimary,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+              TextButton(onPressed: () => _update(context, ref), child: const Text('Update value')),
+              TextButton(
+                  onPressed: () => _delete(context, ref),
+                  child: Text('Remove', style: TextStyle(color: bm.dangerText))),
             ],
           ),
         ],
       ),
     );
   }
+}
+
+class _ValueDialog extends StatefulWidget {
+  const _ValueDialog(this.current);
+
+  final int current;
+
+  @override
+  State<_ValueDialog> createState() => _ValueDialogState();
+}
+
+class _ValueDialogState extends State<_ValueDialog> {
+  late final _value = TextEditingController(text: paiseToInputText(widget.current));
+  String? _error;
+
+  @override
+  void dispose() {
+    _value.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final paise = parsePaise(_value.text);
+    if (paise == null || paise < 0) {
+      setState(() => _error = 'Enter 0 or more');
+      return;
+    }
+    Navigator.pop(context, paise);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Value now'),
+        content: TextField(
+          controller: _value,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'Value', prefixText: '₹ ', errorText: _error),
+          onSubmitted: (_) => _save(),
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: _save, child: const Text('Save')),
+        ],
+      );
 }

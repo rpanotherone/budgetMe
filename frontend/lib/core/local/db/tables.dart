@@ -157,3 +157,17 @@ class LoanPayments extends Table with SyncColumns {
   TextColumn get paidOn => text()();
   TextColumn get note => text().nullable()();
 }
+
+/// A holding: what was put in and the value the person last typed in (no price feed).
+@DataClassName('InvestmentRow')
+class Investments extends Table with SyncColumns {
+  TextColumn get groupId => text()();
+  TextColumn get name => text()();
+
+  /// `STOCK`, `MF`, `FD`, `REAL_ESTATE`, `GOLD` or `OTHER`.
+  TextColumn get type => text()();
+  IntColumn get investedPaise => integer()();
+  IntColumn get currentPaise => integer()();
+  TextColumn get startDate => text()();
+  TextColumn get note => text().nullable()();
+}

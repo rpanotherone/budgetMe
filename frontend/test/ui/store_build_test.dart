@@ -47,7 +47,6 @@ void main() {
       drainOverflow(tester);
       for (final dead in <String>[
         'Coming soon',
-        'Investments',
         'Insights',
         'Rules',
         'Change Password',
@@ -59,7 +58,7 @@ void main() {
         expect(find.text(dead), findsNothing, reason: '$dead on $path');
       }
       if (path == '/profile') {
-        for (final real in <String>['Loans & EMIs', 'Recurring', 'Reports', 'Export data']) {
+        for (final real in <String>['Loans & EMIs', 'Investments', 'Recurring', 'Reports', 'Export data']) {
           expect(find.text(real), findsOneWidget, reason: real);
         }
         expect(find.text('Privacy policy'), findsOneWidget);

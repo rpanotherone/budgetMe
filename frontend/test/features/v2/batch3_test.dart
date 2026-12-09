@@ -1,5 +1,4 @@
 import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
-import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spenticals/features/sync/data/sync_repository.dart';
@@ -16,30 +15,6 @@ class _OnlineSync implements SyncRepository {
 
 void main() {
   setUpAll(loadRoboto);
-
-  testWidgets('Investments (v2): portfolio card and holdings from repository',
-      (tester) async {
-    await pumpAppPage(tester, '/investments', const InvestmentsPage(),
-        size: const Size(430, 2400));
-    drainOverflow(tester);
-    expect(find.text('Current value'), findsOneWidget);
-    expect(find.text('₹1,24,800'), findsOneWidget);
-    expect(find.text('+₹14,300 (12.9%) overall'), findsOneWidget);
-    for (final t in <String>['Mutual funds', 'PPF', 'Stocks', 'Fixed deposit']) {
-      expect(find.text(t), findsWidgets, reason: t);
-    }
-    expect(find.text('−2.4%'), findsOneWidget);
-    expect(find.text('SIPs this month'), findsOneWidget);
-    // R3-5: SIP total = sum of the SIPs shown (Mutual funds ₹6,000/month).
-    expect(find.text('₹6,000'), findsOneWidget);
-    expect(find.text('₹8,000'), findsNothing);
-    // cleanup: allocation and return derive from the same portfolio
-    expect(find.text('Overall return'), findsOneWidget);
-    expect(find.text('+12.9%'), findsOneWidget);
-    expect(find.text('48%'), findsOneWidget); // Mutual funds of ₹1,24,800
-    expect(find.text('XIRR overall'), findsNothing);
-    expect(find.text('Reliance Ind.'), findsNothing); // hard-coded rows gone
-  });
 
   testWidgets('Sync (v2): banner, waiting ring, queue, Wi-Fi switch, Try again',
       (tester) async {

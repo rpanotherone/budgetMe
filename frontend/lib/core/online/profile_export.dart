@@ -25,6 +25,7 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
       final rules = await (db.select(db.recurringRules)..where((r) => r.deletedAt.isNull())).get();
       final loans = await (db.select(db.loans)..where((l) => l.deletedAt.isNull())).get();
       final payments = await (db.select(db.loanPayments)..where((p) => p.deletedAt.isNull())).get();
+      final holdings = await (db.select(db.investments)..where((i) => i.deletedAt.isNull())).get();
       return <String, Object?>{
         'categories': <Object?>[
           for (final c in categories)
@@ -102,6 +103,20 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
                     'payment': <String, Object?>{'amount': _rupees(p.amountPaise), 'paidOn': p.paidOn, 'note': p.note},
                   },
               ],
+            },
+        ],
+        'investments': <Object?>[
+          for (final i in holdings)
+            <String, Object?>{
+              'id': i.id,
+              'investment': <String, Object?>{
+                'name': i.name,
+                'type': i.type,
+                'invested': _rupees(i.investedPaise),
+                'currentValue': _rupees(i.currentPaise),
+                'startDate': i.startDate,
+                'note': i.note,
+              },
             },
         ],
         'transactions': <Object?>[

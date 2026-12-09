@@ -201,11 +201,11 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Borrowed and lent',
                           onTap: () => context.push('/loans'),
                         ),
-                        if (showUnfinishedControls) BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.trending_up_rounded,
                           iconColor: context.bm.success,
                           title: 'Investments',
-                          subtitle: 'Portfolio and SIPs',
+                          subtitle: 'What you hold',
                           onTap: () => context.push('/investments'),
                         ),
                         // Shared groups live on the server: an offline profile does not have them.

@@ -24,6 +24,7 @@ import 'package:spenticals/features/recurring/presentation/pages/recurring_form_
 import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:spenticals/features/icons/presentation/pages/icon_manager_page.dart';
+import 'package:spenticals/features/investments/presentation/pages/investment_form_page.dart';
 import 'package:spenticals/features/investments/presentation/pages/investments_page.dart';
 import 'package:spenticals/features/loans/presentation/pages/loan_form_page.dart';
 import 'package:spenticals/features/loans/presentation/pages/loans_page.dart';
@@ -281,7 +282,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/investments',
         name: 'investments',
-        builder: (context, state) => _gated('Investments', const InvestmentsPage()),
+        builder: (context, state) => const InvestmentsPage(),
+      ),
+      GoRoute(
+        path: '/investments/new',
+        name: 'investment-new',
+        builder: (context, state) => const InvestmentFormPage(),
       ),
       GoRoute(
         path: '/loans',

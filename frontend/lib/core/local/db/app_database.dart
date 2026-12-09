@@ -29,6 +29,7 @@ const Uuid _uuid = Uuid();
     RecurringRules,
     Loans,
     LoanPayments,
+    Investments,
     ChangeLog,
   ],
 )
@@ -44,7 +45,7 @@ class AppDatabase extends _$AppDatabase {
   final SeedProfile seed;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,6 +65,7 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(loans);
             await m.createTable(loanPayments);
           }
+          if (from < 4) await m.createTable(investments);
         },
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON');
