@@ -86,3 +86,11 @@ The default backs off automatically (`@ConditionalOnMissingBean`). Keep payloads
 
 ## 7. Known gaps (phase 2, module 17 full)
 Coverage gates, load testing, a hardening review, audit-log retention job and an admin view of the audit trail, distributed tracing/metrics export, automated backup job, a dependency/CVE scan in CI.
+
+## 6. Store release with offline and online profiles (0.3.0)
+- [ ] Server deployed over HTTPS with the production settings in sections 1 and 2; `verified-email` left at its default (on), `EXPOSE_DEV_CODES=false`.
+- [ ] Email provider sends real codes from `support@spenticals.com` (a mailbox you own); register, reset and delete-account tested end to end.
+- [ ] Repository variable `API_BASE_URL` set to the server's `https://` address before running `build-apps.yml` (an unset value leaves online profiles without a server).
+- [ ] On a real Android and iOS phone: create an offline profile, add data, "Go online", check totals match; create an online profile; sign in again after closing the app; delete an account; airplane mode shows "No connection" and offline profiles still open.
+- [ ] Privacy policy hosted from `docs/legal/privacy-policy.html` at the URL given in the store forms; store data-safety and privacy-label answers match it (email, name and budget data collected for online profiles; account deletion available in the app).
+- [ ] Backend `mvn test` (941) and Flutter `analyze` and `test` (2050) green on the release commit.

@@ -1,6 +1,6 @@
 # Spenticals: offline and online profiles
 
-Written 2026-12-09. **Status: plan only, nothing built.** Major change agreed with the owner.
+Written 2026-12-09. **Status: built on branch `v_0.0.2` (app and server 0.3.0), released together as the first store version.** Steps 2 to 4 are done and tested; steps 1 and 5 need the owner (see section 7).
 
 This replaces the sync design (sections 3.2 to 3.5) of `DEPLOYMENT_AND_SYNC_PLAN.md`. The cloud, security and store
 sections of that document (4 and 5) still apply.
@@ -99,3 +99,18 @@ Steps 2 and 3 can start while step 1 is in progress. Online profiles are release
 | 4 | Do online profiles also use a PIN on the phone? | Yes, as a device lock. |
 | 5 | How long to keep the old phone data after an upgrade? | 30 days, then delete. |
 | 6 | Hosting, domain, email provider and monthly cap, Apple and Google accounts | See sections 4 and 5 of `DEPLOYMENT_AND_SYNC_PLAN.md`. |
+
+## 7. Build status (2026-12-10)
+
+Steps 2, 3 and 4 are built. Tests: Flutter 2050 passing; backend 941 passing (`ProfileModesE2ETest` covers verified registration, import, re-import, merge, deletion and shared groups).
+
+| Area | What exists |
+|------|-------------|
+| Backend | Registration needs the emailed code (`requireEmailProof`, setting `verified-email`). `DELETE /users/me` (password required, 409 when sole admin of a shared group; data purged, user row anonymized, email freed). `POST /users/me/import` (idempotent: ids derived from user id and phone id; categories matched by name; account plan wins; transactions upserted). A token of a deleted account now gets 401. |
+| App | Choice screen at profile creation (offline or online); online sign-up with email code; per-profile sessions in secure storage; online unlock checks the server ("No connection" or "Sign in again"); "Go online" upgrade for offline profiles (upload once, phone copy kept 30 days); account deletion in Account & security; unfinished features hidden for offline profiles. |
+| Legal | Privacy policy rewritten for both modes (app, `docs/legal/privacy-policy.html`, `docs/legal/PRIVACY_POLICY.md`; the last two are generated from the app text). |
+| Build | `build-apps.yml` passes `API_BASE_URL` (repository variable). Release Android manifest has INTERNET. |
+
+Decisions taken for the open points in section 6: 1 no separate offline release (one release with both modes); 2 merge as recommended; 3 not in this release; 4 yes, PIN is a device lock; 5 30 days.
+
+Still to do by the owner before release: step 1 (server, domain, HTTPS, email provider), step 5 (store forms, real-phone tests), set `API_BASE_URL`, own `support@spenticals.com`.
