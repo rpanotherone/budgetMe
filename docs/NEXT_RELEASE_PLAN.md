@@ -1,6 +1,6 @@
 # Spenticals: next release plan (0.4.0)
 
-Written 2026-12-10. **Status: plan, nothing started.** Needs the owner's answers in section 7 before work begins.
+Written 2026-12-10. **Status: built on `v_0.0.3`, see section 8.**
 Module numbers match `PROGRESS_TRACKER.md`. Builds on `PROFILE_MODES_PLAN.md` (0.3.0, offline and online profiles).
 
 ## 1. Goal
@@ -111,3 +111,15 @@ Risks to watch:
 | 5 | Export: CSV only for 0.4.0? | Yes. |
 | 6 | Release cadence: 0.4.0 when all three modules are done, or ship each module as 0.3.x/0.4.0 as it finishes? | Ship each module when done and tested; the stores accept frequent updates and a failure stays small. |
 | 7 | Server prerequisites from 0.3.0 (hosting, domain, email provider) are done before 0.4.0 starts? | Yes. Online features cannot be tested by real users until they are. |
+
+## 8. Build status (0.4.0, 2026-12-10)
+
+Built on branch `v_0.0.3`, using the recommendations in section 7 where the owner gave no other answer.
+
+| Module | Built | Differences from the plan |
+|--------|-------|---------------------------|
+| Recurring | Phone table (schema 2) and server tables (V8), same date rule on both sides, catch-up on open, daily server job, upload on "Go online" | No "Repeats monthly" tag on Activity; rules can be added and stopped, not edited. The server uses its own calendar day. |
+| Notifications | In-app budget alerts and "recurring items added", mark all read | **No phone (system) notifications yet**: they need a new native plugin and testing on real devices. Alerts are worked out in the app from the budget, so there is no server notification table. |
+| Reports and export | Month view, six-month chart, categories, CSV to the share sheet | Reports and CSV are computed in the app for both profile types (no server endpoints). No week or year view. |
+
+Not done: T-1 restore of a deleted transaction, API error codes, real-phone checks.

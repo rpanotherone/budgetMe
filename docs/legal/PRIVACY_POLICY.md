@@ -34,7 +34,7 @@ Offline profiles: nothing. Online profiles: only what is described above. We do 
 
 ## Backups and sharing
 
-For offline profiles, a backup file is created only when you ask for one, and goes only where you choose to save or share it. Backup files are not encrypted: anyone who has the file can read it, so keep it somewhere safe. Your phone's own backup service (for example iCloud) may include app data, under that provider's terms.
+For offline profiles, a backup file is created only when you ask for one, and goes only where you choose to save or share it. Backup files and CSV exports are not encrypted: anyone who has the file can read it, so keep it somewhere safe. A CSV export of your transactions is made only when you ask, and goes only where you share it. Your phone's own backup service (for example iCloud) may include app data, under that provider's terms.
 
 ## Keeping and deleting data
 
