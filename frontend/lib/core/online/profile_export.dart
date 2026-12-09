@@ -1,0 +1,86 @@
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:spenticals/core/local/db/app_database.dart';
+
+/// How much of a profile an upload carries, shown to the person before they confirm.
+class ExportCounts {
+  const ExportCounts({required this.transactions, required this.plans, required this.categories});
+
+  final int transactions;
+  final int plans;
+  final int categories;
+}
+
+String _rupees(int paise) => '${paise ~/ 100}.${(paise % 100).toString().padLeft(2, '0')}';
+
+/// Everything of an offline profile in the shape of `POST /users/me/import`. Deleted rows stay behind; the default
+/// categories are not sent (the server has them under the same ids).
+Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() async {
+      final categories = await (db.select(db.categories)
+            ..where((c) => c.deletedAt.isNull() & c.isSystem.equals(false)))
+          .get();
+      final settings = await (db.select(db.categorySettings)..where((s) => s.deletedAt.isNull())).get();
+      final plans = await (db.select(db.plans)..where((p) => p.deletedAt.isNull())).get();
+      final allocations = await (db.select(db.budgetAllocations)..where((a) => a.deletedAt.isNull())).get();
+      final transactions = await (db.select(db.transactions)..where((t) => t.deletedAt.isNull())).get();
+      return <String, Object?>{
+        'categories': <Object?>[
+          for (final c in categories)
+            <String, Object?>{
+              'id': c.id,
+              'parentId': c.parentId,
+              'name': c.name,
+              'type': c.type,
+              'icon': c.icon,
+              'color': c.color,
+              'sortOrder': c.sortOrder,
+              'archived': c.archivedAt != null,
+            },
+        ],
+        'categorySettings': <Object?>[
+          for (final s in settings)
+            <String, Object?>{
+              'categoryId': s.categoryId,
+              'displayName': s.displayName,
+              'icon': s.icon,
+              'color': s.color,
+              'hidden': s.hidden,
+            },
+        ],
+        'plans': <Object?>[
+          for (final p in plans)
+            <String, Object?>{
+              'id': p.id,
+              'name': p.name,
+              'startDate': p.startDate,
+              'totalAmount': _rupees(p.totalPaise),
+              'archived': p.archivedAt != null,
+              'allocations': <Object?>[
+                for (final a in allocations.where((a) => a.planId == p.id))
+                  <String, Object?>{
+                    'categoryId': a.categoryId,
+                    'amount': _rupees(a.amountPaise),
+                    'alertThresholdPct': a.alertThresholdPct,
+                  },
+              ],
+            },
+        ],
+        'transactions': <Object?>[
+          for (final t in transactions)
+            <String, Object?>{
+              'id': t.id,
+              'categoryId': t.categoryId,
+              'type': t.type,
+              'amount': _rupees(t.amountPaise),
+              'txnDate': t.txnDate,
+              'description': t.description,
+              'createdAt': DateTime.fromMillisecondsSinceEpoch(t.createdAt, isUtc: true).toIso8601String(),
+            },
+        ],
+      };
+    });
+
+ExportCounts countsOf(Map<String, Object?> data) => ExportCounts(
+      transactions: (data['transactions']! as List<Object?>).length,
+      plans: (data['plans']! as List<Object?>).length,
+      categories: (data['categories']! as List<Object?>).length,
+    );

@@ -37,6 +37,11 @@ class LocalHarness {
     return LocalHarness._(db, await db.groupId(), me);
   }
 
+  /// A harness over a database someone else opened (for example by unlocking a profile).
+  static Future<LocalHarness> createOn(AppDatabase db, String group,
+          {LocalIdentity me = const LocalIdentity(userId: 'u-asha', userName: 'Asha')}) async =>
+      LocalHarness._(db, group, me);
+
   final AppDatabase db;
   final String group;
   final LocalIdentity me;

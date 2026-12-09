@@ -30,7 +30,10 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
 
   @override
   Future<UserProfile?> build() async {
-    if (ref.watch(dataSourceProvider) == DataSource.local) {
+    if (ref.watch(profileAppProvider)) {
+      // The account of an online profile was loaded when it was unlocked.
+      final online = ref.watch(activeOnlineSessionProvider);
+      if (online != null) return online.user;
       // Local-first: "signed in" means an unlocked local profile; there is no server session to restore.
       final local = ref.watch(activeLocalSessionProvider);
       if (local == null) return null;
@@ -153,8 +156,14 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
 
   /// Best-effort server logout; local tokens and session are always cleared.
   Future<void> logout() async {
-    if (ref.read(dataSourceProvider) == DataSource.local) {
-      await ref.read(activeLocalSessionProvider.notifier).deactivate();
+    if (ref.read(profileAppProvider)) {
+      // Signing out locks the profile. An online profile stays signed in to its account on this phone; the PIN
+      // guards it, and "delete" or "remove from this phone" ends the server session.
+      // Both handles first: ending one session rebuilds this controller, after which `ref` cannot be used.
+      final online = ref.read(activeOnlineSessionProvider.notifier);
+      final local = ref.read(activeLocalSessionProvider.notifier);
+      online.deactivate();
+      await local.deactivate();
       return;
     }
     try {
@@ -173,6 +182,11 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
   /// Called by the auth interceptor after a failed refresh.
   Future<void> handleSessionExpired() async {
     await _tokens.clear();
+    if (ref.read(profileAppProvider)) {
+      // Back to the picker; unlocking the profile again asks for a new email code.
+      ref.read(activeOnlineSessionProvider.notifier).deactivate();
+      return;
+    }
     if (!_restoring) {
       state = const AsyncData<UserProfile?>(null);
     }
@@ -190,6 +204,11 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
       preferredCurrency: preferredCurrency,
       locale: locale,
     );
+    final online = ref.read(activeOnlineSessionProvider);
+    if (online != null) {
+      ref.read(activeOnlineSessionProvider.notifier)
+          .activate(OnlineSession(profileId: online.profileId, user: user));
+    }
     state = AsyncData<UserProfile?>(user);
   }
 

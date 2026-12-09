@@ -32,6 +32,8 @@ public class SecurityAuditService {
     public static final String GROUP_MEMBER_REMOVED = "GROUP_MEMBER_REMOVED";
     public static final String GROUP_ROLE_CHANGE = "GROUP_ROLE_CHANGE";
     public static final String GROUP_DELETE = "GROUP_DELETE";
+    public static final String ACCOUNT_DELETE = "ACCOUNT_DELETE";
+    public static final String PROFILE_IMPORT = "PROFILE_IMPORT";
 
     private static final Logger log = LoggerFactory.getLogger(SecurityAuditService.class);
 

@@ -1,5 +1,6 @@
 import 'package:spenticals/features/legal/presentation/pages/privacy_policy_page.dart';
 import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/features/local_profiles/presentation/pages/go_online_page.dart';
 import 'package:spenticals/core/ui/coming_soon_page.dart';
 import 'package:spenticals/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:spenticals/features/local_profiles/presentation/pages/data_security_page.dart';
@@ -182,7 +183,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         sessionKeptOffline: ref.read(sessionKeptOfflineProvider),
         fullLocation: state.uri.toString(),
         from: state.uri.queryParameters['from'],
-        localMode: ref.read(dataSourceProvider) == DataSource.local,
+        localMode: ref.read(profileAppProvider),
       );
     },
     routes: <RouteBase>[
@@ -190,6 +191,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: splashPath,
         name: 'splash',
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: '/go-online',
+        name: 'go-online',
+        builder: (context, state) => const GoOnlinePage(),
       ),
       GoRoute(
         path: '/data-security',

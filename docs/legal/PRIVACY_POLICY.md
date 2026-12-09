@@ -2,27 +2,43 @@
 
 Effective 9 December 2026
 
-Spenticals is a personal budgeting app. In this version your data stays on your device: there is no online account, and the app has no ads, analytics or tracking.
+Spenticals is a personal budgeting app. Every profile is either offline, with its data on your phone, or online, with its data saved to your account. The app has no ads, analytics or tracking.
 
-## What the app stores on your device
+## Offline profiles
 
-The profile name you choose, your transactions, categories, budget plans, groups and app settings. This is kept in the app's private storage on your phone. We do not receive it and cannot see it.
+The profile name you choose, your transactions, categories, budget plans and app settings are kept in the app's private storage on your phone. We do not receive it and cannot see it. No email address or account is needed.
+
+## Online profiles
+
+When you create an online profile, or move an offline one online, we store on our server: your email address (confirmed with a code we email you), your name, your password as a salted hash (never the password itself), and the data you enter: transactions, categories, budget plans, groups and group membership. We use it only to run the app for you. Moving an offline profile online uploads its data once to your account; a copy stays on your phone for 30 days and is then deleted.
+
+## Emails we send
+
+Only the codes you ask for: to confirm your email address and to reset a password. They are sent through our email delivery provider.
+
+## Shared groups
+
+Online profiles can share a group. Members of a group see its entries and the name of whoever added them. Group admins also see members' email addresses.
+
+## Security records
+
+To protect accounts, the server records security events (sign-in, password reset, group changes, account deletion) with your account id and IP address. These records contain no email address, password or budget data.
 
 ## PIN and biometrics
 
-Your PIN is stored as a salted hash. If you turn on biometric unlock, the PIN is also kept in your phone's secure keystore or Keychain and released only after your phone confirms your fingerprint or face. Spenticals never receives your fingerprint or face data.
+Your PIN is stored as a salted hash on your phone. If you turn on biometric unlock, the PIN is also kept in your phone's secure keystore or Keychain and released only after your phone confirms your fingerprint or face. Spenticals never receives your fingerprint or face data. An online profile keeps its sign-in session in the same secure storage.
 
 ## What we collect
 
-Nothing from the app. It does not send your data to us or to third parties.
+Offline profiles: nothing. Online profiles: only what is described above. We do not sell your data, and we do not share it with advertisers or analytics services.
 
 ## Backups and sharing
 
-A backup file is created only when you ask for one, and goes only where you choose to save or share it. Backup files are not encrypted: anyone who has the file can read it, so keep it somewhere safe. Your phone's own backup service (for example iCloud) may include app data, under that provider's terms.
+For offline profiles, a backup file is created only when you ask for one, and goes only where you choose to save or share it. Backup files are not encrypted: anyone who has the file can read it, so keep it somewhere safe. Your phone's own backup service (for example iCloud) may include app data, under that provider's terms.
 
 ## Keeping and deleting data
 
-Your data stays until you delete it. You can delete a profile in the app under Backup & security, or remove everything by uninstalling the app. Backup files you saved elsewhere must be deleted by you.
+Your data stays until you delete it. Offline: delete the profile under Backup & security, or uninstall the app. Online: open Account & security and choose Delete account. Your account and your data on the server are deleted. Entries you added to a group shared with other people stay with that group, shown as "Deleted user". If you are the only admin of a shared group, make someone else an admin or delete the group first. You can also ask us to delete your account by email. Backup files you saved elsewhere must be deleted by you.
 
 ## If you contact us
 
@@ -34,7 +50,7 @@ Spenticals is not directed at children under 13.
 
 ## Changes to this policy
 
-If the app starts collecting or sending data, for example with online accounts or sync, this policy will be updated before that version is released.
+If we change what the app collects or sends, we will update this policy before that version is released.
 
 ## Contact
 

@@ -34,6 +34,7 @@ class FakeAuthRepository extends AuthRepository {
     required String password,
     required String fullName,
     String? phone,
+    String? verificationToken,
   }) async {
     registerCalls++;
     throw DioException(requestOptions: RequestOptions(path: '/register'));

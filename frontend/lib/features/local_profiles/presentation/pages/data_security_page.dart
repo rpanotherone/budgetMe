@@ -4,6 +4,7 @@ import 'package:spenticals/core/local/backup/backup_models.dart';
 import 'package:spenticals/core/local/local_profile_providers.dart';
 import 'package:spenticals/core/local/local_providers.dart';
 import 'package:spenticals/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/widgets/buttons/bm_back_button.dart';
@@ -17,7 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Backup & security for the on-device build: back up the data, restore it, change the PIN, delete the profile.
+/// Security of the open profile. Offline: back up, restore, change the PIN, delete the profile. Online: change the
+/// PIN, remove the profile from this phone, delete the account.
 class DataSecurityPage extends ConsumerStatefulWidget {
   const DataSecurityPage({super.key});
 
@@ -38,7 +40,8 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
 
   Future<void> _loadBiometric() async {
     final auth = ref.read(localAuthControllerProvider);
-    final id = ref.read(activeLocalSessionProvider)?.identity.userId;
+    final id = ref.read(activeOnlineSessionProvider)?.profileId ??
+        ref.read(activeLocalSessionProvider)?.identity.userId;
     final supported = await auth.biometricSupported();
     final on = supported && id != null && await auth.biometricEnabledFor(id);
     if (!mounted) return;
@@ -82,7 +85,7 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
     if (e is BackupException) return e.message;
     if (e is ProfileException) return e.message;
     if (e is PinLockedException) return e.toString();
-    return 'Something went wrong. Please try again.';
+    return apiErrorMessage(e);
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -166,6 +169,32 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
     });
   }
 
+  Future<void> _removeFromPhone() async {
+    final pin = await _askPin(
+      title: 'Remove from this phone?',
+      message: 'The profile leaves this phone. Your account and its data stay on the server, and you can sign in '
+          'again with your email. Enter your PIN to continue.',
+      action: 'Remove',
+    );
+    if (pin == null) return;
+    await _run(() async {
+      await ref.read(localAuthControllerProvider).removeOnlineProfile(pin);
+      if (mounted) context.go('/profiles');
+    });
+  }
+
+  Future<void> _deleteAccount() async {
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (result == null) return;
+    await _run(() async {
+      await ref.read(localAuthControllerProvider).deleteAccount(result.$1, result.$2);
+      if (mounted) context.go('/profiles');
+    });
+  }
+
   Future<String?> _askPin({
     required String title,
     required String message,
@@ -182,6 +211,7 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
   Widget build(BuildContext context) {
     final text = context.bmText;
     final c = context.bm;
+    final online = ref.watch(activeOnlineSessionProvider);
     return BmScreen(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,7 +224,7 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
                 context.go('/profile');
               }
             }),
-            Text('Backup & security', style: text.pageTitle),
+            Text(online == null ? 'Backup & security' : 'Account & security', style: text.pageTitle),
           ]),
           Expanded(
             child: SingleChildScrollView(
@@ -203,22 +233,24 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
                 children: <Widget>[
                   const SizedBox(height: 8),
                   Text(
-                    'Your data lives only on this phone. If you uninstall the app, clear its data or lose the '
-                    'phone, it is gone. Back up regularly and keep the file somewhere safe.',
+                    online == null
+                        ? 'Your data lives only on this phone. If you uninstall the app, clear its data or lose the '
+                            'phone, it is gone. Back up regularly and keep the file somewhere safe.'
+                        : 'Your data is saved to ${online.user.email}. Sign in with that email on any phone to see it.',
                     style: text.body,
                   ),
                   const SizedBox(height: 16),
                   BmCard(
                     padding: EdgeInsets.zero,
                     child: Column(children: <Widget>[
-                      BmSettingsTile(
+                      if (online == null) BmSettingsTile(
                         icon: Icons.ios_share_rounded,
                         iconColor: c.success,
                         title: 'Back up now',
                         subtitle: 'Save a copy to Files, Drive or send it',
                         onTap: _busy ? null : () => unawaited(_backup()),
                       ),
-                      BmSettingsTile(
+                      if (online == null) BmSettingsTile(
                         icon: Icons.settings_backup_restore_rounded,
                         iconColor: c.chartBlue,
                         title: 'Restore from a backup',
@@ -245,18 +277,36 @@ class _DataSecurityPageState extends ConsumerState<DataSecurityPage> {
                         subtitle: 'The PIN cannot be recovered if forgotten',
                         onTap: _busy ? null : () => unawaited(_changePin()),
                       ),
-                      BmSettingsTile(
-                        icon: Icons.delete_outline_rounded,
-                        iconColor: c.dangerText,
-                        title: 'Delete this profile',
-                        subtitle: 'Removes all its data from this device',
-                        showDivider: false,
-                        onTap: _busy ? null : () => unawaited(_delete()),
-                      ),
+                      if (online == null)
+                        BmSettingsTile(
+                          icon: Icons.delete_outline_rounded,
+                          iconColor: c.dangerText,
+                          title: 'Delete this profile',
+                          subtitle: 'Removes all its data from this device',
+                          showDivider: false,
+                          onTap: _busy ? null : () => unawaited(_delete()),
+                        )
+                      else ...<Widget>[
+                        BmSettingsTile(
+                          icon: Icons.phonelink_erase_rounded,
+                          iconColor: c.chartBlue,
+                          title: 'Remove from this phone',
+                          subtitle: 'Your account is not deleted',
+                          onTap: _busy ? null : () => unawaited(_removeFromPhone()),
+                        ),
+                        BmSettingsTile(
+                          icon: Icons.delete_forever_outlined,
+                          iconColor: c.dangerText,
+                          title: 'Delete account',
+                          subtitle: 'Permanently deletes your data on the server',
+                          showDivider: false,
+                          onTap: _busy ? null : () => unawaited(_deleteAccount()),
+                        ),
+                      ],
                     ]),
                   ),
                   const SizedBox(height: 16),
-                  Text(
+                  if (online == null) Text(
                     'Backup files are not encrypted. Anyone who gets the file can read your budget, so do not '
                     'post it publicly.',
                     style: text.caption,
@@ -334,6 +384,70 @@ class _PinDialogState extends State<_PinDialog> {
               ? TextButton.styleFrom(foregroundColor: context.bm.dangerText)
               : null,
           child: Text(widget.action),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final TextEditingController _pin = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop((_pin.text, _password.text));
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text('Your account, budgets and entries are deleted from the server. Entries you added to a shared '
+                'group stay there, without your name. This cannot be undone.'),
+            const SizedBox(height: 12),
+            BmTextField(
+              label: 'PIN',
+              hint: '••••',
+              obscureText: true,
+              controller: _pin,
+              keyboardType: TextInputType.visiblePassword,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            BmTextField(
+              label: 'Account password',
+              hint: '••••••••',
+              obscureText: true,
+              controller: _password,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          onPressed: _submit,
+          style: TextButton.styleFrom(foregroundColor: context.bm.dangerText),
+          child: const Text('Delete account'),
         ),
       ],
     );

@@ -11,12 +11,22 @@ class LocalProfile {
     required this.displayName,
     this.avatar,
     required this.createdAt,
+    this.online = false,
+    this.email,
+    this.upgradedAt,
   });
 
   final String id;
   final String displayName;
   final String? avatar;
   final DateTime createdAt;
+
+  /// True: the data lives on the server and the profile needs internet.
+  final bool online;
+  final String? email;
+
+  /// Set when an offline profile was upgraded and its old data file is still on the phone.
+  final DateTime? upgradedAt;
 
   LocalIdentity get identity => LocalIdentity(userId: id, userName: displayName);
 }
@@ -45,6 +55,11 @@ class ProfileRegistry {
         displayName: r.displayName,
         avatar: r.avatar,
         createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAt),
+        online: r.online,
+        email: r.email,
+        upgradedAt: r.upgradedAt == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(r.upgradedAt!),
       );
 
   Future<List<LocalProfile>> list() async {
@@ -54,11 +69,9 @@ class ProfileRegistry {
     return <LocalProfile>[for (final r in rows) _toProfile(r)];
   }
 
-  Future<LocalProfile> create({
-    required String displayName,
-    required String pin,
-    String? avatar,
-  }) async {
+  /// The checks [create] makes, without creating: used before asking for an email, so a bad name or PIN is
+  /// reported at once. Returns the normalised name.
+  Future<String> validateNew({required String displayName, required String pin}) async {
     final String name;
     try {
       name = normalizeName(displayName, 'name');
@@ -71,7 +84,19 @@ class ProfileRegistry {
     if (existing.any((p) => p.displayName.toLowerCase() == name.toLowerCase())) {
       throw ProfileException("A profile named '$name' already exists");
     }
-    final id = const Uuid().v4();
+    return name;
+  }
+
+  Future<LocalProfile> create({
+    required String displayName,
+    required String pin,
+    String? avatar,
+    String? id,
+    bool online = false,
+    String? email,
+  }) async {
+    final name = await validateNew(displayName: displayName, pin: pin);
+    id ??= const Uuid().v4();
     final now = _clock().millisecondsSinceEpoch;
     await _db.into(_db.profiles).insert(ProfilesCompanion.insert(
           id: id,
@@ -79,9 +104,25 @@ class ProfileRegistry {
           pinHash: await hasher.hash(pin),
           avatar: Value<String?>(avatar),
           createdAt: now,
+          online: Value<bool>(online),
+          email: Value<String?>(email),
         ));
-    return _toProfile(await (_db.select(_db.profiles)..where((p) => p.id.equals(id))).getSingle());
+    return _toProfile((await _record(id))!);
   }
+
+  /// Turns an offline profile into an online one after its data was uploaded.
+  Future<LocalProfile> markUpgraded(String profileId, String email) async {
+    await (_db.update(_db.profiles)..where((p) => p.id.equals(profileId))).write(ProfilesCompanion(
+        online: const Value<bool>(true),
+        email: Value<String?>(email),
+        upgradedAt: Value<int?>(_clock().millisecondsSinceEpoch)));
+    return _toProfile((await _record(profileId))!);
+  }
+
+  /// The old data file of an upgraded profile is gone.
+  Future<void> clearUpgraded(String profileId) =>
+      (_db.update(_db.profiles)..where((p) => p.id.equals(profileId)))
+          .write(const ProfilesCompanion(upgradedAt: Value<int?>(null)));
 
   Future<ProfileRecord?> _record(String id) =>
       (_db.select(_db.profiles)..where((p) => p.id.equals(id))).getSingleOrNull();

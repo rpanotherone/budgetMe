@@ -15,6 +15,13 @@ class Profiles extends Table {
   IntColumn get createdAt => integer()();
   IntColumn get lastOpenedAt => integer().nullable()();
 
+  /// Schema 2. False: data on this phone. True: data on the server, signed in as [email].
+  BoolColumn get online => boolean().withDefault(const Constant(false))();
+  TextColumn get email => text().nullable()();
+
+  /// When an offline profile was upgraded; its old data file is deleted some time after this.
+  IntColumn get upgradedAt => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => <Column>{id};
 }
@@ -24,5 +31,16 @@ class RegistryDatabase extends _$RegistryDatabase {
   RegistryDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(profiles, profiles.online);
+            await m.addColumn(profiles, profiles.email);
+            await m.addColumn(profiles, profiles.upgradedAt);
+          }
+        },
+      );
 }

@@ -10,6 +10,10 @@ import 'package:spenticals/core/local/db/app_database.dart';
 import 'package:spenticals/core/local/local_providers.dart';
 import 'package:spenticals/core/local/profiles/open_database.dart';
 import 'package:spenticals/core/local/profiles/profile_registry.dart';
+import 'package:spenticals/core/online/online_gateway.dart';
+import 'package:spenticals/core/online/profile_export.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The registry of local profiles (opened lazily; tests override it with an in-memory registry).
@@ -24,6 +28,11 @@ final FutureProvider<ProfileRegistry> profileRegistryProvider =
 final AutoDisposeFutureProvider<List<LocalProfile>> localProfilesProvider =
     FutureProvider.autoDispose<List<LocalProfile>>((ref) async {
   final registry = await ref.watch(profileRegistryProvider.future);
+  try {
+    await ref.read(localAuthControllerProvider).purgeUpgradedData();
+  } catch (_) {
+    // Clearing an old safety copy must never stop the profile list from showing.
+  }
   return registry.list();
 });
 
@@ -172,11 +181,113 @@ class LocalAuthController {
   }
 
   /// Returns normally when unlocked; throws [PinLockedException] while locked and [ProfileException] on a wrong PIN.
+  /// An online profile also needs the server: [ProfileException] without a connection, [SignInRequiredException]
+  /// when its session has ended.
   Future<void> unlock(LocalProfile profile, String pin) async {
     await _checkPin(profile.id, pin);
+    if (profile.online) {
+      final UserProfile user;
+      try {
+        user = await _gateway(profile.id).currentUser();
+      } on DioException catch (e) {
+        throw ProfileException(e.response == null
+            ? 'No connection. An online profile needs the internet: check it and try again.'
+            : 'The server could not open this account just now. Try again in a moment.');
+      }
+      openOnline(profile.id, user);
+      return;
+    }
     final db = await _open(profile.id);
     _ref.read(activeLocalSessionProvider.notifier).activate(
         LocalSession(identity: profile.identity, database: db));
+  }
+
+  OnlineGateway _gateway(String profileId) => _ref.read(onlineGatewayProvider)(profileId);
+
+  /// Opens an online profile whose account is already signed in (after the PIN, or a fresh email code).
+  void openOnline(String profileId, UserProfile user) => _ref
+      .read(activeOnlineSessionProvider.notifier)
+      .activate(OnlineSession(profileId: profileId, user: user));
+
+  /// Name and PIN checks of a new profile, made before any email is sent.
+  Future<void> validateNew(String name, String pin) async =>
+      (await _registry).validateNew(displayName: name, pin: pin);
+
+  /// Saves an online profile once its account is signed in under [profileId], and opens it.
+  Future<void> createOnline({
+    required String profileId,
+    required String name,
+    required String pin,
+    required UserProfile user,
+  }) async {
+    await (await _registry)
+        .create(id: profileId, displayName: name, pin: pin, online: true, email: user.email);
+    openOnline(profileId, user);
+  }
+
+  /// The id of the unlocked profile, offline or online.
+  String get openProfileId {
+    final id = _ref.read(activeOnlineSessionProvider)?.profileId ??
+        _ref.read(activeLocalSessionProvider)?.identity.userId;
+    if (id == null) throw const ProfileException('No profile is open');
+    return id;
+  }
+
+  /// Checks the open profile's PIN, with the same lockout as unlocking.
+  Future<void> confirmPin(String pin) => _checkPin(openProfileId, pin);
+
+  /// What upgrading the open offline profile would upload.
+  Future<ExportCounts> exportCounts() async =>
+      countsOf(await exportProfile(_requireSession().database));
+
+  /// Uploads the open offline profile to the account signed in under its id, then turns it into an online profile.
+  /// Nothing changes on this phone unless the server confirmed the upload. The old data file is kept for
+  /// [keepUpgradedData] as a safety copy.
+  Future<void> upgradeToOnline(UserProfile user) async {
+    final s = _requireSession();
+    final id = s.identity.userId;
+    await _gateway(id).upload(await exportProfile(s.database));
+    await (await _registry).markUpgraded(id, user.email);
+    final local = _ref.read(activeLocalSessionProvider.notifier);
+    openOnline(id, user);
+    await local.deactivate();
+  }
+
+  static const Duration keepUpgradedData = Duration(days: 30);
+
+  /// Deletes the safety copies of profiles upgraded long enough ago.
+  Future<void> purgeUpgradedData() async {
+    final registry = await _registry;
+    for (final p in await registry.list()) {
+      final at = p.upgradedAt;
+      if (at != null && _clock().difference(at) >= keepUpgradedData) {
+        await _deleteFiles(p.id);
+        await registry.clearUpgraded(p.id);
+      }
+    }
+  }
+
+  /// Takes the open online profile off this phone. The account and its data stay on the server.
+  Future<void> removeOnlineProfile(String pin) async {
+    final id = openProfileId;
+    await _checkPin(id, pin);
+    await _gateway(id).signOut();
+    await _forget(id);
+  }
+
+  /// Deletes the server account of the open online profile and removes the profile from this phone.
+  Future<void> deleteAccount(String pin, String password) async {
+    final id = openProfileId;
+    await _checkPin(id, pin);
+    await _gateway(id).deleteAccount(password);
+    await _forget(id);
+  }
+
+  Future<void> _forget(String id) async {
+    await _vault.remove(id);
+    await (await _registry).remove(id);
+    await _deleteFiles(id);
+    _ref.read(activeOnlineSessionProvider.notifier).deactivate();
   }
 
   LocalSession _requireSession() {
@@ -187,12 +298,12 @@ class LocalAuthController {
 
   /// Changes the open profile's PIN (the old PIN is checked with the same lockout as unlocking).
   Future<void> changePin(String oldPin, String newPin) async {
-    final s = _requireSession();
-    await _checkPin(s.identity.userId, oldPin);
-    await (await _registry).changePin(s.identity.userId, oldPin, newPin);
+    final id = openProfileId;
+    await _checkPin(id, oldPin);
+    await (await _registry).changePin(id, oldPin, newPin);
     // Keep biometric unlock working: it must present the NEW pin from now on.
-    if (await _vault.has(s.identity.userId)) {
-      await _vault.save(s.identity.userId, newPin);
+    if (await _vault.has(id)) {
+      await _vault.save(id, newPin);
     }
   }
 
@@ -209,19 +320,19 @@ class LocalAuthController {
   /// must pass one biometric prompt, so a stranger holding an unlocked phone cannot enrol their own finger silently.
   /// Returns false when the prompt was cancelled or failed (nothing is stored then).
   Future<bool> enableBiometric(String pin) async {
-    final s = _requireSession();
+    final id = openProfileId;
     final bio = _biometric;
     if (bio == null || !await bio.isAvailable()) {
       throw const ProfileException('Biometric unlock is not available on this device');
     }
-    await _checkPin(s.identity.userId, pin);
+    await _checkPin(id, pin);
     if (!await bio.authenticate('Confirm to turn on biometric unlock')) return false;
-    await _vault.save(s.identity.userId, pin);
+    await _vault.save(id, pin);
     return true;
   }
 
   /// Turns biometric unlock off for the open profile.
-  Future<void> disableBiometric() => _vault.remove(_requireSession().identity.userId);
+  Future<void> disableBiometric() => _vault.remove(openProfileId);
 
   /// Unlocks [profile] with the device biometrics. Returns true when unlocked, false when the prompt was cancelled or
   /// failed (the caller falls back to the PIN field). The stored PIN still goes through the normal wrong-PIN lockout,
@@ -282,7 +393,12 @@ class LocalAuthController {
     await unlock(profile, pin);
   }
 
-  Future<void> lock() => _ref.read(activeLocalSessionProvider.notifier).deactivate();
+  Future<void> lock() async {
+    final online = _ref.read(activeOnlineSessionProvider.notifier);
+    final local = _ref.read(activeLocalSessionProvider.notifier);
+    online.deactivate();
+    await local.deactivate();
+  }
 }
 
 final Provider<LocalAuthController> localAuthControllerProvider =

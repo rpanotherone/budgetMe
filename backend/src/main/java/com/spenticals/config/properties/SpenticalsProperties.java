@@ -65,6 +65,16 @@ public class SpenticalsProperties {
         private int otpResendCooldownSeconds = 30;
         /** Phone (SMS) OTP is deactivated until an SMS provider is wired: only email destinations are accepted. */
         private boolean otpPhoneEnabled = false;
+        /** Registration needs the proof returned by /auth/otp/verify for the same e-mail address. */
+        private boolean requireVerifiedEmail = true;
+
+        public boolean isRequireVerifiedEmail() {
+            return requireVerifiedEmail;
+        }
+
+        public void setRequireVerifiedEmail(boolean requireVerifiedEmail) {
+            this.requireVerifiedEmail = requireVerifiedEmail;
+        }
 
         public GroupJoinThrottle getGroupJoinThrottle() {
             return groupJoinThrottle;

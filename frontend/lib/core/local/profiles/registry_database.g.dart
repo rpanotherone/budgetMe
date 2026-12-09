@@ -43,9 +43,38 @@ class $ProfilesTable extends Profiles
   late final GeneratedColumn<int> lastOpenedAt = GeneratedColumn<int>(
       'last_opened_at', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _onlineMeta = const VerificationMeta('online');
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, displayName, pinHash, avatar, createdAt, lastOpenedAt];
+  late final GeneratedColumn<bool> online = GeneratedColumn<bool>(
+      'online', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("online" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+      'email', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _upgradedAtMeta =
+      const VerificationMeta('upgradedAt');
+  @override
+  late final GeneratedColumn<int> upgradedAt = GeneratedColumn<int>(
+      'upgraded_at', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        displayName,
+        pinHash,
+        avatar,
+        createdAt,
+        lastOpenedAt,
+        online,
+        email,
+        upgradedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -91,6 +120,20 @@ class $ProfilesTable extends Profiles
           lastOpenedAt.isAcceptableOrUnknown(
               data['last_opened_at']!, _lastOpenedAtMeta));
     }
+    if (data.containsKey('online')) {
+      context.handle(_onlineMeta,
+          online.isAcceptableOrUnknown(data['online']!, _onlineMeta));
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+          _emailMeta, email.isAcceptableOrUnknown(data['email']!, _emailMeta));
+    }
+    if (data.containsKey('upgraded_at')) {
+      context.handle(
+          _upgradedAtMeta,
+          upgradedAt.isAcceptableOrUnknown(
+              data['upgraded_at']!, _upgradedAtMeta));
+    }
     return context;
   }
 
@@ -112,6 +155,12 @@ class $ProfilesTable extends Profiles
           .read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
       lastOpenedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}last_opened_at']),
+      online: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}online'])!,
+      email: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}email']),
+      upgradedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}upgraded_at']),
     );
   }
 
@@ -130,13 +179,23 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
   final String? avatar;
   final int createdAt;
   final int? lastOpenedAt;
+
+  /// Schema 2. False: data on this phone. True: data on the server, signed in as [email].
+  final bool online;
+  final String? email;
+
+  /// When an offline profile was upgraded; its old data file is deleted some time after this.
+  final int? upgradedAt;
   const ProfileRecord(
       {required this.id,
       required this.displayName,
       required this.pinHash,
       this.avatar,
       required this.createdAt,
-      this.lastOpenedAt});
+      this.lastOpenedAt,
+      required this.online,
+      this.email,
+      this.upgradedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -149,6 +208,13 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
     map['created_at'] = Variable<int>(createdAt);
     if (!nullToAbsent || lastOpenedAt != null) {
       map['last_opened_at'] = Variable<int>(lastOpenedAt);
+    }
+    map['online'] = Variable<bool>(online);
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    if (!nullToAbsent || upgradedAt != null) {
+      map['upgraded_at'] = Variable<int>(upgradedAt);
     }
     return map;
   }
@@ -164,6 +230,12 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
       lastOpenedAt: lastOpenedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastOpenedAt),
+      online: Value(online),
+      email:
+          email == null && nullToAbsent ? const Value.absent() : Value(email),
+      upgradedAt: upgradedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(upgradedAt),
     );
   }
 
@@ -177,6 +249,9 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
       avatar: serializer.fromJson<String?>(json['avatar']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       lastOpenedAt: serializer.fromJson<int?>(json['lastOpenedAt']),
+      online: serializer.fromJson<bool>(json['online']),
+      email: serializer.fromJson<String?>(json['email']),
+      upgradedAt: serializer.fromJson<int?>(json['upgradedAt']),
     );
   }
   @override
@@ -189,6 +264,9 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
       'avatar': serializer.toJson<String?>(avatar),
       'createdAt': serializer.toJson<int>(createdAt),
       'lastOpenedAt': serializer.toJson<int?>(lastOpenedAt),
+      'online': serializer.toJson<bool>(online),
+      'email': serializer.toJson<String?>(email),
+      'upgradedAt': serializer.toJson<int?>(upgradedAt),
     };
   }
 
@@ -198,7 +276,10 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
           String? pinHash,
           Value<String?> avatar = const Value.absent(),
           int? createdAt,
-          Value<int?> lastOpenedAt = const Value.absent()}) =>
+          Value<int?> lastOpenedAt = const Value.absent(),
+          bool? online,
+          Value<String?> email = const Value.absent(),
+          Value<int?> upgradedAt = const Value.absent()}) =>
       ProfileRecord(
         id: id ?? this.id,
         displayName: displayName ?? this.displayName,
@@ -207,6 +288,9 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
         createdAt: createdAt ?? this.createdAt,
         lastOpenedAt:
             lastOpenedAt.present ? lastOpenedAt.value : this.lastOpenedAt,
+        online: online ?? this.online,
+        email: email.present ? email.value : this.email,
+        upgradedAt: upgradedAt.present ? upgradedAt.value : this.upgradedAt,
       );
   ProfileRecord copyWithCompanion(ProfilesCompanion data) {
     return ProfileRecord(
@@ -219,6 +303,10 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
       lastOpenedAt: data.lastOpenedAt.present
           ? data.lastOpenedAt.value
           : this.lastOpenedAt,
+      online: data.online.present ? data.online.value : this.online,
+      email: data.email.present ? data.email.value : this.email,
+      upgradedAt:
+          data.upgradedAt.present ? data.upgradedAt.value : this.upgradedAt,
     );
   }
 
@@ -230,14 +318,17 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
           ..write('pinHash: $pinHash, ')
           ..write('avatar: $avatar, ')
           ..write('createdAt: $createdAt, ')
-          ..write('lastOpenedAt: $lastOpenedAt')
+          ..write('lastOpenedAt: $lastOpenedAt, ')
+          ..write('online: $online, ')
+          ..write('email: $email, ')
+          ..write('upgradedAt: $upgradedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, displayName, pinHash, avatar, createdAt, lastOpenedAt);
+  int get hashCode => Object.hash(id, displayName, pinHash, avatar, createdAt,
+      lastOpenedAt, online, email, upgradedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -247,7 +338,10 @@ class ProfileRecord extends DataClass implements Insertable<ProfileRecord> {
           other.pinHash == this.pinHash &&
           other.avatar == this.avatar &&
           other.createdAt == this.createdAt &&
-          other.lastOpenedAt == this.lastOpenedAt);
+          other.lastOpenedAt == this.lastOpenedAt &&
+          other.online == this.online &&
+          other.email == this.email &&
+          other.upgradedAt == this.upgradedAt);
 }
 
 class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
@@ -257,6 +351,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
   final Value<String?> avatar;
   final Value<int> createdAt;
   final Value<int?> lastOpenedAt;
+  final Value<bool> online;
+  final Value<String?> email;
+  final Value<int?> upgradedAt;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
@@ -265,6 +362,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
     this.avatar = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.lastOpenedAt = const Value.absent(),
+    this.online = const Value.absent(),
+    this.email = const Value.absent(),
+    this.upgradedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
@@ -274,6 +374,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
     this.avatar = const Value.absent(),
     required int createdAt,
     this.lastOpenedAt = const Value.absent(),
+    this.online = const Value.absent(),
+    this.email = const Value.absent(),
+    this.upgradedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         displayName = Value(displayName),
@@ -286,6 +389,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
     Expression<String>? avatar,
     Expression<int>? createdAt,
     Expression<int>? lastOpenedAt,
+    Expression<bool>? online,
+    Expression<String>? email,
+    Expression<int>? upgradedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -295,6 +401,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
       if (avatar != null) 'avatar': avatar,
       if (createdAt != null) 'created_at': createdAt,
       if (lastOpenedAt != null) 'last_opened_at': lastOpenedAt,
+      if (online != null) 'online': online,
+      if (email != null) 'email': email,
+      if (upgradedAt != null) 'upgraded_at': upgradedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -306,6 +415,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
       Value<String?>? avatar,
       Value<int>? createdAt,
       Value<int?>? lastOpenedAt,
+      Value<bool>? online,
+      Value<String?>? email,
+      Value<int?>? upgradedAt,
       Value<int>? rowid}) {
     return ProfilesCompanion(
       id: id ?? this.id,
@@ -314,6 +426,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
       avatar: avatar ?? this.avatar,
       createdAt: createdAt ?? this.createdAt,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
+      online: online ?? this.online,
+      email: email ?? this.email,
+      upgradedAt: upgradedAt ?? this.upgradedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -339,6 +454,15 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
     if (lastOpenedAt.present) {
       map['last_opened_at'] = Variable<int>(lastOpenedAt.value);
     }
+    if (online.present) {
+      map['online'] = Variable<bool>(online.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (upgradedAt.present) {
+      map['upgraded_at'] = Variable<int>(upgradedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -354,6 +478,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRecord> {
           ..write('avatar: $avatar, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
+          ..write('online: $online, ')
+          ..write('email: $email, ')
+          ..write('upgradedAt: $upgradedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -378,6 +505,9 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   Value<String?> avatar,
   required int createdAt,
   Value<int?> lastOpenedAt,
+  Value<bool> online,
+  Value<String?> email,
+  Value<int?> upgradedAt,
   Value<int> rowid,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
@@ -387,6 +517,9 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String?> avatar,
   Value<int> createdAt,
   Value<int?> lastOpenedAt,
+  Value<bool> online,
+  Value<String?> email,
+  Value<int?> upgradedAt,
   Value<int> rowid,
 });
 
@@ -416,6 +549,15 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<int> get lastOpenedAt => $composableBuilder(
       column: $table.lastOpenedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get online => $composableBuilder(
+      column: $table.online, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get email => $composableBuilder(
+      column: $table.email, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get upgradedAt => $composableBuilder(
+      column: $table.upgradedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$ProfilesTableOrderingComposer
@@ -445,6 +587,15 @@ class $$ProfilesTableOrderingComposer
   ColumnOrderings<int> get lastOpenedAt => $composableBuilder(
       column: $table.lastOpenedAt,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get online => $composableBuilder(
+      column: $table.online, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get email => $composableBuilder(
+      column: $table.email, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get upgradedAt => $composableBuilder(
+      column: $table.upgradedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -473,6 +624,15 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get lastOpenedAt => $composableBuilder(
       column: $table.lastOpenedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get online =>
+      $composableBuilder(column: $table.online, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<int> get upgradedAt => $composableBuilder(
+      column: $table.upgradedAt, builder: (column) => column);
 }
 
 class $$ProfilesTableTableManager extends RootTableManager<
@@ -507,6 +667,9 @@ class $$ProfilesTableTableManager extends RootTableManager<
             Value<String?> avatar = const Value.absent(),
             Value<int> createdAt = const Value.absent(),
             Value<int?> lastOpenedAt = const Value.absent(),
+            Value<bool> online = const Value.absent(),
+            Value<String?> email = const Value.absent(),
+            Value<int?> upgradedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ProfilesCompanion(
@@ -516,6 +679,9 @@ class $$ProfilesTableTableManager extends RootTableManager<
             avatar: avatar,
             createdAt: createdAt,
             lastOpenedAt: lastOpenedAt,
+            online: online,
+            email: email,
+            upgradedAt: upgradedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -525,6 +691,9 @@ class $$ProfilesTableTableManager extends RootTableManager<
             Value<String?> avatar = const Value.absent(),
             required int createdAt,
             Value<int?> lastOpenedAt = const Value.absent(),
+            Value<bool> online = const Value.absent(),
+            Value<String?> email = const Value.absent(),
+            Value<int?> upgradedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ProfilesCompanion.insert(
@@ -534,6 +703,9 @@ class $$ProfilesTableTableManager extends RootTableManager<
             avatar: avatar,
             createdAt: createdAt,
             lastOpenedAt: lastOpenedAt,
+            online: online,
+            email: email,
+            upgradedAt: upgradedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

@@ -4,6 +4,8 @@ import 'package:spenticals/features/budgets/data/local_plans_repository.dart';
 import 'package:spenticals/features/categories/data/local_categories_repository.dart';
 import 'package:spenticals/features/home/data/local_dashboard_repository.dart';
 import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Where the app's data comes from.
@@ -18,13 +20,45 @@ enum DataSource {
       raw.trim().toLowerCase() == 'local' ? DataSource.local : DataSource.remote;
 }
 
-/// Build-time switch: `--dart-define=DATA_SOURCE=local` or `remote` (default).
-const String _dataSourceDefine =
-    String.fromEnvironment('DATA_SOURCE', defaultValue: 'remote');
+/// Build-time switch. `local`: the phone app, with profiles that are each offline or online. `remote`: server
+/// account only (web and development). Release phone builds default to `local`, everything else to `remote`.
+const String _dataSourceDefine = String.fromEnvironment('DATA_SOURCE');
 
-/// Selects the repositories of Categories, Plans, Transactions and Home. Tests override it.
-final Provider<DataSource> dataSourceProvider =
-    Provider<DataSource>((ref) => DataSource.parse(_dataSourceDefine));
+final Provider<DataSource> buildDataSourceProvider = Provider<DataSource>((ref) {
+  if (_dataSourceDefine.isNotEmpty) return DataSource.parse(_dataSourceDefine);
+  return kReleaseMode && !kIsWeb ? DataSource.local : DataSource.remote;
+});
+
+/// The unlocked online profile: which one, and the account it is signed in to.
+class OnlineSession {
+  const OnlineSession({required this.profileId, required this.user});
+
+  final String profileId;
+  final UserProfile user;
+}
+
+class ActiveOnlineSession extends Notifier<OnlineSession?> {
+  @override
+  OnlineSession? build() => null;
+
+  void activate(OnlineSession session) => state = session;
+
+  void deactivate() => state = null;
+}
+
+final NotifierProvider<ActiveOnlineSession, OnlineSession?> activeOnlineSessionProvider =
+    NotifierProvider<ActiveOnlineSession, OnlineSession?>(ActiveOnlineSession.new);
+
+/// Selects the repositories (this phone or the server). Follows the unlocked profile; tests override it.
+final Provider<DataSource> dataSourceProvider = Provider<DataSource>((ref) =>
+    ref.watch(activeOnlineSessionProvider) != null
+        ? DataSource.remote
+        : ref.watch(buildDataSourceProvider));
+
+/// True in the app that starts at the profile picker (whatever kind of profile is open).
+final Provider<bool> profileAppProvider = Provider<bool>((ref) =>
+    ref.watch(buildDataSourceProvider) == DataSource.local ||
+    ref.watch(dataSourceProvider) == DataSource.local);
 
 /// The unlocked local profile and its open database.
 class LocalSession {

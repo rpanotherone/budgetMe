@@ -13,6 +13,8 @@ class ApiEndpoints {
   static const String authLogout = '/api/v1/auth/logout';
 
   static const String currentUser = '/api/v1/users/me';
+  static const String deleteAccount = '/api/v1/users/me/delete';
+  static const String profileImport = '/api/v1/users/me/import';
 
   static const String groups = '/api/v1/groups';
   static const String groupsJoin = '/api/v1/groups/join';

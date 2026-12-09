@@ -2,7 +2,6 @@ package com.spenticals.users.service;
 
 import com.spenticals.common.exception.ConflictException;
 import com.spenticals.common.exception.DuplicateKeys;
-import com.spenticals.common.exception.ResourceNotFoundException;
 import com.spenticals.common.text.NameRules;
 import com.spenticals.common.text.PhoneRules;
 import com.spenticals.common.exception.UnauthorizedException;
@@ -71,7 +70,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     private User findCurrentUser(Principal principal) {
         String email = currentUserEmail(principal);
         User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResourceNotFoundException("Current user profile was not found"));
+                .orElseThrow(() -> new UnauthorizedException("Authentication required"));
         if (user.getStatus() != com.spenticals.common.enums.UserStatus.ACTIVE) {
             // BE-045: zero-cost check, the row is loaded anyway; a token of an account deactivated after issue is refused.
             throw new UnauthorizedException("Authentication required");

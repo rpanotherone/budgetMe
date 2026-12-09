@@ -208,14 +208,16 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Portfolio and SIPs',
                           onTap: () => context.push('/investments'),
                         ),
-                        BmSettingsTile(
-                          icon: Icons.groups_rounded,
-                          iconColor: context.bm.accent,
-                          title: showUnfinishedControls ? 'Groups & splits' : 'Groups',
-                          subtitle: 'Shared expenses',
-                          onTap: () => context.push('/groups'),
-                          showDivider: showUnfinishedControls,
-                        ),
+                        // Shared groups live on the server: an offline profile does not have them.
+                        if (ref.watch(dataSourceProvider) == DataSource.remote)
+                          BmSettingsTile(
+                            icon: Icons.groups_rounded,
+                            iconColor: context.bm.accent,
+                            title: showUnfinishedControls ? 'Groups & splits' : 'Groups',
+                            subtitle: 'Shared expenses',
+                            onTap: () => context.push('/groups'),
+                            showDivider: showUnfinishedControls,
+                          ),
                         if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.event_repeat_rounded,
                           iconColor: context.bm.amber,
@@ -296,12 +298,27 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Email, SMS, WhatsApp, Push',
                           onTap: () => context.push('/notifications'),
                         ),
-                        if (ref.watch(dataSourceProvider) == DataSource.local)
+                        if (ref.watch(dataSourceProvider) == DataSource.local) ...<Widget>[
+                          BmSettingsTile(
+                            icon: Icons.cloud_upload_outlined,
+                            iconColor: context.bm.success,
+                            title: 'Go online',
+                            subtitle: 'Move this profile to an account',
+                            onTap: () => context.push('/go-online'),
+                          ),
                           BmSettingsTile(
                             icon: Icons.shield_outlined,
                             iconColor: context.bm.accent,
                             title: 'Backup & security',
                             subtitle: 'Back up, restore, change PIN',
+                            onTap: () => context.push('/data-security'),
+                          ),
+                        ] else if (ref.watch(profileAppProvider))
+                          BmSettingsTile(
+                            icon: Icons.shield_outlined,
+                            iconColor: context.bm.accent,
+                            title: 'Account & security',
+                            subtitle: 'Change PIN, delete account',
                             onTap: () => context.push('/data-security'),
                           )
                         else if (showUnfinishedControls)
@@ -364,10 +381,7 @@ class _ProfileContent extends ConsumerWidget {
                           .read(authSessionControllerProvider.notifier)
                           .logout();
                       if (context.mounted) {
-                        context.go(
-                            ref.read(dataSourceProvider) == DataSource.local
-                                ? '/profiles'
-                                : '/register');
+                        context.go(ref.read(profileAppProvider) ? '/profiles' : '/register');
                       }
                     },
                   ),

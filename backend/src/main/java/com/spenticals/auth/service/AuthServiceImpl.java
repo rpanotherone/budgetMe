@@ -142,6 +142,8 @@ public class AuthServiceImpl implements AuthService {
     public AuthTokenResponse register(RegisterRequest request) {
         String fullName = NameRules.normalizeName(request.fullName()); // 400 before any lookup
         String email = normalizeEmail(request.email());
+        // Checked before the duplicate lookups: without proof of the mailbox nothing is revealed about accounts.
+        String proof = requireEmailProof(request.verificationToken(), email);
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ConflictException(DuplicateKeys.EMAIL_MESSAGE);
         }
@@ -157,6 +159,7 @@ public class AuthServiceImpl implements AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setFullName(fullName);
         user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerified(proof != null);
         user.setPreferredCurrency(normalizeCurrency(request.preferredCurrency()));
         user.setLocale(normalizeLocale(request.locale()));
 
@@ -169,7 +172,24 @@ public class AuthServiceImpl implements AuthService {
         }
         // Every user owns a PERSONAL group (ADMIN + owner), created in this same transaction: both or neither.
         personalGroupService.createFor(saved);
+        if (proof != null) {
+            verificationCodeStore.remove(proof); // spent only once the account exists
+        }
         return createTokenResponse(saved);
+    }
+
+    /** The store key of the proof that this address was verified, or null when verification is not required. */
+    private String requireEmailProof(String token, String email) {
+        if (!properties.getSecurity().isRequireVerifiedEmail()) {
+            return null;
+        }
+        if (token != null && !token.isBlank()) {
+            String key = OTP_VERIFICATION_PREFIX + token.trim();
+            if (verificationCodeStore.peek(key).map(email::equalsIgnoreCase).orElse(false)) {
+                return key;
+            }
+        }
+        throw new BadRequestException("Please verify your email address first");
     }
 
     @Override

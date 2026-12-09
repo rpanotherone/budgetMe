@@ -67,6 +67,8 @@ spenticals:
     otp-max-attempts: ${OTP_MAX_ATTEMPTS:5}
     # phone/SMS OTP is deactivated (email only) until an SMS provider is integrated
     otp-phone-enabled: ${OTP_PHONE_ENABLED:false}
+    # registration needs an e-mail verified with /auth/otp/send + /auth/otp/verify
+    require-verified-email: ${REQUIRE_VERIFIED_EMAIL:true}
     # seconds between OTP sends to one destination (0 = off, max 600 = OTP TTL)
     otp-resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:30}
     # POST /groups/join rate limit (invite code guessing): fixed window, every attempt counts, per user and per IP

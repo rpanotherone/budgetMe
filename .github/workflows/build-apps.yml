@@ -22,6 +22,8 @@ concurrency:
 
 env:
   DATA_SOURCE: ${{ inputs.data_source || 'local' }}
+  # Server the online profiles talk to; set the repository variable API_BASE_URL (https://...) before a store build.
+  API_BASE_URL: ${{ vars.API_BASE_URL }}
 
 jobs:
   android:
@@ -47,8 +49,8 @@ jobs:
         run: |
           set -o pipefail
           {
-            flutter build apk --release --dart-define=DATA_SOURCE=$DATA_SOURCE &&
-            flutter build apk --release --split-per-abi --dart-define=DATA_SOURCE=$DATA_SOURCE
+            flutter build apk --release --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL &&
+            flutter build apk --release --split-per-abi --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL
           } 2>&1 | tee "$RUNNER_TEMP/android-build.log"
       # Surface the cause as annotations (readable on the run page and through the API without opening raw logs).
       - name: Show why the build failed
@@ -83,7 +85,7 @@ jobs:
       # own Apple ID and install it; apps signed with a free Apple ID expire after 7 days.
       - name: Build for devices without code signing and package an .ipa
         run: |
-          flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE
+          flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL
           cd build/ios/iphoneos
           mkdir Payload && cp -R Runner.app Payload/
           zip -qry "$GITHUB_WORKSPACE/Spenticals-unsigned.ipa" Payload

@@ -1,0 +1,40 @@
+package com.spenticals.sync.dto;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Everything an offline profile holds, sent when it is upgraded to online. Ids are the phone's own; shared default
+ * categories use the same ids on the phone and on the server.
+ */
+public record ImportRequest(
+        @NotNull @Size(max = 2000) List<@NotNull @Valid CategoryItem> categories,
+        @NotNull @Size(max = 2000) List<@NotNull @Valid SettingItem> categorySettings,
+        @NotNull @Size(max = 600) List<@NotNull @Valid PlanItem> plans,
+        @NotNull @Size(max = 50000) List<@NotNull @Valid TransactionItem> transactions
+) {
+    public record CategoryItem(@NotNull UUID id, UUID parentId, @NotNull String name, @NotNull String type,
+            String icon, String color, int sortOrder, boolean archived) {
+    }
+
+    public record SettingItem(@NotNull UUID categoryId, String displayName, String icon, String color,
+            boolean hidden) {
+    }
+
+    public record PlanItem(@NotNull UUID id, @NotNull String name, @NotNull LocalDate startDate, @NotNull BigDecimal totalAmount,
+            boolean archived, @NotNull @Size(max = 200) List<@NotNull @Valid AllocationItem> allocations) {
+    }
+
+    public record AllocationItem(@NotNull UUID categoryId, @NotNull BigDecimal amount, Integer alertThresholdPct) {
+    }
+
+    public record TransactionItem(@NotNull UUID id, UUID categoryId, @NotNull String type, @NotNull BigDecimal amount,
+            @NotNull LocalDate txnDate, String description, Instant createdAt) {
+    }
+}

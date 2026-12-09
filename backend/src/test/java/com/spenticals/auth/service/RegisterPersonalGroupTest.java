@@ -43,7 +43,7 @@ class RegisterPersonalGroupTest {
             return u;
         });
         service = new AuthServiceImpl(users, encoder, jwt, refreshStore, new InMemoryVerificationCodeStore(),
-                new SpenticalsProperties(), personalGroups);
+                relaxed(), personalGroups);
     }
 
     private RegisterRequest request(String email) {
@@ -77,5 +77,11 @@ class RegisterPersonalGroupTest {
 
         verify(personalGroups, never()).createFor(any(User.class));
         assertThat(refreshStore).isNotNull();
+    }
+
+    private static SpenticalsProperties relaxed() {
+        SpenticalsProperties p = new SpenticalsProperties();
+        p.getSecurity().setRequireVerifiedEmail(false); // the proof itself: ProfileModesE2ETest
+        return p;
     }
 }

@@ -60,6 +60,7 @@ class AuthServiceImplSecurityTest {
     @BeforeEach
     void setUp() {
         properties = new SpenticalsProperties();
+        properties.getSecurity().setRequireVerifiedEmail(false); // the proof itself: ProfileModesE2ETest
         properties.getSecurity().setOtpResendCooldownSeconds(0); // tests send repeatedly; the cooldown has its own tests
         service = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, refreshStore, codeStore, properties,
                 personalGroupService);

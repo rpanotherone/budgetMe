@@ -21,6 +21,7 @@ class AuthRepository {
     required String password,
     required String fullName,
     String? phone,
+    String? verificationToken,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.authRegister,
@@ -31,6 +32,7 @@ class AuthRepository {
         'phone': phone,
         'preferredCurrency': 'INR',
         'locale': 'en-IN',
+        if (verificationToken != null) 'verificationToken': verificationToken,
       },
     );
     return parseData(response.data, AuthTokenResponse.fromJson);

@@ -108,6 +108,7 @@ class ScriptedAuth extends AuthRepository {
     required String password,
     required String fullName,
     String? phone,
+    String? verificationToken,
   }) async {
     registerCalls++;
     throw error(409, 'A user with this email already exists');

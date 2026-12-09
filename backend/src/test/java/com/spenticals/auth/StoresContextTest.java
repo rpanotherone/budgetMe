@@ -66,6 +66,7 @@ class StoresContextTest {
             "--spring.datasource.username=" + db.user(),
             "--spring.datasource.password=" + db.password(),
             "--server.port=0",
+            "--spenticals.security.require-verified-email=false", // see ProfileModesE2ETest
             "--spring.main.banner-mode=off",
             "--spring.jpa.show-sql=false",
             "--spring.data.redis.port=" + CLOSED_PORT,

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.spenticals.common.enums.UserStatus;
-import com.spenticals.common.exception.ResourceNotFoundException;
 import com.spenticals.common.exception.UnauthorizedException;
 import com.spenticals.users.dto.UpdateUserProfileRequest;
 import com.spenticals.users.dto.UserProfileResponse;
@@ -84,8 +83,8 @@ class UserProfileServiceImplTest {
         when(userRepository.findByEmailIgnoreCase("missing@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userProfileService.getCurrentUser(principal("missing@example.com")))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Current user profile was not found");
+                .isInstanceOf(com.spenticals.common.exception.UnauthorizedException.class)
+                .hasMessage("Authentication required");
     }
 
     private Principal principal(String name) {

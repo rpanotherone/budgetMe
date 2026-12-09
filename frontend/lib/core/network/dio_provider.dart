@@ -1,3 +1,4 @@
+import 'package:spenticals/core/config/app_config.dart';
 import 'package:spenticals/core/config/config_provider.dart';
 import 'package:spenticals/core/network/auth_interceptor.dart';
 import 'package:spenticals/core/network/redacting_log_interceptor.dart';
@@ -8,8 +9,22 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final Provider<Dio> dioProvider = Provider<Dio>((ref) {
-  final config = ref.watch(appConfigProvider);
+  return buildApiClient(
+    ref.watch(appConfigProvider),
+    ref.watch(tokenStoreProvider),
+    // Read lazily to avoid a provider cycle (session -> repo -> dio).
+    onSessionExpired: () => ref
+        .read(authSessionControllerProvider.notifier)
+        .handleSessionExpired(),
+  );
+});
 
+/// An API client that signs requests with [tokens] and refreshes them on a 401.
+Dio buildApiClient(
+  AppConfig config,
+  TokenStore tokens, {
+  required Future<void> Function() onSessionExpired,
+}) {
   BaseOptions options() => BaseOptions(
         baseUrl: config.apiBaseUrl,
         connectTimeout: config.connectTimeout,
@@ -26,11 +41,8 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
     AuthInterceptor(
       dio: dio,
       refreshDio: refreshDio,
-      tokens: ref.watch(tokenStoreProvider),
-      // Read lazily to avoid a provider cycle (session -> repo -> dio).
-      onSessionExpired: () => ref
-          .read(authSessionControllerProvider.notifier)
-          .handleSessionExpired(),
+      tokens: tokens,
+      onSessionExpired: onSessionExpired,
     ),
   );
 
@@ -41,4 +53,4 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
   }
 
   return dio;
-});
+}
