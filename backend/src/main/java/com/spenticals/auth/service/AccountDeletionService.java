@@ -95,6 +95,7 @@ public class AccountDeletionService {
                 + "and m.role = 'ADMIN' order by m.joined_at, m.id limit 1) where g.owner_id = ?", userId);
         jdbc.update("update group_members set invited_by = null where invited_by = ?", userId);
         jdbc.update("update recurring_rule set deleted_at = now() where user_id = ? and deleted_at is null", userId);
+        jdbc.update("update loans set deleted_at = now() where user_id = ? and deleted_at is null", userId);
         jdbc.update("delete from notifications where user_id = ?", userId);
         jdbc.update("delete from sync_log where user_id = ?", userId);
         jdbc.update("update users set email = ?, phone = null, full_name = 'Deleted user', avatar_url = null, "
@@ -122,6 +123,7 @@ public class AccountDeletionService {
         String plans = "(select id from plans where group_id = ?)";
         jdbc.update("delete from investments where plan_id in " + plans, groupId);
         jdbc.update("delete from loans where plan_id in " + plans, groupId);
+        jdbc.update("delete from loans where group_id = ?", groupId);
         jdbc.update("update transactions set recurring_rule_id = null where group_id = ?", groupId);
         jdbc.update("delete from transactions where group_id = ?", groupId);
         jdbc.update("delete from recurring_rule where group_id = ?", groupId);

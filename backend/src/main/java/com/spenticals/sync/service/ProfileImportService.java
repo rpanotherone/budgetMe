@@ -58,10 +58,13 @@ public class ProfileImportService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final SecurityAuditService audit;
+    private final com.spenticals.loans.service.LoanService loanService;
 
     public ProfileImportService(CurrentUserService currentUserService, CategoryValidator categoryValidator,
             PlanValidator planValidator, BudgetValidator budgetValidator, TransactionValidator transactionValidator,
-            JdbcTemplate jdbc, Clock clock, SecurityAuditService audit) {
+            JdbcTemplate jdbc, Clock clock, SecurityAuditService audit,
+            com.spenticals.loans.service.LoanService loanService) {
+        this.loanService = loanService;
         this.currentUserService = currentUserService;
         this.categoryValidator = categoryValidator;
         this.planValidator = planValidator;
@@ -93,9 +96,10 @@ public class ProfileImportService {
         int[] planCounts = importPlans(groupId, userId, request.plans(), categories);
         int transactions = importTransactions(groupId, userId, request.transactions(), categories);
         int recurring = importRecurring(groupId, userId, request.recurring(), categories);
+        int loans = importLoans(groupId, userId, request.loans());
 
         ImportResponse result = new ImportResponse(categoryCounts[0], categoryCounts[1], planCounts[0], planCounts[1],
-                transactions, recurring);
+                transactions, recurring, loans);
         audit.success(SecurityAuditService.PROFILE_IMPORT, userId, groupId, null, null);
         return result;
     }
@@ -284,6 +288,22 @@ public class ProfileImportService {
                     transactionValidator.normalizeDescription(item.description()), frequency.name(),
                     Date.valueOf(item.startDate()), item.endDate() == null ? null : Date.valueOf(item.endDate()),
                     item.lastCreated() == null ? null : Date.valueOf(item.lastCreated()));
+        }
+        return items.size();
+    }
+
+    private int importLoans(UUID groupId, UUID userId, List<ImportRequest.LoanItem> items) {
+        if (items == null) {
+            return 0;
+        }
+        for (ImportRequest.LoanItem item : items) {
+            UUID loanId = serverId(userId, item.id());
+            loanService.insert(loanId, groupId, userId, item.loan());
+            if (item.payments() != null) {
+                for (ImportRequest.PaymentItem payment : item.payments()) {
+                    loanService.insertPayment(serverId(userId, payment.id()), loanId, payment.payment());
+                }
+            }
         }
         return items.size();
     }
