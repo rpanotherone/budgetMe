@@ -159,6 +159,14 @@ class LoanPayments extends Table with SyncColumns {
 }
 
 /// A holding: what was put in and the value the person last typed in (no price feed).
+/// The photo attached to a transaction (at most one).
+@DataClassName('ReceiptRow')
+class Receipts extends Table with SyncColumns {
+  TextColumn get transactionId => text()();
+  TextColumn get contentType => text()();
+  BlobColumn get bytes => blob()();
+}
+
 @DataClassName('SpendingRuleRow')
 class SpendingRules extends Table with SyncColumns {
   TextColumn get groupId => text()();

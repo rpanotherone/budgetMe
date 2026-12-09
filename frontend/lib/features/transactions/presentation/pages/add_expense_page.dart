@@ -1,4 +1,3 @@
-import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:spenticals/core/formatting/money.dart';
 import 'package:spenticals/core/theme/app_radius.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
@@ -6,7 +5,6 @@ import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/time/clock.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
-import 'package:spenticals/core/widgets/display/bm_dashed_box.dart';
 import 'package:spenticals/core/widgets/display/bm_pill.dart';
 import 'package:spenticals/core/widgets/layout/bm_page.dart';
 import 'package:spenticals/core/widgets/states/bm_states.dart';
@@ -17,6 +15,9 @@ import 'package:spenticals/features/groups/data/group_models.dart';
 import 'package:spenticals/features/icons/presentation/widgets/category_visuals.dart';
 import 'package:spenticals/features/rules/application/rules_providers.dart';
 import 'package:spenticals/features/rules/data/rules_repository.dart';
+import 'package:spenticals/features/receipts/data/receipts_repository.dart';
+import 'package:spenticals/features/receipts/presentation/widgets/receipt_widgets.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
 import 'package:spenticals/features/transactions/application/transactions_providers.dart';
 import 'package:spenticals/features/transactions/data/expense_validation.dart';
 import 'package:spenticals/features/transactions/data/transactions_repository.dart';
@@ -27,8 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 /// Add income / expense form. Save is `POST /groups/{id}/transactions` in the current group
-/// (docs/transactions/TRANSACTIONS_API.md); the server links the plan of the month. Receipt and Recurring are shown
-/// as disabled "Coming soon" controls (modules 8 and 10).
+/// (docs/transactions/TRANSACTIONS_API.md); the server links the plan of the month. A receipt photo can be attached.
 class AddExpensePage extends ConsumerStatefulWidget {
   const AddExpensePage({this.initialType = CategoryType.expense, super.key});
 
@@ -50,6 +50,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
   /// The category was filled in by a rule, so the next change of the note may change it again.
   bool _suggested = false;
+
+  /// A photo to attach once the transaction exists.
+  Uint8List? _receipt;
   bool _touched = false;
   bool _submitted = false;
   final FocusNode _amountFocus = FocusNode();
@@ -77,6 +80,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       _amount.text.trim().isNotEmpty ||
       _note.text.trim().isNotEmpty ||
       _category != null ||
+      _receipt != null ||
       _type != widget.initialType ||
       _date != _today;
 
@@ -197,6 +201,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
   }
 
+  Future<void> _attach() async {
+    final bytes = await pickReceipt(context, ref);
+    if (bytes == null || !mounted) return;
+    setState(() => _receipt = bytes);
+    _markTouched();
+  }
+
   Future<void> _save(Group group) async {
     if (_saving) return;
     if (!_valid) {
@@ -215,8 +226,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     final note = _note.text.trim();
+    final Transaction saved;
     try {
-      await ref.read(transactionsRepositoryProvider).create(
+      saved = await ref.read(transactionsRepositoryProvider).create(
             group.id,
             type: _type,
             amountPaise: parsePaise(_amount.text)!,
@@ -247,10 +259,19 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       return;
     }
     // The Budget tab (plan summary) and the Activity list must show the new spend.
+    var message = '${_type.label} saved';
+    if (_receipt != null) {
+      try {
+        await ref.read(receiptsRepositoryProvider).save(group.id, saved.id, _receipt!);
+      } catch (_) {
+        // The entry itself is saved; saying so stops a second entry being typed.
+        message = '$message, but the photo could not be attached';
+      }
+    }
     refreshTransactions(ref);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('${_type.label} saved')));
+      ..showSnackBar(SnackBar(content: Text(message)));
     if (mounted) _leave(toActivity: true);
   }
 
@@ -354,19 +375,25 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             onTap: _pickDate,
           ),
           const SizedBox(height: 16),
-          if (showUnfinishedControls) ...<Widget>[
-            const _ComingSoonControl(
-              icon: Icons.refresh_rounded,
-              label: 'Recurring',
-            ),
-            const SizedBox(height: 10),
-            const _ComingSoonControl(
+          if (_receipt == null)
+            BmButton(
+              label: 'Add receipt photo',
               icon: Icons.photo_camera_rounded,
-              label: 'Add receipt (photo or PDF)',
-              dashed: true,
+              variant: BmButtonVariant.secondary,
+              onPressed: _saving ? null : _attach,
+            )
+          else
+            Row(
+              children: <Widget>[
+                ReceiptThumbnail(_receipt!),
+                const SizedBox(width: 12),
+                TextButton(
+                  onPressed: _saving ? null : () => setState(() => _receipt = null),
+                  child: const Text('Remove photo'),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-          ],
+          const SizedBox(height: 20),
           BmButton(
             label: _saving
                 ? 'Saving...'
@@ -726,66 +753,6 @@ class _NoteField extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// A control whose backend module is not built yet: visibly disabled with a "Coming soon" label, not a fake.
-class _ComingSoonControl extends StatelessWidget {
-  const _ComingSoonControl({
-    required this.icon,
-    required this.label,
-    this.dashed = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool dashed;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final content = Row(
-      children: <Widget>[
-        Icon(icon, size: 20, color: c.textTertiary),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(label,
-              style: TextStyle(
-                  color: c.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700)),
-        ),
-        const SizedBox(width: 8),
-        BmPill(label: 'Coming soon', color: c.amber),
-      ],
-    );
-    return Semantics(
-      container: true,
-      enabled: false,
-      button: true,
-      label: '$label, coming soon',
-      excludeSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: dashed
-            ? BmDashedBox(
-                color: c.border,
-                radius: AppRadius.md,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                child: content,
-              )
-            : Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  border: Border.all(color: c.border),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: content,
-              ),
-      ),
     );
   }
 }

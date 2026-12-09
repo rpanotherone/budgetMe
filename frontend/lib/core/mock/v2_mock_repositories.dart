@@ -2,7 +2,7 @@ import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Repository interfaces + mock implementations for the v2 screens whose backend modules do not exist yet
-/// (receipts, insights). No endpoints are assumed: swap the provider override
+/// (insights). No endpoints are assumed: swap the provider override
 /// for a real implementation when the module ships. Data mirrors design/v2 mockups.
 
 // ---------------------------------------------------------------- Insights
@@ -72,36 +72,3 @@ final Provider<InsightsRepository> insightsRepositoryProvider =
 final FutureProvider<InsightsSummary> insightsProvider =
     FutureProvider<InsightsSummary>(
         (ref) => ref.watch(insightsRepositoryProvider).thisMonth());
-
-// ---------------------------------------------------------------- Receipts
-
-class ReceiptField {
-  const ReceiptField(this.label, this.value);
-
-  final String label;
-  final String value;
-}
-
-abstract class ReceiptRepository {
-  /// Reads a captured receipt. The mock always returns the design's sample.
-  Future<List<ReceiptField>> scan();
-}
-
-class MockReceiptRepository implements ReceiptRepository {
-  const MockReceiptRepository();
-
-  @override
-  Future<List<ReceiptField>> scan() async => const <ReceiptField>[
-        ReceiptField('Merchant', 'Big Basket'),
-        ReceiptField('Amount', '₹1,240'),
-        ReceiptField('Date', '26 Nov'),
-        ReceiptField('Category', 'Groceries'),
-      ];
-}
-
-final Provider<ReceiptRepository> receiptRepositoryProvider =
-    Provider<ReceiptRepository>((ref) => const MockReceiptRepository());
-
-final FutureProvider<List<ReceiptField>> receiptScanProvider =
-    FutureProvider<List<ReceiptField>>(
-        (ref) => ref.watch(receiptRepositoryProvider).scan());

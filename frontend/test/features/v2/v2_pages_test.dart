@@ -2,7 +2,6 @@ import 'package:spenticals/features/transactions/presentation/pages/transactions
 import 'package:spenticals/core/theme/app_theme.dart';
 import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:spenticals/features/insights/presentation/pages/insights_page.dart';
-import 'package:spenticals/features/receipts/presentation/pages/receipt_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,10 +17,6 @@ void main() {
     '/insights': (
       const InsightsPage(),
       <String>['Insights', 'Food will cross its envelope', 'Move to Savings'],
-    ),
-    '/receipt': (
-      const ReceiptPage(),
-      <String>['Receipt', 'Big Basket', 'Use details', 'Retake'],
     ),
   };
 
@@ -49,15 +44,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ROUTE:/add-expense'), findsOneWidget);
     expect(router.canPop(), isTrue);
-  });
-
-  testWidgets('receipt: Use details on a deep link (empty stack) goes Home',
-      (tester) async {
-    await pumpAppPage(tester, '/receipt', const ReceiptPage());
-    await tester.tap(find.text('Use details'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('ROUTE:/home'), findsOneWidget);
   });
 
   for (final e in <String, Widget>{

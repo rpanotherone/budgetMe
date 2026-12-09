@@ -1,3 +1,4 @@
+import 'package:spenticals/core/online/profile_export.dart' show receiptsKey;
 import 'package:spenticals/core/config/config_provider.dart';
 import 'package:spenticals/core/network/api_endpoints.dart';
 import 'package:spenticals/core/network/api_response.dart';
@@ -112,13 +113,27 @@ class HttpOnlineGateway implements OnlineGateway {
   Future<void> upload(Map<String, Object?> data) async {
     final r = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.profileImport,
-      data: data,
+      data: <String, Object?>{...data}..remove(receiptsKey),
       options: Options(
         sendTimeout: const Duration(minutes: 2),
         receiveTimeout: const Duration(minutes: 2),
       ),
     );
     unwrapData(r.data);
+    // Photos follow one by one. A failure stops the upgrade; running it again is safe.
+    for (final item in (data[receiptsKey] as List<Object?>? ?? const <Object?>[])) {
+      final receipt = item! as Map<String, Object?>;
+      final bytes = receipt['bytes']! as List<int>;
+      await _dio.put<Object?>(
+        '${ApiEndpoints.profileImport}/receipts/${receipt['transactionId']}',
+        data: Stream<List<int>>.value(bytes),
+        options: Options(
+          contentType: receipt['contentType']! as String,
+          headers: <String, Object>{Headers.contentLengthHeader: bytes.length},
+          sendTimeout: const Duration(minutes: 2),
+        ),
+      );
+    }
   }
 
   @override

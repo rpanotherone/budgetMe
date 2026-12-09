@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Spenticals uses the camera only when you take a photo of a receipt.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Spenticals reads only the photo you choose to attach to an entry.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Spenticals uses Face ID to unlock your budget quickly. Your PIN always works too.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

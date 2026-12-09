@@ -10,6 +10,9 @@ class ExportCounts {
   final int categories;
 }
 
+/// The key of the photos in [exportProfile].
+const String receiptsKey = 'receipts';
+
 String _rupees(int paise) => '${paise ~/ 100}.${(paise % 100).toString().padLeft(2, '0')}';
 
 /// Everything of an offline profile in the shape of `POST /users/me/import`. Deleted rows stay behind; the default
@@ -31,7 +34,14 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
       final usable = <String>{
         for (final c in await (db.select(db.categories)..where((c) => c.deletedAt.isNull())).get()) c.id,
       };
+      final live = <String>{for (final t in transactions) t.id};
+      final receipts = await db.select(db.receipts).get();
       return <String, Object?>{
+        // Not part of the import request: the gateway sends each photo on its own afterwards.
+        receiptsKey: <Object?>[
+          for (final r in receipts.where((r) => live.contains(r.transactionId)))
+            <String, Object?>{'transactionId': r.transactionId, 'contentType': r.contentType, 'bytes': r.bytes},
+        ],
         'categories': <Object?>[
           for (final c in categories)
             <String, Object?>{

@@ -1,3 +1,4 @@
+import 'receipts_fakes.dart';
 import 'package:spenticals/core/time/clock.dart';
 import 'package:spenticals/features/categories/data/categories_repository.dart';
 import 'package:spenticals/features/categories/data/category_models.dart';
@@ -76,4 +77,5 @@ List<Override> transactionsOverrides(
         }
         return r;
       }),
+      ...receiptsOverrides(),
     ];

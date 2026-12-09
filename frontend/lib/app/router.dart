@@ -19,7 +19,6 @@ import 'package:spenticals/features/splits/presentation/pages/splits_page.dart';
 import 'package:spenticals/features/groups/presentation/pages/join_group_page.dart';
 import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
 import 'package:spenticals/features/insights/presentation/pages/insights_page.dart';
-import 'package:spenticals/features/receipts/presentation/pages/receipt_page.dart';
 import 'package:spenticals/features/recurring/presentation/pages/recurring_page.dart';
 import 'package:spenticals/features/recurring/presentation/pages/recurring_form_page.dart';
 import 'package:spenticals/features/rules/presentation/pages/rule_form_page.dart';
@@ -373,11 +372,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/recurring/new',
         name: 'recurring-new',
         builder: (context, state) => const RecurringFormPage(),
-      ),
-      GoRoute(
-        path: '/receipt',
-        name: 'receipt',
-        builder: (context, state) => _gated('Receipts', const ReceiptPage()),
       ),
       GoRoute(
         path: '/rules',

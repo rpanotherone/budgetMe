@@ -155,28 +155,10 @@ void main() {
     expect(find.textContaining('will be at'), findsNothing);
   });
 
-  testWidgets('Receipt and Recurring are visibly disabled Coming soon',
-      (tester) async {
-    final e = await _open(tester);
-    expect(find.text('Coming soon'), findsNWidgets(2));
-    final semantics = tester.ensureSemantics();
-    for (final label in <String>[
-      'Recurring, coming soon',
-      'Add receipt (photo or PDF), coming soon',
-    ]) {
-      expect(
-          tester.getSemantics(find.bySemanticsLabel(label)),
-          isSemantics(hasEnabledState: true, isEnabled: false, isButton: true));
-    }
-    semantics.dispose();
-    // tapping them does nothing: no frequency chips, no navigation, no snack bar
-    await tester.tap(find.text('Recurring'));
-    await tester.tap(find.text('Add receipt (photo or PDF)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Daily'), findsNothing);
-    expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('Add expense'), findsOneWidget);
-    expect((await _all(e)).items, isEmpty);
+  testWidgets('a receipt photo can be attached; no Coming soon controls remain', (tester) async {
+    await _open(tester);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Add receipt photo'), findsOneWidget);
   });
 
   testWidgets('inline amount validation and numeric input filtering',

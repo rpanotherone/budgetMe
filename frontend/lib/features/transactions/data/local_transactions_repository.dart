@@ -460,6 +460,8 @@ class LocalTransactionsRepository implements TransactionsRepository {
           dirty: const Value<bool>(true),
         ),
       );
+      // The photo goes with the entry.
+      await (_db.delete(_db.receipts)..where((r) => r.transactionId.equals(id))).go();
       await _db.logChange('transaction', id, 'delete');
     });
   }

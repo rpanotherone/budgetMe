@@ -42,7 +42,6 @@ const _stubPaths = <String>[
   '/insights',
   '/rules',
   '/recurring',
-  '/receipt',
   '/profile',
 ];
 

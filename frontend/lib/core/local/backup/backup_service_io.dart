@@ -18,7 +18,7 @@ class BackupService {
   final Future<File> Function(String profileId) _profileFile;
 
   /// The schema version of the app's database; a newer backup cannot be read by this build.
-  static const int supportedSchemaVersion = 5;
+  static const int supportedSchemaVersion = 6;
 
   static const List<String> _requiredTables = <String>[
     'local_meta',

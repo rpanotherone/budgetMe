@@ -7,6 +7,7 @@ import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
 import 'package:spenticals/features/groups/presentation/widgets/group_widgets.dart';
 import 'package:spenticals/features/icons/presentation/widgets/category_visuals.dart';
+import 'package:spenticals/features/receipts/presentation/widgets/receipt_widgets.dart';
 import 'package:spenticals/features/transactions/application/transactions_providers.dart';
 import 'package:spenticals/features/transactions/data/expense_validation.dart';
 import 'package:spenticals/features/transactions/data/transaction_models.dart';
@@ -233,6 +234,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
           _fact(context, 'Description', _t.description!.trim()),
         if (_t.createdByName != null)
           _fact(context, 'Added by', _t.createdByName!),
+        ReceiptSection(groupId: _t.groupId, transactionId: _t.id, canModify: _t.canModify),
         const SizedBox(height: 16),
         if (_t.canModify) ...<Widget>[
           BmButton(
