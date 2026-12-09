@@ -3,6 +3,7 @@ import 'package:spenticals/core/local/db/app_database.dart';
 import 'package:spenticals/features/budgets/data/local_plans_repository.dart';
 import 'package:spenticals/features/categories/data/local_categories_repository.dart';
 import 'package:spenticals/features/home/data/local_dashboard_repository.dart';
+import 'package:spenticals/features/recurring/data/local_recurring_repository.dart';
 import 'package:spenticals/features/transactions/data/local_transactions_repository.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
@@ -112,5 +113,11 @@ final Provider<LocalDashboardRepository> localDashboardRepositoryProvider =
     Provider<LocalDashboardRepository>((ref) => LocalDashboardRepository(
           _requireSession(ref).database,
           ref.watch(localPlansRepositoryProvider),
+          ref.watch(localTransactionsRepositoryProvider),
+        ));
+
+final Provider<LocalRecurringRepository> localRecurringRepositoryProvider =
+    Provider<LocalRecurringRepository>((ref) => LocalRecurringRepository(
+          _requireSession(ref).database,
           ref.watch(localTransactionsRepositoryProvider),
         ));

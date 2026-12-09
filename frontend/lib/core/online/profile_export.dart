@@ -22,6 +22,7 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
       final plans = await (db.select(db.plans)..where((p) => p.deletedAt.isNull())).get();
       final allocations = await (db.select(db.budgetAllocations)..where((a) => a.deletedAt.isNull())).get();
       final transactions = await (db.select(db.transactions)..where((t) => t.deletedAt.isNull())).get();
+      final rules = await (db.select(db.recurringRules)..where((r) => r.deletedAt.isNull())).get();
       return <String, Object?>{
         'categories': <Object?>[
           for (final c in categories)
@@ -62,6 +63,20 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
                     'alertThresholdPct': a.alertThresholdPct,
                   },
               ],
+            },
+        ],
+        'recurring': <Object?>[
+          for (final r in rules)
+            <String, Object?>{
+              'id': r.id,
+              'categoryId': r.categoryId,
+              'type': r.type,
+              'amount': _rupees(r.amountPaise),
+              'description': r.description,
+              'frequency': r.frequency,
+              'startDate': r.startDate,
+              'endDate': r.endDate,
+              'lastCreated': r.lastCreated,
             },
         ],
         'transactions': <Object?>[

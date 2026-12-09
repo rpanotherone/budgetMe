@@ -1,3 +1,4 @@
+import 'package:spenticals/features/recurring/application/recurring_providers.dart';
 import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:spenticals/core/formatting/money.dart';
 import 'package:spenticals/core/network/api_error_message.dart';
@@ -39,6 +40,7 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(recurringCatchUpProvider); // adds what came due; harmless when nothing did
     final group = ref.watch(currentGroupProvider);
     return BmPage(
       bottomNavigationBar: const BmBottomNav(),

@@ -59,6 +59,11 @@ class ApiEndpoints {
       '/api/v1/groups/$groupId/transactions';
   static String groupTransactionsSummary(String groupId) =>
       '/api/v1/groups/$groupId/transactions/summary';
+  static String groupRecurring(String groupId) => '/api/v1/groups/$groupId/recurring';
+  static String groupRecurringItem(String groupId, String id) =>
+      '/api/v1/groups/$groupId/recurring/$id';
+  static String groupRecurringProcess(String groupId) =>
+      '/api/v1/groups/$groupId/recurring/process';
   static String groupTransaction(String groupId, String id) =>
       '/api/v1/groups/$groupId/transactions/$id';
 }
