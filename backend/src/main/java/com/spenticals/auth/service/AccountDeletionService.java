@@ -133,6 +133,8 @@ public class AccountDeletionService {
         jdbc.update("delete from budget_allocations where plan_id in " + plans, groupId);
         jdbc.update("delete from plans where group_id = ?", groupId);
         jdbc.update("delete from spending_rule where group_id = ?", groupId);
+        jdbc.update("delete from settlement where group_id = ?", groupId);
+        jdbc.update("delete from expense_split where group_id = ?", groupId);
         jdbc.update("delete from category_group_settings where group_id = ?", groupId);
         jdbc.update("delete from categories where group_id = ? and parent_id is not null", groupId);
         jdbc.update("delete from categories where group_id = ?", groupId);
