@@ -73,6 +73,34 @@ class ProfileModesE2ETest {
     }
 
     @Test
+    void recurringRulesComeAlongAndNeverMoveBackwardsOnReUpload() throws Exception {
+        var person = person("rules");
+        Map<String, Object> body = profile();
+        Map<String, Object> rule = new LinkedHashMap<>();
+        rule.put("id", UUID.randomUUID());
+        rule.put("categoryId", PlansApi.systemId("expense.groceries"));
+        rule.put("type", "EXPENSE");
+        rule.put("amount", "250.00");
+        rule.put("frequency", "MONTHLY");
+        rule.put("startDate", "2026-01-31");
+        rule.put("lastCreated", "2026-11-30");
+        body.put("recurring", List.of(rule));
+
+        var first = api.post("/users/me/import", body, person);
+        assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+        assertThat(data(first).path("recurringAdded").asInt()).isEqualTo(1);
+
+        rule.put("lastCreated", "2026-06-30"); // an older copy of the same phone
+        assertThat(api.post("/users/me/import", body, person).statusCode()).isEqualTo(200);
+        assertThat(api.scalar("select count(*) from recurring_rule where user_id = ?", person.id())).isEqualTo(1);
+        assertThat(api.text("select last_created::text from recurring_rule where user_id = ?", person.id()))
+                .isEqualTo("2026-11-30");
+
+        assertThat(delete(person, PlansApi.PASSWORD).statusCode()).isEqualTo(200);
+        assertThat(api.scalar("select count(*) from recurring_rule where user_id = ?", person.id())).isZero();
+    }
+
+    @Test
     void mergingKeepsTheAccountsPlanAndReusesCategoriesByName() throws Exception {
         var person = person("merge");
         api.post("/users/me/import", profile(), person);

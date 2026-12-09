@@ -26,6 +26,7 @@ const Uuid _uuid = Uuid();
     Plans,
     BudgetAllocations,
     Transactions,
+    RecurringRules,
     ChangeLog,
   ],
 )
@@ -41,7 +42,7 @@ class AppDatabase extends _$AppDatabase {
   final SeedProfile seed;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +50,14 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await _createIndexes();
           await _seedSystemCategories();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(transactions, transactions.recurringRuleId);
+            await m.createTable(recurringRules);
+            await customStatement(
+                'CREATE INDEX idx_recurring_group ON recurring_rules (group_id) WHERE deleted_at IS NULL');
+          }
         },
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -72,6 +81,8 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX idx_changelog_pending ON change_log (synced, seq)');
     await customStatement(
         'CREATE INDEX idx_categories_parent ON categories (parent_id)');
+    await customStatement(
+        'CREATE INDEX idx_recurring_group ON recurring_rules (group_id) WHERE deleted_at IS NULL');
   }
 
   Future<void> _seedSystemCategories() async {

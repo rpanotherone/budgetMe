@@ -221,6 +221,7 @@ class LocalTransactionsRepository implements TransactionsRepository {
     required String categoryId,
     DateTime? date,
     String? description,
+    String? recurringRuleId,
   }) async {
     await _group(groupId);
     final amount = _amount(amountPaise);
@@ -243,6 +244,7 @@ class LocalTransactionsRepository implements TransactionsRepository {
             amountPaise: amount,
             txnDate: isoDay(day),
             description: Value<String?>(desc),
+            recurringRuleId: Value<String?>(recurringRuleId),
           ));
       await _db.logChange('transaction', id, 'insert');
       final row = await _require(groupId, id);
@@ -274,6 +276,7 @@ class LocalTransactionsRepository implements TransactionsRepository {
         amountPaise: r.read<int>('amount_paise'),
         txnDate: r.read<String>('txn_date'),
         description: r.read<String?>('description'),
+        recurringRuleId: r.read<String?>('recurring_rule_id'),
       );
 
   Future<List<TransactionRow>> _pageRows(LocalTxnFilter f, int page, int size) async {

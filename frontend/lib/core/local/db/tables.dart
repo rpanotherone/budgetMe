@@ -96,6 +96,9 @@ class Transactions extends Table with SyncColumns {
   IntColumn get amountPaise => integer()();
   TextColumn get txnDate => text()();
   TextColumn get description => text().nullable()();
+
+  /// The recurring rule that created it, if any.
+  TextColumn get recurringRuleId => text().nullable()();
 }
 
 /// Append-only log of every local write, for the future sync module (module 13). `op` is insert, update or delete.
@@ -109,4 +112,24 @@ class ChangeLog extends Table {
 
   /// Set by the sync module once the change was pushed.
   BoolColumn get synced => boolean().withDefault(const Constant(false))();
+}
+
+/// Repeating income or expense: the app adds the entries that came due (feature 0.4.0, recurring).
+@DataClassName('RecurringRuleRow')
+class RecurringRules extends Table with SyncColumns {
+  TextColumn get groupId => text()();
+
+  /// `EXPENSE` or `INCOME`.
+  TextColumn get type => text()();
+  IntColumn get amountPaise => integer()();
+  TextColumn get categoryId => text()();
+  TextColumn get description => text().nullable()();
+
+  /// `DAILY`, `WEEKLY`, `MONTHLY` or `YEARLY`.
+  TextColumn get frequency => text()();
+  TextColumn get startDate => text()();
+  TextColumn get endDate => text().nullable()();
+
+  /// Day of the newest entry created for this rule (`YYYY-MM-DD`); null before the first one.
+  TextColumn get lastCreated => text().nullable()();
 }

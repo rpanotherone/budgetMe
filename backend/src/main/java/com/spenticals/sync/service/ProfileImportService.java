@@ -92,9 +92,10 @@ public class ProfileImportService {
         importSettings(groupId, request.categorySettings(), categories);
         int[] planCounts = importPlans(groupId, userId, request.plans(), categories);
         int transactions = importTransactions(groupId, userId, request.transactions(), categories);
+        int recurring = importRecurring(groupId, userId, request.recurring(), categories);
 
         ImportResponse result = new ImportResponse(categoryCounts[0], categoryCounts[1], planCounts[0], planCounts[1],
-                transactions);
+                transactions, recurring);
         audit.success(SecurityAuditService.PROFILE_IMPORT, userId, groupId, null, null);
         return result;
     }
@@ -250,6 +251,41 @@ public class ProfileImportService {
                 + "description = excluded.description, updated_at = excluded.updated_at",
                 rows);
         return rows.size();
+    }
+
+    private int importRecurring(UUID groupId, UUID userId, List<ImportRequest.RecurringItem> items,
+            Map<UUID, Existing> map) {
+        if (items == null) {
+            return 0;
+        }
+        for (ImportRequest.RecurringItem item : items) {
+            TransactionType type = transactionValidator.parseType(item.type());
+            Existing category = require(map, item.categoryId());
+            if (category.type() != type) {
+                throw new BadRequestException("A recurring item's category does not match its type");
+            }
+            com.spenticals.recurring.service.Recurrence.Frequency frequency;
+            try {
+                frequency = com.spenticals.recurring.service.Recurrence.Frequency.valueOf(item.frequency().trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new BadRequestException("A recurring item has an unknown frequency");
+            }
+            if (item.endDate() != null && item.endDate().isBefore(item.startDate())) {
+                throw new BadRequestException("A recurring item ends before it starts");
+            }
+            // Re-uploading never moves "last created" backwards, so nothing is added twice.
+            jdbc.update("insert into recurring_rule (id, group_id, user_id, category_id, type, amount, description, "
+                            + "frequency, start_date, end_date, last_created) values (?, ?, ?, ?, ?::txn_type, ?, ?, ?, ?, ?, ?) "
+                            + "on conflict (id) do update set amount = excluded.amount, description = excluded.description, "
+                            + "end_date = excluded.end_date, "
+                            + "last_created = greatest(recurring_rule.last_created, excluded.last_created)",
+                    serverId(userId, item.id()), groupId, userId, category.id(), type.name(),
+                    transactionValidator.validateAmount(item.amount()),
+                    transactionValidator.normalizeDescription(item.description()), frequency.name(),
+                    Date.valueOf(item.startDate()), item.endDate() == null ? null : Date.valueOf(item.endDate()),
+                    item.lastCreated() == null ? null : Date.valueOf(item.lastCreated()));
+        }
+        return items.size();
     }
 
     private UUID activePlan(UUID groupId, YearMonth month) {
