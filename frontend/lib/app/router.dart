@@ -333,12 +333,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/reports',
         name: 'reports',
-        builder: (context, state) => _gated('Reports', const ReportsPage()),
+        builder: (context, state) => const ReportsPage(),
       ),
       GoRoute(
         path: '/export',
         name: 'export',
-        builder: (context, state) => _gated('Export', const ExportPage()),
+        builder: (context, state) => const ExportPage(),
       ),
       GoRoute(
         path: '/group-split',

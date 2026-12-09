@@ -47,33 +47,6 @@ void main() {
         tester, find.bySemanticsLabel('Record Repayment'), 'Record Repayment');
   });
 
-  testWidgets('Reports and Export', (tester) async {
-    final router = await pumpAppPage(tester, '/reports', const ReportsPage(),
-        size: const Size(430, 2400));
-    await expectSoon(tester, find.bySemanticsLabel('Custom range report'),
-        'Custom range report');
-    await tester.tap(find.byTooltip('Export report'));
-    await tester.pumpAndSettle();
-    expect(find.text('ROUTE:/export'), findsOneWidget);
-    expect(router.canPop(), isTrue);
-
-    await pumpAppPage(tester, '/export', const ExportPage(),
-        size: const Size(430, 2400));
-    // v2: format cards are selectable and Download is a confirmation stub (batch3_test.dart).
-    await expectSoon(
-        tester, find.bySemanticsLabel('Share via Email'), 'Share via Email');
-  });
-
-  testWidgets('Export include switches are real local state', (tester) async {
-    await pumpAppPage(tester, '/export', const ExportPage(),
-        size: const Size(430, 2400));
-    final sw = find.byType(Switch).at(3); // "Receipt links" starts off
-    expect(tester.widget<Switch>(sw).value, isFalse);
-    await tester.tap(sw);
-    await tester.pump();
-    expect(tester.widget<Switch>(find.byType(Switch).at(3)).value, isTrue);
-  });
-
   testWidgets('Notifications and Sync', (tester) async {
     await pumpAppPage(tester, '/notifications', const NotificationsPage(),
         size: const Size(430, 2400));

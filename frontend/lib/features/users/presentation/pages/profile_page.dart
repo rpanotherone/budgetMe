@@ -229,14 +229,13 @@ class _ProfileContent extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  if (showUnfinishedControls) ...<Widget>[
                   const SizedBox(height: 18),
                   const _SectionLabel('Tools'),
                   BmCard(
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: <Widget>[
-                        BmSettingsTile(
+                        if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.auto_awesome_rounded,
                           iconColor: context.bm.accent,
                           title: 'Insights',
@@ -250,7 +249,7 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Spending by month and category',
                           onTap: () => context.push('/reports'),
                         ),
-                        BmSettingsTile(
+                        if (showUnfinishedControls) BmSettingsTile(
                           icon: Icons.rule_rounded,
                           iconColor: context.bm.success,
                           title: 'Rules',
@@ -261,14 +260,13 @@ class _ProfileContent extends ConsumerWidget {
                           icon: Icons.download_rounded,
                           iconColor: context.bm.amber,
                           title: 'Export data',
-                          subtitle: 'CSV, PDF or Excel',
+                          subtitle: 'A CSV file',
                           onTap: () => context.push('/export'),
                           showDivider: false,
                         ),
                       ],
                     ),
                   ),
-                  ],
                   const SizedBox(height: 18),
                   const _SectionLabel('App'),
                   BmCard(
