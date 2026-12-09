@@ -61,13 +61,16 @@ public class ProfileImportService {
     private final com.spenticals.loans.service.LoanService loanService;
     private final com.spenticals.investments.service.InvestmentService investmentService;
     private final com.spenticals.rules.service.RuleService ruleService;
+    private final com.spenticals.receipts.service.ReceiptService receiptService;
 
     public ProfileImportService(CurrentUserService currentUserService, CategoryValidator categoryValidator,
             PlanValidator planValidator, BudgetValidator budgetValidator, TransactionValidator transactionValidator,
             JdbcTemplate jdbc, Clock clock, SecurityAuditService audit,
             com.spenticals.loans.service.LoanService loanService,
             com.spenticals.investments.service.InvestmentService investmentService,
-            com.spenticals.rules.service.RuleService ruleService) {
+            com.spenticals.rules.service.RuleService ruleService,
+            com.spenticals.receipts.service.ReceiptService receiptService) {
+        this.receiptService = receiptService;
         this.ruleService = ruleService;
         this.loanService = loanService;
         this.investmentService = investmentService;
@@ -125,6 +128,20 @@ public class ProfileImportService {
                 transactions, recurring, loans, investments, rules);
         audit.success(SecurityAuditService.PROFILE_IMPORT, userId, groupId, null, null);
         return result;
+    }
+
+    /** The photo of an uploaded transaction, sent on its own after the upload. {@code phoneId} is the phone's id. */
+    @Transactional
+    public void importReceipt(Principal principal, UUID phoneId, java.io.InputStream body) {
+        UUID userId = currentUserService.requireActiveUser(principal).getId();
+        UUID transactionId = serverId(userId, phoneId);
+        Long found = jdbc.queryForObject("select count(*) from transactions t join groups g on g.id = t.group_id "
+                + "where t.id = ? and g.owner_id = ? and g.type = 'PERSONAL' and t.deleted_at is null",
+                Long.class, transactionId, userId);
+        if (found == null || found == 0) {
+            throw new ResourceNotFoundException("Transaction not found");
+        }
+        receiptService.store(transactionId, userId, com.spenticals.receipts.service.ReceiptService.read(body));
     }
 
     /** Returns {added, matched}. Parents are handled before their sub-categories. */

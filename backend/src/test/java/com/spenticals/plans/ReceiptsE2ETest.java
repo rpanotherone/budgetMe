@@ -44,6 +44,22 @@ class ReceiptsE2ETest {
     }
 
     @Test
+    void anUploadedProfileBringsItsPhotos() throws Exception {
+        var user = api.newPerson("rcpt-up");
+        String phoneId = UUID.randomUUID().toString();
+        var upload = Map.of("categories", java.util.List.of(), "categorySettings", java.util.List.of(),
+                "plans", java.util.List.of(), "transactions", java.util.List.of(Map.of("id", phoneId,
+                        "type", "EXPENSE", "amount", "50", "txnDate", "2026-11-10",
+                        "categoryId", PlansApi.systemId("expense.dining"))));
+        assertThat(api.post("/users/me/import", upload, user).statusCode()).isEqualTo(200);
+
+        String path = "/users/me/import/receipts/" + phoneId;
+        assertThat(send("PUT", path, JPEG, user).statusCode()).isEqualTo(200);
+        assertThat(send("PUT", path, JPEG, api.newPerson("rcpt-other")).statusCode()).isEqualTo(404);
+        assertThat(api.scalar("select count(*) from receipt where created_by = '" + user.id() + "'")).isEqualTo(1L);
+    }
+
+    @Test
     void aPhotoFollowsItsTransaction() throws Exception {
         var owner = api.newPerson("rcpt-a");
         var editor = api.newPerson("rcpt-b");
