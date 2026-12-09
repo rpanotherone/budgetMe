@@ -8,7 +8,7 @@ import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 const String supportEmail = 'support@spenticals.com';
 
 /// Bump together with the hosted copy whenever the wording changes.
-final DateTime privacyEffectiveDate = DateTime(2026, 12, 9);
+final DateTime privacyEffectiveDate = DateTime(2026, 12, 10);
 
 const String privacyIntro =
     'Spenticals is a personal budgeting app. Every profile is either offline, with its data on your phone, or online, with its data saved to your account. The app has no ads, analytics or tracking.';
@@ -17,11 +17,11 @@ const String privacyIntro =
 const List<(String, String)> privacySections = <(String, String)>[
   (
     'Offline profiles',
-    'The profile name you choose, your transactions, categories, budget plans and app settings are kept in the app\'s private storage on your phone. We do not receive it and cannot see it. No email address or account is needed.'
+    'The profile name you choose, your transactions, categories, budget plans, recurring items, loans, investments, rules, receipt photos and app settings are kept in the app\'s private storage on your phone. We do not receive it and cannot see it. No email address or account is needed.'
   ),
   (
     'Online profiles',
-    'When you create an online profile, or move an offline one online, we store on our server: your email address (confirmed with a code we email you), your name, your password as a salted hash (never the password itself), and the data you enter: transactions, categories, budget plans, groups and group membership. We use it only to run the app for you. Moving an offline profile online uploads its data once to your account; a copy stays on your phone for 30 days and is then deleted.'
+    'When you create an online profile, or move an offline one online, we store on our server: your email address (confirmed with a code we email you), your name, your password as a salted hash (never the password itself), and the data you enter: transactions, categories, budget plans, recurring items, loans and repayments (including the names you give them), investments, rules, receipt photos, shared expenses, groups and group membership. We use it only to run the app for you. Moving an offline profile online uploads its data once to your account; a copy stays on your phone for 30 days and is then deleted.'
   ),
   (
     'Emails we send',
@@ -29,11 +29,15 @@ const List<(String, String)> privacySections = <(String, String)>[
   ),
   (
     'Shared groups',
-    'Online profiles can share a group. Members of a group see its entries and the name of whoever added them. Group admins also see members\' email addresses.'
+    'Online profiles can share a group. Members of a group see its entries, their receipt photos, the shared expenses and payments, and the names of the people in them. Group admins also see members\' email addresses.'
+  ),
+  (
+    'Camera and photos',
+    'The app opens the camera or your photo library only when you add a receipt, and keeps only the photo you take or choose. It does not read the text in it.'
   ),
   (
     'Security records',
-    'To protect accounts, the server records security events (sign-in, password reset, group changes, account deletion) with your account id and IP address. These records contain no email address, password or budget data.'
+    'To protect accounts, the server records security events (sign-in, password reset, group changes, account deletion) with your account id and IP address. These records contain no email address, password or budget data, and are deleted after 12 months.'
   ),
   (
     'PIN and biometrics',

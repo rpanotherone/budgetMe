@@ -22,17 +22,17 @@ Workflow per module: Developer builds on `feature/<module>` → Tester writes un
 | 4 | Budget allocations + summary (allocations per category, bulk save, plan summary and current plan). BACKEND: Dev done, Test done on `feature/plans-be` (built together with module 3, same API doc); merged to v_0.0.1 (live-checked). FRONTEND (Budget tab: current month plan with envelope rows and OK/NEARING/OVER, month switcher, wizard Details/Allocate/Review with one bulk save, edit, copy previous month, archive/delete; see `docs/plans/PLANS_FRONTEND.md`): Dev done, tests done on `feature/plans-fe`; merged to v_0.0.1 (live-checked) | feature/plans-be + feature/plans-fe | ✅ backend + frontend | ✅ backend + frontend | ✅ | ✅ |
 | 5 | Transactions / expenses. BACKEND: Dev done, Test done on `feature/transactions-be` (API doc `docs/transactions/TRANSACTIONS_API.md`, migration V6); merged to v_0.0.1 (backend only). FRONTEND (Activity and Add expense wired to the API, edit and delete via the detail sheet, see `docs/transactions/TRANSACTIONS_FRONTEND.md`): Dev done, Test done on `feature/transactions-fe`; merged to v_0.0.1 (backend and frontend; the live check against a real backend is still to do before release) | feature/transactions-be, feature/transactions-fe | ✅ backend, ✅ frontend | ✅ backend, ✅ frontend (tests) | ✅ | ✅ |
 | 6 | Home dashboard (real data). BACKEND: Dev done, Test done on `feature/home-be` (one read endpoint `GET /groups/{gid}/dashboard?month=`, see `docs/home/HOME_API.md`); not merged. FRONTEND (Home wired to the dashboard API: budget card or Create plan call to action, income / expense / net, top categories, alerts, recent rows with the Activity detail sheet, pull to refresh, read-only VIEWER, all fake numbers and the AI Insight card removed, Split and Bills disabled Coming soon; see `docs/home/HOME_FRONTEND.md`): Dev done, Test done on `feature/home-fe`; live check against a real backend pending, merged to v_0.0.1 (backend and frontend; live check still to do before release) | feature/home-be (backend), feature/home-fe (frontend) | ✅ backend, ✅ frontend | ✅ backend, ✅ frontend (tests) | ✅ | ✅ |
-| 7 | Notifications (in-app → push → email) | feature/notifications | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8 | Recurring + group splits | feature/recurring-splits | ⬜ | ⬜ | ⬜ | ⬜ |
-| 9 | Reports + export | feature/reports-export | ⬜ | ⬜ | ⬜ | ⬜ |
-| 10 | Receipt uploads | feature/receipts | ⬜ | ⬜ | ⬜ | ⬜ |
-| 11 | Loans | feature/loans | ⬜ | ⬜ | ⬜ | ⬜ |
-| 12 | Investments | feature/investments | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7 | Notifications. In-app done in 0.4.0 (budget alerts, recurring, large spends); push and email not built | v_0.0.3 | 🟡 in-app | ✅ tests | ⬜ | ⬜ not pushed |
+| 8 | Recurring (0.4.0) + group splits and settle up (0.5.0, online only) | v_0.0.3, v_0.0.4 | ✅ | ✅ tests | ⬜ | ⬜ not pushed |
+| 9 | Reports + CSV export (0.4.0) | v_0.0.3 | ✅ | ✅ tests | ⬜ | ⬜ not pushed |
+| 10 | Receipt photos (0.5.0) | v_0.0.4 | ✅ | ✅ tests; real-phone camera check open | ⬜ | ⬜ not pushed |
+| 11 | Loans (0.5.0) | v_0.0.4 | ✅ | ✅ tests | ⬜ | ⬜ not pushed |
+| 12 | Investments (0.5.0) | v_0.0.4 | ✅ | ✅ tests | ⬜ | ⬜ not pushed |
 | 13 | Offline sync | feature/sync | ⬜ | ⬜ | ⬜ | ⬜ |
-| 14 | Rules engine | feature/rules-engine | ⬜ | ⬜ | ⬜ | ⬜ |
+| 14 | Rules: category by keyword, large-spend notice (0.5.0) | v_0.0.4 | ✅ | ✅ tests | ⬜ | ⬜ not pushed |
 | 15 | AI insights | feature/ai-insights | ⬜ | ⬜ | ⬜ | ⬜ |
-| 16 | SMS/WhatsApp OTP, icon manager, configurable widgets | feature/extras | ⬜ | ⬜ | ⬜ | ⬜ |
-| 17 | Production readiness: **17-lite done** on feature/prod-lite (rate limit, audit log, Swagger, Dockerfile + compose, CI, G-7/G-8 tests, release checklist); full module (coverage gates, load test, hardening review) stays phase 2 | feature/prod-lite | ✅ | ✅ | ✅ | ✅ |
+| 16 | Icon manager and home layout done; SMS/WhatsApp OTP excluded by the owner | v_0.0.4 | ✅ except OTP | ✅ tests | ⬜ | ⬜ not pushed |
+| 17 | Production readiness: **17-lite done** on feature/prod-lite (rate limit, audit log, Swagger, Dockerfile + compose, CI, G-7/G-8 tests, release checklist); 0.5.0 added audit retention, an app error hook and a local load check; coverage gates, a load test on real hosting and a hardening review remain | feature/prod-lite | ✅ | ✅ | ✅ | ✅ |
 
 ## P0 CLOSED - 2026-10-13
 Integration branch `v_0.0.1`; hardening merge commit `6634f8b` (merge of `feature/p0-hardening` @ c0e641d); local tag `p0-complete`. Nothing pushed.

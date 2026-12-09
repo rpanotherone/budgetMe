@@ -4,7 +4,7 @@ Scope: the minimum to ship the backend and web app safely. Coverage gates, load 
 
 ## 1. Before the release
 - [ ] CI is green on the release commit (`.github/workflows/ci.yml`): backend `mvn test` with Postgres and Redis (`SPENTICALS_TEST_REQUIRE_PG=true`, `SPENTICALS_TEST_REQUIRE_REDIS=true`, so nothing is silently skipped), backend Docker image builds, Flutter `analyze`, `test`, `build web`.
-- [ ] New Flyway migrations are the next free V number, never edit an applied one (see `backend/DB_MIGRATIONS.md`). Current head: V7 (`security_audit_event`).
+- [ ] New Flyway migrations are the next free V number, never edit an applied one (see `backend/DB_MIGRATIONS.md`). Current head: V13 (`receipts`). `spenticals.audit.retention-days` (default 365, 0 keeps all) sets how long security audit rows stay.
 - [ ] Take a database backup (section 4) before deploying a release that contains a migration.
 - [ ] `SPRING_PROFILES_ACTIVE=prod`. The app refuses to start when a required variable is blank or the JWT secret is weak (startup message names the variable).
 - [ ] `EXPOSE_DEV_CODES` is `false` (or unset): OTP and reset codes must never be returned by the API.
