@@ -5,7 +5,6 @@ import 'package:spenticals/features/groups/presentation/pages/group_split_page.d
 import 'package:spenticals/features/groups/presentation/pages/groups_page.dart';
 import 'package:spenticals/features/insights/presentation/pages/insights_page.dart';
 import 'package:spenticals/features/receipts/presentation/pages/receipt_page.dart';
-import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,10 +18,6 @@ void main() {
   setUpAll(loadRoboto);
 
   final pages = <String, (Widget, List<String>)>{
-    '/rules': (
-      const RulesPage(),
-      <String>['Rules', 'Large spend alert', 'Weekend cap'],
-    ),
     '/insights': (
       const InsightsPage(),
       <String>['Insights', 'Food will cross its envelope', 'Move to Savings'],
@@ -58,14 +53,6 @@ void main() {
     await tester.tap(find.bySemanticsLabel(RegExp('^Meera')));
     await tester.pumpAndSettle();
     expect(find.textContaining('5 of 5 people · ₹720 each'), findsOneWidget);
-  });
-
-  testWidgets('rules: switch toggles a rule', (tester) async {
-    await pumpAppPage(tester, '/rules', const RulesPage());
-    expect(find.bySemanticsLabel(RegExp('Weekend cap off')), findsOneWidget);
-    await tester.tap(find.byType(Switch).last);
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp('Weekend cap on')), findsOneWidget);
   });
 
   testWidgets('Groups opens the split screen (push)', (tester) async {

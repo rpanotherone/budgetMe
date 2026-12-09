@@ -1,64 +1,57 @@
-import 'package:spenticals/core/mock/v2_mock_repositories.dart';
-import 'package:spenticals/core/theme/bm_colors.dart';
-import 'package:spenticals/core/theme/bm_text_styles.dart';
-import 'package:spenticals/core/ui/coming_soon.dart';
-import 'package:spenticals/core/widgets/display/bm_card.dart';
-import 'package:spenticals/core/widgets/layout/bm_page.dart';
-import 'package:spenticals/core/widgets/buttons/bm_tap.dart';
-import 'package:spenticals/core/widgets/states/bm_states.dart';
-import 'package:spenticals/core/widgets/v2/bm_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:spenticals/core/formatting/money.dart';
+import 'package:spenticals/core/network/api_error_message.dart';
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/states/bm_states.dart';
+import 'package:spenticals/features/groups/application/groups_providers.dart';
+import 'package:spenticals/features/rules/application/rules_providers.dart';
+import 'package:spenticals/features/rules/data/rules_repository.dart';
 
-/// Rules (design/v2/Rules): IF / THEN cards with an on/off switch. Toggles are local until the module ships.
-class RulesPage extends ConsumerStatefulWidget {
+/// IF / THEN rules: a word in the note picks the category, a large expense raises a notice.
+class RulesPage extends ConsumerWidget {
   const RulesPage({super.key});
 
   @override
-  ConsumerState<RulesPage> createState() => _RulesPageState();
-}
-
-class _RulesPageState extends ConsumerState<RulesPage> {
-  final Map<int, bool> _overrides = <int, bool>{};
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final rules = ref.watch(rulesProvider);
     return BmPage(
       body: Column(
         children: <Widget>[
-          BmPageHeader(
-            title: 'Rules',
-            showBack: true,
-            actions: <Widget>[
-              BmIconAction(
-                icon: Icons.add_rounded,
-                tooltip: 'New rule',
-                onPressed: comingSoon(context, 'New rule'),
-              ),
-            ],
-          ),
+          const BmPageHeader(title: 'Rules', showBack: true),
           Expanded(
-            child: AsyncValueView<List<BudgetRule>>(
+            child: AsyncValueView<List<SpendingRule>>(
               value: rules,
               onRetry: () => ref.invalidate(rulesProvider),
+              isEmpty: (list) => list.isEmpty,
+              empty: BmEmptyState(
+                title: 'No rules yet',
+                message: 'Let a word in the note pick the category, or be told about large expenses.',
+                icon: Icons.rule_rounded,
+                actionLabel: 'Add rule',
+                primaryAction: true,
+                onAction: () => context.push('/rules/new'),
+              ),
               data: (list) => ListView(
                 padding: const EdgeInsets.all(16),
                 children: <Widget>[
-                  Text(
-                    'Rules run on every new transaction. They sort, tag and alert for you.',
-                    style: context.bmText.body,
-                  ),
+                  Text('Rules help while you add a transaction and in Notifications.', style: context.bmText.body),
                   const SizedBox(height: 12),
-                  for (var i = 0; i < list.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _RuleCard(
-                        rule: list[i],
-                        enabled: _overrides[i] ?? list[i].enabled,
-                        onChanged: (v) => setState(() => _overrides[i] = v),
-                      ),
-                    ),
+                  for (final r in list) ...<Widget>[
+                    _RuleCard(rule: r),
+                    const SizedBox(height: 10),
+                  ],
+                  BmButton(
+                    label: 'Add rule',
+                    icon: Icons.add_rounded,
+                    variant: BmButtonVariant.secondary,
+                    onPressed: () => context.push('/rules/new'),
+                  ),
                 ],
               ),
             ),
@@ -69,57 +62,67 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   }
 }
 
-class _RuleCard extends StatelessWidget {
-  const _RuleCard({
-    required this.rule,
-    required this.enabled,
-    required this.onChanged,
-  });
+class _RuleCard extends ConsumerWidget {
+  const _RuleCard({required this.rule});
 
-  final BudgetRule rule;
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
+  final SpendingRule rule;
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Remove this rule?'),
+        content: const Text('Transactions you already saved stay as they are.'),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      final group = await ref.read(currentGroupProvider.future);
+      await ref.read(rulesRepositoryProvider).delete(group.id, rule.id);
+      ref.invalidate(rulesProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final bm = context.bm;
-    TextSpan kw(String t) => TextSpan(
-        text: '$t ',
-        style: TextStyle(color: bm.accentText, fontWeight: FontWeight.w800));
+    final keyword = rule.kind == RuleKind.keyword;
+    TextSpan kw(String t) =>
+        TextSpan(text: '$t ', style: TextStyle(color: bm.accentText, fontWeight: FontWeight.w800));
     return BmCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(rule.name,
-                    style: TextStyle(
-                        color: bm.textPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15)),
-                const SizedBox(height: 6),
-                Text.rich(
-                  TextSpan(
-                    style: TextStyle(color: bm.textSecondary, fontSize: 13),
-                    children: <InlineSpan>[
-                      kw('IF'),
-                      TextSpan(text: '${rule.condition}  '),
-                      kw('THEN'),
-                      TextSpan(text: rule.action),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(rule.stat, style: context.bmText.caption),
+          Text(keyword ? '${rule.keyword} → ${rule.categoryName}' : 'Large expense',
+              style: TextStyle(color: bm.textPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              style: TextStyle(color: bm.textSecondary, fontSize: 13),
+              children: <InlineSpan>[
+                kw('IF'),
+                TextSpan(
+                    text: keyword
+                        ? 'the note contains "${rule.keyword}"  '
+                        : 'an expense is over ${formatPaise(rule.amountPaise!)}  '),
+                kw('THEN'),
+                TextSpan(text: keyword ? 'suggest ${rule.categoryName}' : 'show it in Notifications'),
               ],
             ),
           ),
-          BmSwitch(
-            value: enabled,
-            onChanged: onChanged,
-            label: '${rule.name} ${enabled ? 'on' : 'off'}',
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+                onPressed: () => _delete(context, ref),
+                child: Text('Remove', style: TextStyle(color: bm.dangerText))),
           ),
         ],
       ),

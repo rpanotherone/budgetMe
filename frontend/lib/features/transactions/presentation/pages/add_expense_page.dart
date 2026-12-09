@@ -15,6 +15,8 @@ import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:spenticals/features/groups/application/groups_providers.dart';
 import 'package:spenticals/features/groups/data/group_models.dart';
 import 'package:spenticals/features/icons/presentation/widgets/category_visuals.dart';
+import 'package:spenticals/features/rules/application/rules_providers.dart';
+import 'package:spenticals/features/rules/data/rules_repository.dart';
 import 'package:spenticals/features/transactions/application/transactions_providers.dart';
 import 'package:spenticals/features/transactions/data/expense_validation.dart';
 import 'package:spenticals/features/transactions/data/transactions_repository.dart';
@@ -45,6 +47,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   late DateTime _date;
   late CategoryType _type = widget.initialType;
   Category? _category;
+
+  /// The category was filled in by a rule, so the next change of the note may change it again.
+  bool _suggested = false;
   bool _touched = false;
   bool _submitted = false;
   final FocusNode _amountFocus = FocusNode();
@@ -160,7 +165,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       selectedId: _category?.id,
     );
     if (picked != null) {
-      setState(() => _category = picked);
+      setState(() {
+        _category = picked;
+        _suggested = false;
+      });
       _markTouched();
     }
   }
@@ -171,7 +179,22 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       _type = type;
       if (_category?.type != type) _category = null;
     });
+    _applyRules();
     _markTouched();
+  }
+
+  /// Fills in the category a keyword rule picks for the note, unless the person chose one.
+  void _applyRules() {
+    final group = ref.read(currentGroupProvider).valueOrNull;
+    if (group == null || (_category != null && !_suggested)) return;
+    final id = suggestCategoryId(ref.read(rulesProvider).valueOrNull ?? const <SpendingRule>[], _note.text, _type);
+    final list = ref.read(categoryListProvider(CategoriesQuery(groupId: group.id, type: _type))).valueOrNull;
+    final match = id == null ? null : list?.find(id);
+    if (match?.id == _category?.id) return;
+    setState(() {
+      _category = match;
+      _suggested = match != null;
+    });
   }
 
   Future<void> _save(Group group) async {
@@ -236,6 +259,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final now = ref.watch(clockProvider)();
     final isExpense = _type == CategoryType.expense;
     final group = ref.watch(currentGroupProvider);
+    ref.watch(rulesProvider); // Loaded before the note is typed.
     return PopScope(
       canPop: !_dirty || _leaving,
       onPopInvokedWithResult: (didPop, _) async {
@@ -318,6 +342,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             errorText: _noteError,
             onChanged: (_) {
               _markTouched();
+              _applyRules();
               setState(() {});
             },
           ),
@@ -401,7 +426,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               showMore: selectable > list.categories.length ||
                   list.categories.length > _CategoryTiles.shown,
               onSelected: (c) {
-                setState(() => _category = c);
+                setState(() {
+                  _category = c;
+                  _suggested = false;
+                });
                 _markTouched();
               },
               onMore: () => _pickCategory(group),

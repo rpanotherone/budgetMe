@@ -15,6 +15,7 @@ import 'categories_fakes.dart';
 import 'groups_fakes.dart';
 import 'home_fakes.dart';
 import 'investments_fakes.dart';
+import 'rules_fakes.dart';
 import 'loans_fakes.dart';
 import 'notifications_fakes.dart';
 import 'plans_fakes.dart';
@@ -139,6 +140,7 @@ Future<GoRouter> pumpAppPage(
         ...notificationsOverrides(),
         ...loansOverrides(),
         ...investmentsOverrides(),
+      ...rulesOverrides(),
         ...overrides,
       ],
       child: MaterialApp.router(

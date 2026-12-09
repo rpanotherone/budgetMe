@@ -249,11 +249,11 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Spending by month and category',
                           onTap: () => context.push('/reports'),
                         ),
-                        if (showUnfinishedControls) BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.rule_rounded,
                           iconColor: context.bm.success,
                           title: 'Rules',
-                          subtitle: 'Auto-sort, tag and alert',
+                          subtitle: 'Pick categories, flag large spends',
                           onTap: () => context.push('/rules'),
                         ),
                         BmSettingsTile(

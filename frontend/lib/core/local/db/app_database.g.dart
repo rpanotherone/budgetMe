@@ -6081,6 +6081,559 @@ class InvestmentsCompanion extends UpdateCompanion<InvestmentRow> {
   }
 }
 
+class $SpendingRulesTable extends SpendingRules
+    with TableInfo<$SpendingRulesTable, SpendingRuleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SpendingRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _versionMeta =
+      const VerificationMeta('version');
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+      'version', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+      'dirty', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("dirty" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _groupIdMeta =
+      const VerificationMeta('groupId');
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+      'group_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+      'kind', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _keywordMeta =
+      const VerificationMeta('keyword');
+  @override
+  late final GeneratedColumn<String> keyword = GeneratedColumn<String>(
+      'keyword', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+      'category_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _amountPaiseMeta =
+      const VerificationMeta('amountPaise');
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+      'amount_paise', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        version,
+        dirty,
+        groupId,
+        kind,
+        keyword,
+        categoryId,
+        amountPaise
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'spending_rules';
+  @override
+  VerificationContext validateIntegrity(Insertable<SpendingRuleRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('version')) {
+      context.handle(_versionMeta,
+          version.isAcceptableOrUnknown(data['version']!, _versionMeta));
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+          _dirtyMeta, dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta));
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(_groupIdMeta,
+          groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta));
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('keyword')) {
+      context.handle(_keywordMeta,
+          keyword.isAcceptableOrUnknown(data['keyword']!, _keywordMeta));
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+          _amountPaiseMeta,
+          amountPaise.isAcceptableOrUnknown(
+              data['amount_paise']!, _amountPaiseMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SpendingRuleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SpendingRuleRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}deleted_at']),
+      version: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}version'])!,
+      dirty: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}dirty'])!,
+      groupId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}group_id'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      keyword: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}keyword']),
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id']),
+      amountPaise: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount_paise']),
+    );
+  }
+
+  @override
+  $SpendingRulesTable createAlias(String alias) {
+    return $SpendingRulesTable(attachedDatabase, alias);
+  }
+}
+
+class SpendingRuleRow extends DataClass implements Insertable<SpendingRuleRow> {
+  final String id;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final int version;
+  final bool dirty;
+  final String groupId;
+
+  /// `KEYWORD` (keyword and category) or `LARGE` (amount).
+  final String kind;
+  final String? keyword;
+  final String? categoryId;
+  final int? amountPaise;
+  const SpendingRuleRow(
+      {required this.id,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.version,
+      required this.dirty,
+      required this.groupId,
+      required this.kind,
+      this.keyword,
+      this.categoryId,
+      this.amountPaise});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['version'] = Variable<int>(version);
+    map['dirty'] = Variable<bool>(dirty);
+    map['group_id'] = Variable<String>(groupId);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || keyword != null) {
+      map['keyword'] = Variable<String>(keyword);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || amountPaise != null) {
+      map['amount_paise'] = Variable<int>(amountPaise);
+    }
+    return map;
+  }
+
+  SpendingRulesCompanion toCompanion(bool nullToAbsent) {
+    return SpendingRulesCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      version: Value(version),
+      dirty: Value(dirty),
+      groupId: Value(groupId),
+      kind: Value(kind),
+      keyword: keyword == null && nullToAbsent
+          ? const Value.absent()
+          : Value(keyword),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      amountPaise: amountPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountPaise),
+    );
+  }
+
+  factory SpendingRuleRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SpendingRuleRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      version: serializer.fromJson<int>(json['version']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      keyword: serializer.fromJson<String?>(json['keyword']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      amountPaise: serializer.fromJson<int?>(json['amountPaise']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'version': serializer.toJson<int>(version),
+      'dirty': serializer.toJson<bool>(dirty),
+      'groupId': serializer.toJson<String>(groupId),
+      'kind': serializer.toJson<String>(kind),
+      'keyword': serializer.toJson<String?>(keyword),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'amountPaise': serializer.toJson<int?>(amountPaise),
+    };
+  }
+
+  SpendingRuleRow copyWith(
+          {String? id,
+          int? createdAt,
+          int? updatedAt,
+          Value<int?> deletedAt = const Value.absent(),
+          int? version,
+          bool? dirty,
+          String? groupId,
+          String? kind,
+          Value<String?> keyword = const Value.absent(),
+          Value<String?> categoryId = const Value.absent(),
+          Value<int?> amountPaise = const Value.absent()}) =>
+      SpendingRuleRow(
+        id: id ?? this.id,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        version: version ?? this.version,
+        dirty: dirty ?? this.dirty,
+        groupId: groupId ?? this.groupId,
+        kind: kind ?? this.kind,
+        keyword: keyword.present ? keyword.value : this.keyword,
+        categoryId: categoryId.present ? categoryId.value : this.categoryId,
+        amountPaise: amountPaise.present ? amountPaise.value : this.amountPaise,
+      );
+  SpendingRuleRow copyWithCompanion(SpendingRulesCompanion data) {
+    return SpendingRuleRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      version: data.version.present ? data.version.value : this.version,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      keyword: data.keyword.present ? data.keyword.value : this.keyword,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      amountPaise:
+          data.amountPaise.present ? data.amountPaise.value : this.amountPaise,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpendingRuleRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('version: $version, ')
+          ..write('dirty: $dirty, ')
+          ..write('groupId: $groupId, ')
+          ..write('kind: $kind, ')
+          ..write('keyword: $keyword, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('amountPaise: $amountPaise')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, createdAt, updatedAt, deletedAt, version,
+      dirty, groupId, kind, keyword, categoryId, amountPaise);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpendingRuleRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.version == this.version &&
+          other.dirty == this.dirty &&
+          other.groupId == this.groupId &&
+          other.kind == this.kind &&
+          other.keyword == this.keyword &&
+          other.categoryId == this.categoryId &&
+          other.amountPaise == this.amountPaise);
+}
+
+class SpendingRulesCompanion extends UpdateCompanion<SpendingRuleRow> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<int> version;
+  final Value<bool> dirty;
+  final Value<String> groupId;
+  final Value<String> kind;
+  final Value<String?> keyword;
+  final Value<String?> categoryId;
+  final Value<int?> amountPaise;
+  final Value<int> rowid;
+  const SpendingRulesCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.keyword = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SpendingRulesCompanion.insert({
+    required String id,
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.dirty = const Value.absent(),
+    required String groupId,
+    required String kind,
+    this.keyword = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt),
+        groupId = Value(groupId),
+        kind = Value(kind);
+  static Insertable<SpendingRuleRow> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<int>? version,
+    Expression<bool>? dirty,
+    Expression<String>? groupId,
+    Expression<String>? kind,
+    Expression<String>? keyword,
+    Expression<String>? categoryId,
+    Expression<int>? amountPaise,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (version != null) 'version': version,
+      if (dirty != null) 'dirty': dirty,
+      if (groupId != null) 'group_id': groupId,
+      if (kind != null) 'kind': kind,
+      if (keyword != null) 'keyword': keyword,
+      if (categoryId != null) 'category_id': categoryId,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SpendingRulesCompanion copyWith(
+      {Value<String>? id,
+      Value<int>? createdAt,
+      Value<int>? updatedAt,
+      Value<int?>? deletedAt,
+      Value<int>? version,
+      Value<bool>? dirty,
+      Value<String>? groupId,
+      Value<String>? kind,
+      Value<String?>? keyword,
+      Value<String?>? categoryId,
+      Value<int?>? amountPaise,
+      Value<int>? rowid}) {
+    return SpendingRulesCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      version: version ?? this.version,
+      dirty: dirty ?? this.dirty,
+      groupId: groupId ?? this.groupId,
+      kind: kind ?? this.kind,
+      keyword: keyword ?? this.keyword,
+      categoryId: categoryId ?? this.categoryId,
+      amountPaise: amountPaise ?? this.amountPaise,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (keyword.present) {
+      map['keyword'] = Variable<String>(keyword.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpendingRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('version: $version, ')
+          ..write('dirty: $dirty, ')
+          ..write('groupId: $groupId, ')
+          ..write('kind: $kind, ')
+          ..write('keyword: $keyword, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ChangeLogTable extends ChangeLog
     with TableInfo<$ChangeLogTable, ChangeLogRow> {
   @override
@@ -6429,6 +6982,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LoansTable loans = $LoansTable(this);
   late final $LoanPaymentsTable loanPayments = $LoanPaymentsTable(this);
   late final $InvestmentsTable investments = $InvestmentsTable(this);
+  late final $SpendingRulesTable spendingRules = $SpendingRulesTable(this);
   late final $ChangeLogTable changeLog = $ChangeLogTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -6445,6 +6999,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         loans,
         loanPayments,
         investments,
+        spendingRules,
         changeLog
       ];
 }
@@ -9294,6 +9849,273 @@ typedef $$InvestmentsTableProcessedTableManager = ProcessedTableManager<
     ),
     InvestmentRow,
     PrefetchHooks Function()>;
+typedef $$SpendingRulesTableCreateCompanionBuilder = SpendingRulesCompanion
+    Function({
+  required String id,
+  required int createdAt,
+  required int updatedAt,
+  Value<int?> deletedAt,
+  Value<int> version,
+  Value<bool> dirty,
+  required String groupId,
+  required String kind,
+  Value<String?> keyword,
+  Value<String?> categoryId,
+  Value<int?> amountPaise,
+  Value<int> rowid,
+});
+typedef $$SpendingRulesTableUpdateCompanionBuilder = SpendingRulesCompanion
+    Function({
+  Value<String> id,
+  Value<int> createdAt,
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<int> version,
+  Value<bool> dirty,
+  Value<String> groupId,
+  Value<String> kind,
+  Value<String?> keyword,
+  Value<String?> categoryId,
+  Value<int?> amountPaise,
+  Value<int> rowid,
+});
+
+class $$SpendingRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $SpendingRulesTable> {
+  $$SpendingRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+      column: $table.dirty, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+      column: $table.groupId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get kind => $composableBuilder(
+      column: $table.kind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get keyword => $composableBuilder(
+      column: $table.keyword, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+      column: $table.categoryId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+      column: $table.amountPaise, builder: (column) => ColumnFilters(column));
+}
+
+class $$SpendingRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SpendingRulesTable> {
+  $$SpendingRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+      column: $table.dirty, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+      column: $table.groupId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+      column: $table.kind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get keyword => $composableBuilder(
+      column: $table.keyword, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+      column: $table.categoryId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+      column: $table.amountPaise, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SpendingRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SpendingRulesTable> {
+  $$SpendingRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get keyword =>
+      $composableBuilder(column: $table.keyword, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+      column: $table.categoryId, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+      column: $table.amountPaise, builder: (column) => column);
+}
+
+class $$SpendingRulesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SpendingRulesTable,
+    SpendingRuleRow,
+    $$SpendingRulesTableFilterComposer,
+    $$SpendingRulesTableOrderingComposer,
+    $$SpendingRulesTableAnnotationComposer,
+    $$SpendingRulesTableCreateCompanionBuilder,
+    $$SpendingRulesTableUpdateCompanionBuilder,
+    (
+      SpendingRuleRow,
+      BaseReferences<_$AppDatabase, $SpendingRulesTable, SpendingRuleRow>
+    ),
+    SpendingRuleRow,
+    PrefetchHooks Function()> {
+  $$SpendingRulesTableTableManager(_$AppDatabase db, $SpendingRulesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SpendingRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SpendingRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SpendingRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<int> createdAt = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
+            Value<int?> deletedAt = const Value.absent(),
+            Value<int> version = const Value.absent(),
+            Value<bool> dirty = const Value.absent(),
+            Value<String> groupId = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<String?> keyword = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<int?> amountPaise = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SpendingRulesCompanion(
+            id: id,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            version: version,
+            dirty: dirty,
+            groupId: groupId,
+            kind: kind,
+            keyword: keyword,
+            categoryId: categoryId,
+            amountPaise: amountPaise,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required int createdAt,
+            required int updatedAt,
+            Value<int?> deletedAt = const Value.absent(),
+            Value<int> version = const Value.absent(),
+            Value<bool> dirty = const Value.absent(),
+            required String groupId,
+            required String kind,
+            Value<String?> keyword = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<int?> amountPaise = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SpendingRulesCompanion.insert(
+            id: id,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            version: version,
+            dirty: dirty,
+            groupId: groupId,
+            kind: kind,
+            keyword: keyword,
+            categoryId: categoryId,
+            amountPaise: amountPaise,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$SpendingRulesTable, SpendingRuleRow>(table),
+                    BaseReferences<_$AppDatabase, $SpendingRulesTable,
+                        SpendingRuleRow>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SpendingRulesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $SpendingRulesTable,
+    SpendingRuleRow,
+    $$SpendingRulesTableFilterComposer,
+    $$SpendingRulesTableOrderingComposer,
+    $$SpendingRulesTableAnnotationComposer,
+    $$SpendingRulesTableCreateCompanionBuilder,
+    $$SpendingRulesTableUpdateCompanionBuilder,
+    (
+      SpendingRuleRow,
+      BaseReferences<_$AppDatabase, $SpendingRulesTable, SpendingRuleRow>
+    ),
+    SpendingRuleRow,
+    PrefetchHooks Function()>;
 typedef $$ChangeLogTableCreateCompanionBuilder = ChangeLogCompanion Function({
   Value<int> seq,
   required String entity,
@@ -9502,6 +10324,8 @@ class $AppDatabaseManager {
       $$LoanPaymentsTableTableManager(_db, _db.loanPayments);
   $$InvestmentsTableTableManager get investments =>
       $$InvestmentsTableTableManager(_db, _db.investments);
+  $$SpendingRulesTableTableManager get spendingRules =>
+      $$SpendingRulesTableTableManager(_db, _db.spendingRules);
   $$ChangeLogTableTableManager get changeLog =>
       $$ChangeLogTableTableManager(_db, _db.changeLog);
 }

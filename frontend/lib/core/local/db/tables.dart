@@ -159,6 +159,17 @@ class LoanPayments extends Table with SyncColumns {
 }
 
 /// A holding: what was put in and the value the person last typed in (no price feed).
+@DataClassName('SpendingRuleRow')
+class SpendingRules extends Table with SyncColumns {
+  TextColumn get groupId => text()();
+
+  /// `KEYWORD` (keyword and category) or `LARGE` (amount).
+  TextColumn get kind => text()();
+  TextColumn get keyword => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+  IntColumn get amountPaise => integer().nullable()();
+}
+
 @DataClassName('InvestmentRow')
 class Investments extends Table with SyncColumns {
   TextColumn get groupId => text()();

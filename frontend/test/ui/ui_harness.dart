@@ -40,6 +40,7 @@ import '../support/categories_fakes.dart';
 import '../support/groups_fakes.dart';
 import '../support/home_fakes.dart';
 import '../support/investments_fakes.dart';
+import '../support/rules_fakes.dart';
 import '../support/loans_fakes.dart';
 import '../support/notifications_fakes.dart';
 import '../support/plans_fakes.dart';
@@ -203,6 +204,7 @@ Future<UiApp> pumpUi(
       ...notificationsOverrides(),
       ...loansOverrides(),
       ...investmentsOverrides(),
+      ...rulesOverrides(),
       secureStorageProvider.overrideWithValue(FakeSecureStorage()),
       authSessionControllerProvider
           .overrideWith(() => signedIn ? SignedInSession() : NoSession()),

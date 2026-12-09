@@ -21,6 +21,7 @@ import 'package:spenticals/features/insights/presentation/pages/insights_page.da
 import 'package:spenticals/features/receipts/presentation/pages/receipt_page.dart';
 import 'package:spenticals/features/recurring/presentation/pages/recurring_page.dart';
 import 'package:spenticals/features/recurring/presentation/pages/recurring_form_page.dart';
+import 'package:spenticals/features/rules/presentation/pages/rule_form_page.dart';
 import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:spenticals/features/icons/presentation/pages/icon_manager_page.dart';
@@ -375,7 +376,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/rules',
         name: 'rules',
-        builder: (context, state) => _gated('Rules', const RulesPage()),
+        builder: (context, state) => const RulesPage(),
+      ),
+      GoRoute(
+        path: '/rules/new',
+        name: 'rule-new',
+        builder: (context, state) => const RuleFormPage(),
       ),
       GoRoute(
         path: '/insights',

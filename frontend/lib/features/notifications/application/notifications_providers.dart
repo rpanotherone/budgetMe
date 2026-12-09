@@ -7,6 +7,10 @@ import 'package:spenticals/features/budgets/data/plan_models.dart';
 import 'package:spenticals/features/groups/application/groups_providers.dart';
 import 'package:spenticals/features/notifications/data/notification_store.dart';
 import 'package:spenticals/features/notifications/data/notifications_repository.dart';
+import 'package:spenticals/features/categories/data/category_models.dart';
+import 'package:spenticals/features/rules/data/rules_repository.dart';
+import 'package:spenticals/features/transactions/data/transaction_models.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 
 final Provider<NotificationStore> notificationStoreProvider =
     Provider<NotificationStore>((ref) => const SharedPreferencesNotificationStore());
@@ -25,6 +29,7 @@ List<AppNotification> buildNotifications({
   required List<LoggedEvent> events,
   required Set<String> readIds,
   required DateTime now,
+  List<Transaction> largeSpends = const <Transaction>[],
 }) {
   final out = <AppNotification>[];
   if (summary != null) {
@@ -47,6 +52,17 @@ List<AppNotification> buildNotifications({
     for (final c in summary.categories) {
       add(c.categoryId, c.status, c.categoryName, c.spentPaise, c.allocatedPaise);
     }
+  }
+  for (final t in largeSpends) {
+    final id = '$groupId:large:${t.id}';
+    out.add(AppNotification(
+      id: id,
+      kind: NotificationKind.budget,
+      title: 'Large expense: ${formatPaise(t.amountPaise)}',
+      body: '${t.categoryName} on ${dayMonthYear(t.date)}.',
+      at: t.date,
+      unread: !readIds.contains(id),
+    ));
   }
   final logged = <AppNotification>[
     for (final e in events.reversed)
@@ -71,6 +87,25 @@ class _DerivedNotifications implements NotificationsRepository {
 
   final Ref _ref;
 
+  /// This month's expenses over the lowest "large expense" rule.
+  Future<List<Transaction>> _largeSpends(String groupId, DateTime now) async {
+    try {
+      final threshold = largeSpendThreshold(await _ref.read(rulesRepositoryProvider).list(groupId));
+      if (threshold == null) return const <Transaction>[];
+      final filters = TransactionFilters(
+          type: CategoryType.expense, from: DateTime(now.year, now.month), to: DateTime(now.year, now.month + 1, 0));
+      final out = <Transaction>[];
+      for (var page = 0; page < 20; page++) {
+        final result = await _ref.read(transactionsRepositoryProvider).list(groupId, filters, page: page);
+        out.addAll(result.items.where((t) => t.amountPaise > threshold));
+        if (!result.hasNext) break;
+      }
+      return out;
+    } catch (_) {
+      return const <Transaction>[];
+    }
+  }
+
   @override
   Future<List<AppNotification>> recent() async {
     final now = _ref.read(clockProvider)();
@@ -85,6 +120,7 @@ class _DerivedNotifications implements NotificationsRepository {
       summary = null;
     }
     return buildNotifications(
+      largeSpends: await _largeSpends(group.id, now),
       groupId: group.id,
       summary: summary,
       events: await store.events(scope),

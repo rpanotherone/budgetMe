@@ -2,69 +2,8 @@ import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Repository interfaces + mock implementations for the v2 screens whose backend modules do not exist yet
-/// (recurring bills, receipts, rules, insights, group splits). No endpoints are assumed: swap the provider override
+/// (receipts, insights, group splits). No endpoints are assumed: swap the provider override
 /// for a real implementation when the module ships. Data mirrors design/v2 mockups.
-
-// ---------------------------------------------------------------- Rules
-
-class BudgetRule {
-  const BudgetRule({
-    required this.name,
-    required this.condition,
-    required this.action,
-    required this.stat,
-    required this.enabled,
-  });
-
-  final String name;
-  final String condition;
-  final String action;
-  final String stat;
-  final bool enabled;
-}
-
-abstract class RulesRepository {
-  Future<List<BudgetRule>> rules();
-}
-
-class MockRulesRepository implements RulesRepository {
-  const MockRulesRepository();
-
-  @override
-  Future<List<BudgetRule>> rules() async => const <BudgetRule>[
-        BudgetRule(
-            name: 'Swiggy and Zomato → Takeaway',
-            condition: 'merchant contains "Swiggy" or "Zomato"',
-            action: 'category = Takeaway',
-            stat: 'Matched 14 times this month',
-            enabled: true),
-        BudgetRule(
-            name: 'Large spend alert',
-            condition: 'amount > ₹5,000',
-            action: 'notify me',
-            stat: 'Last fired 3 Nov',
-            enabled: true),
-        BudgetRule(
-            name: 'Salary auto-tag',
-            condition: 'credit from "ACME PAYROLL"',
-            action: 'category = Salary, plan income',
-            stat: 'Matched 1 time',
-            enabled: true),
-        BudgetRule(
-            name: 'Weekend cap',
-            condition: 'Food on Sat or Sun > ₹1,500',
-            action: 'warn before saving',
-            stat: 'Paused',
-            enabled: false),
-      ];
-}
-
-final Provider<RulesRepository> rulesRepositoryProvider =
-    Provider<RulesRepository>((ref) => const MockRulesRepository());
-
-final FutureProvider<List<BudgetRule>> rulesProvider =
-    FutureProvider<List<BudgetRule>>(
-        (ref) => ref.watch(rulesRepositoryProvider).rules());
 
 // ---------------------------------------------------------------- Insights
 

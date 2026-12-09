@@ -26,6 +26,11 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
       final loans = await (db.select(db.loans)..where((l) => l.deletedAt.isNull())).get();
       final payments = await (db.select(db.loanPayments)..where((p) => p.deletedAt.isNull())).get();
       final holdings = await (db.select(db.investments)..where((i) => i.deletedAt.isNull())).get();
+      final spendingRules = await (db.select(db.spendingRules)..where((r) => r.deletedAt.isNull())).get();
+      // A rule on a category that was deleted since would be refused by the server.
+      final usable = <String>{
+        for (final c in await (db.select(db.categories)..where((c) => c.deletedAt.isNull())).get()) c.id,
+      };
       return <String, Object?>{
         'categories': <Object?>[
           for (final c in categories)
@@ -116,6 +121,18 @@ Future<Map<String, Object?>> exportProfile(AppDatabase db) => db.transaction(() 
                 'currentValue': _rupees(i.currentPaise),
                 'startDate': i.startDate,
                 'note': i.note,
+              },
+            },
+        ],
+        'rules': <Object?>[
+          for (final r in spendingRules.where((r) => r.categoryId == null || usable.contains(r.categoryId)))
+            <String, Object?>{
+              'id': r.id,
+              'rule': <String, Object?>{
+                'kind': r.kind,
+                'keyword': r.keyword,
+                'categoryId': r.categoryId,
+                'amount': r.amountPaise == null ? null : _rupees(r.amountPaise!),
               },
             },
         ],
