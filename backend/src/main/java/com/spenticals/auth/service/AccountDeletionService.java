@@ -98,6 +98,7 @@ public class AccountDeletionService {
         jdbc.update("update loans set deleted_at = now() where user_id = ? and deleted_at is null", userId);
         jdbc.update("update investments set deleted_at = now() where user_id = ? and deleted_at is null", userId);
         jdbc.update("delete from spending_rule where user_id = ?", userId);
+        jdbc.update("delete from receipt where created_by = ?", userId);
         jdbc.update("delete from notifications where user_id = ?", userId);
         jdbc.update("delete from sync_log where user_id = ?", userId);
         jdbc.update("update users set email = ?, phone = null, full_name = 'Deleted user', avatar_url = null, "
