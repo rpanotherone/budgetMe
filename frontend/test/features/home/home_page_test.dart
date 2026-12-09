@@ -16,7 +16,6 @@ import 'package:spenticals/features/budgets/application/plans_providers.dart';
 import 'package:spenticals/features/transactions/data/mock_transactions_repository.dart';
 import 'package:spenticals/features/transactions/presentation/widgets/transaction_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -386,23 +385,21 @@ void main() {
       expect(_location(router), '/add-expense?type=income');
     });
 
-    testWidgets('Split and Bills are disabled "Coming soon", no navigation',
-        (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('Bills opens Recurring; Split shows only in a shared group', (tester) async {
       final router = await _pump(tester);
-      expect(find.text('Coming soon'), findsNWidgets(2));
-      for (final l in <String>['Split, coming soon', 'Bills, coming soon']) {
-        final node = tester.getSemantics(find.bySemanticsLabel(l));
-        // disabled: present but without a tap action
-        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse,
-            reason: l);
-      }
-      await tester.tap(find.text('Split'));
+      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Split'), findsNothing);
       await tester.tap(find.text('Bills'));
       await tester.pumpAndSettle();
-      expect(_location(router), '/home');
-      expect(find.textContaining('ROUTE:'), findsNothing);
-      handle.dispose();
+      expect(_location(router), '/recurring');
+
+    });
+
+    testWidgets('in a shared group Split opens its shared expenses', (tester) async {
+      final router = await _pump(tester, extra: <Override>[_group('g-family')]);
+      await tester.tap(find.text('Split'));
+      await tester.pumpAndSettle();
+      expect(_location(router), '/groups/g-family/splits');
     });
   });
 

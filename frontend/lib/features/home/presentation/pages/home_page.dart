@@ -1,5 +1,4 @@
 import 'package:spenticals/features/recurring/application/recurring_providers.dart';
-import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:spenticals/core/formatting/money.dart';
 import 'package:spenticals/core/network/api_error_message.dart';
 import 'package:spenticals/core/theme/app_radius.dart';
@@ -20,6 +19,7 @@ import 'package:spenticals/features/groups/application/groups_providers.dart';
 import 'package:spenticals/features/groups/data/group_models.dart';
 import 'package:spenticals/features/groups/presentation/widgets/group_widgets.dart';
 import 'package:spenticals/features/home/application/dashboard_providers.dart';
+import 'package:spenticals/features/home/application/home_layout.dart';
 import 'package:spenticals/features/home/data/dashboard_failure.dart';
 import 'package:spenticals/features/home/data/dashboard_models.dart';
 import 'package:spenticals/features/icons/presentation/widgets/category_visuals.dart';
@@ -151,7 +151,7 @@ class _HomeBody extends ConsumerWidget {
   }
 }
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends ConsumerWidget {
   const _HomeContent({
     required this.data,
     required this.group,
@@ -165,8 +165,8 @@ class _HomeContent extends StatelessWidget {
   final Widget? summary;
 
   @override
-  Widget build(BuildContext context) {
-    final canWrite = group.myRole.canWrite;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = ref.watch(homeLayoutProvider).valueOrNull ?? const HomeLayout();
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -176,29 +176,37 @@ class _HomeContent extends StatelessWidget {
             summary!,
             const SizedBox(height: 16),
           ],
-          _QuickActions(canWrite: canWrite),
-          const SizedBox(height: 16),
-          if (data.alerts.isNotEmpty) ...<Widget>[
-            const _SectionHeader(title: 'Budget alerts'),
-            _AlertsCard(alerts: data.alerts),
-            const SizedBox(height: 16),
-          ],
-          _SectionHeader(
-            title: 'Top Categories',
-            seeAllLabel: 'See all budget plans',
-            onSeeAll: () => context.go('/budget-plan'),
-          ),
-          _TopCategoriesCard(categories: data.topCategories, month: data.month),
-          const SizedBox(height: 16),
-          _SectionHeader(
-            title: 'Recent Transactions',
-            seeAllLabel: 'See all transactions',
-            onSeeAll: () => context.go('/transactions'),
-          ),
-          _RecentTransactionsList(
-            transactions: data.recent,
-            group: group,
-          ),
+          for (final section in layout.visible)
+            ...switch (section) {
+              HomeSection.quickActions => <Widget>[
+                  _QuickActions(group: group),
+                  const SizedBox(height: 16),
+                ],
+              HomeSection.alerts => <Widget>[
+                  if (data.alerts.isNotEmpty) ...<Widget>[
+                    const _SectionHeader(title: 'Budget alerts'),
+                    _AlertsCard(alerts: data.alerts),
+                    const SizedBox(height: 16),
+                  ],
+                ],
+              HomeSection.topCategories => <Widget>[
+                  _SectionHeader(
+                    title: 'Top Categories',
+                    seeAllLabel: 'See all budget plans',
+                    onSeeAll: () => context.go('/budget-plan'),
+                  ),
+                  _TopCategoriesCard(categories: data.topCategories, month: data.month),
+                  const SizedBox(height: 16),
+                ],
+              HomeSection.recent => <Widget>[
+                  _SectionHeader(
+                    title: 'Recent Transactions',
+                    seeAllLabel: 'See all transactions',
+                    onSeeAll: () => context.go('/transactions'),
+                  ),
+                  _RecentTransactionsList(transactions: data.recent, group: group),
+                ],
+            },
           const SizedBox(height: 84),
         ],
       ),
@@ -1143,13 +1151,13 @@ class _FocusableScrollState extends State<_FocusableScroll> {
 /// v2 quick actions (design/v2/Main): Expense and Income open Add expense with the type preset (ADMIN and EDITOR; a
 /// VIEWER sees them disabled). Split and Bills are not built yet: shown disabled with "Coming soon", no navigation.
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.canWrite});
+  const _QuickActions({required this.group});
 
-  final bool canWrite;
+  final Group group;
 
   @override
   Widget build(BuildContext context) {
-    const soon = 'Coming soon';
+    final canWrite = group.myRole.canWrite;
     final items = <_QuickAction>[
       _QuickAction(
         icon: Icons.remove_rounded,
@@ -1166,17 +1174,19 @@ class _QuickActions extends StatelessWidget {
         onTap: canWrite ? () => context.push('/add-expense?type=income') : null,
         note: canWrite ? null : 'View only',
       ),
-      if (showUnfinishedControls) const _QuickAction(
-        icon: Icons.call_split_rounded,
-        label: 'Split',
-        tone: BmTone.accent,
-        note: soon,
-      ),
-      if (showUnfinishedControls) const _QuickAction(
+      // Splits need other people, so only a shared group has the shortcut.
+      if (!group.isPersonal)
+        _QuickAction(
+          icon: Icons.call_split_rounded,
+          label: 'Split',
+          tone: BmTone.accent,
+          onTap: () => context.push('/groups/${group.id}/splits'),
+        ),
+      _QuickAction(
         icon: Icons.event_repeat_rounded,
         label: 'Bills',
         tone: BmTone.amber,
-        note: soon,
+        onTap: () => context.push('/recurring'),
       ),
     ];
     return Row(

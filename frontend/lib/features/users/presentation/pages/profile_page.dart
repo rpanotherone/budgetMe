@@ -250,6 +250,13 @@ class _ProfileContent extends ConsumerWidget {
                           onTap: () => context.push('/reports'),
                         ),
                         BmSettingsTile(
+                          icon: Icons.dashboard_customize_rounded,
+                          iconColor: context.bm.accent,
+                          title: 'Home layout',
+                          subtitle: 'Move or hide parts of Home',
+                          onTap: () => context.push('/home-layout'),
+                        ),
+                        BmSettingsTile(
                           icon: Icons.rule_rounded,
                           iconColor: context.bm.success,
                           title: 'Rules',

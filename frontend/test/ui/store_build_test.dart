@@ -52,7 +52,6 @@ void main() {
         'Biometric Login',
         'Notifications',
         'Split',
-        'Bills',
       ]) {
         expect(find.text(dead), findsNothing, reason: '$dead on $path');
       }

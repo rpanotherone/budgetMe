@@ -23,6 +23,7 @@ import 'package:spenticals/features/recurring/presentation/pages/recurring_page.
 import 'package:spenticals/features/recurring/presentation/pages/recurring_form_page.dart';
 import 'package:spenticals/features/rules/presentation/pages/rule_form_page.dart';
 import 'package:spenticals/features/rules/presentation/pages/rules_page.dart';
+import 'package:spenticals/features/home/presentation/pages/home_layout_page.dart';
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:spenticals/features/icons/presentation/pages/icon_manager_page.dart';
 import 'package:spenticals/features/investments/presentation/pages/investment_form_page.dart';
@@ -340,6 +341,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/groups/:id/splits/new',
         name: 'split-new',
         builder: (context, state) => SplitFormPage(groupId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/home-layout',
+        name: 'home-layout',
+        builder: (context, state) => const HomeLayoutPage(),
       ),
       GoRoute(
         path: '/categories',
