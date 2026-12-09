@@ -60,12 +60,15 @@ public class ProfileImportService {
     private final SecurityAuditService audit;
     private final com.spenticals.loans.service.LoanService loanService;
     private final com.spenticals.investments.service.InvestmentService investmentService;
+    private final com.spenticals.rules.service.RuleService ruleService;
 
     public ProfileImportService(CurrentUserService currentUserService, CategoryValidator categoryValidator,
             PlanValidator planValidator, BudgetValidator budgetValidator, TransactionValidator transactionValidator,
             JdbcTemplate jdbc, Clock clock, SecurityAuditService audit,
             com.spenticals.loans.service.LoanService loanService,
-            com.spenticals.investments.service.InvestmentService investmentService) {
+            com.spenticals.investments.service.InvestmentService investmentService,
+            com.spenticals.rules.service.RuleService ruleService) {
+        this.ruleService = ruleService;
         this.loanService = loanService;
         this.investmentService = investmentService;
         this.currentUserService = currentUserService;
@@ -108,8 +111,18 @@ public class ProfileImportService {
             }
         }
 
+        int rules = 0;
+        if (request.rules() != null) {
+            for (ImportRequest.RuleItem item : request.rules()) {
+                var rule = item.rule();
+                UUID category = rule.categoryId() == null ? null : require(categories, rule.categoryId()).id();
+                ruleService.insert(serverId(userId, item.id()), groupId, userId, new com.spenticals.rules.dto.RuleRequest(
+                        rule.kind(), rule.keyword(), category, rule.amount()));
+                rules++;
+            }
+        }
         ImportResponse result = new ImportResponse(categoryCounts[0], categoryCounts[1], planCounts[0], planCounts[1],
-                transactions, recurring, loans, investments);
+                transactions, recurring, loans, investments, rules);
         audit.success(SecurityAuditService.PROFILE_IMPORT, userId, groupId, null, null);
         return result;
     }
