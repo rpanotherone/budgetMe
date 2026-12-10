@@ -14,7 +14,15 @@ When you create an online profile, or move an offline one online, we store on ou
 
 ## Emails we send
 
-Only the codes you ask for: to confirm your email address and to reset a password. They are sent through our email delivery provider.
+The codes you ask for, to confirm your email address and to reset a password, and budget alerts if you switch them on for an online profile. They are sent through our email delivery provider.
+
+## Push notifications
+
+For online profiles, if you allow them: our server keeps your phone's notification address and sends alerts through Google Firebase Cloud Messaging (and Apple's service on an iPhone). An alert can name a budget or a shared expense and its amount, and may show on your lock screen. You can switch them off at any time.
+
+## Offline copy of an online profile
+
+So an online profile also opens without a connection, the app keeps what you last viewed, and changes waiting to be sent, in its private storage on your phone. It is removed when you remove the profile or delete the account.
 
 ## Shared groups
 

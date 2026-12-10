@@ -94,3 +94,10 @@ Coverage gates, load testing, a hardening review, audit-log retention job and an
 - [ ] On a real Android and iOS phone: create an offline profile, add data, "Go online", check totals match; create an online profile; sign in again after closing the app; delete an account; airplane mode shows "No connection" and offline profiles still open.
 - [ ] Privacy policy hosted from `docs/legal/privacy-policy.html` at the URL given in the store forms; store data-safety and privacy-label answers match it (email, name and budget data collected for online profiles; account deletion available in the app).
 - [ ] Backend `mvn test` (941) and Flutter `analyze` and `test` (2050) green on the release commit.
+
+## 7. Notifications and offline use (0.6.0)
+- [ ] Server migration V14 applied.
+- [ ] Push: `PUSH_PROVIDER=fcm` and `FIREBASE_CREDENTIALS_PATH` on the server; the five `FIREBASE_*` repository variables set before building; for iPhone, an APNs key in Firebase, the Push Notifications capability and a signed build.
+- [ ] E-mail alerts: switch on for a test account and check one arrives.
+- [ ] On a real phone: open an online profile, turn on airplane mode, add an expense, reconnect, check it appears once.
+- [ ] Republish the privacy policy and update the store data-safety answers (device identifiers for push).
