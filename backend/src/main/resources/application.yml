@@ -133,7 +133,7 @@ spenticals:
       api-url: ${WHATSAPP_API_URL:}
       access-token: ${WHATSAPP_ACCESS_TOKEN:}
     push:
-      provider: ${PUSH_PROVIDER:disabled}
+      provider: ${PUSH_PROVIDER:disabled}   # disabled | fcm
       firebase-credentials-path: ${FIREBASE_CREDENTIALS_PATH:}
 
   payment:

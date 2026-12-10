@@ -6,6 +6,7 @@ import com.spenticals.infrastructure.ai.NoopAiClient;
 import com.spenticals.infrastructure.notification.email.EmailClient;
 import com.spenticals.infrastructure.notification.email.NoopEmailClient;
 import com.spenticals.infrastructure.notification.email.SelfHostedEmailClient;
+import com.spenticals.infrastructure.notification.push.FcmPushNotificationGateway;
 import com.spenticals.infrastructure.notification.push.NoopPushNotificationGateway;
 import com.spenticals.infrastructure.notification.push.PushNotificationGateway;
 import com.spenticals.infrastructure.notification.sms.NoopSmsGateway;
@@ -82,6 +83,13 @@ public class IntegrationConfig {
         String provider = properties.getNotification().getPush().getProvider();
         if (isDisabled(provider)) {
             return new NoopPushNotificationGateway();
+        }
+        if ("fcm".equalsIgnoreCase(provider)) {
+            String path = properties.getNotification().getPush().getFirebaseCredentialsPath();
+            if (isBlank(path)) {
+                throw new IllegalStateException("PUSH_PROVIDER=fcm needs FIREBASE_CREDENTIALS_PATH");
+            }
+            return new FcmPushNotificationGateway(java.nio.file.Path.of(path));
         }
         throw unsupportedProvider("push", provider);
     }

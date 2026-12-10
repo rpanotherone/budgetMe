@@ -7,6 +7,7 @@ import com.spenticals.transactions.dto.TransactionPageResponse;
 import com.spenticals.transactions.dto.TransactionResponse;
 import com.spenticals.transactions.dto.TransactionSummaryResponse;
 import com.spenticals.transactions.dto.UpdateTransactionRequest;
+import com.spenticals.transactions.service.IdempotentTransactionService;
 import com.spenticals.transactions.service.TransactionService;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,15 +34,20 @@ public class TransactionController {
 
     private final TransactionService transactionService;
 
-    public TransactionController(TransactionService transactionService) {
+    private final IdempotentTransactionService idempotentCreate;
+
+    public TransactionController(TransactionService transactionService, IdempotentTransactionService idempotentCreate) {
         this.transactionService = transactionService;
+        this.idempotentCreate = idempotentCreate;
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<TransactionResponse>> create(Principal principal, @PathVariable UUID groupId,
-            @Valid @RequestBody CreateTransactionRequest request) {
+            @Valid @RequestBody CreateTransactionRequest request,
+            @RequestHeader(name = "Idempotency-Key", required = false) UUID idempotencyKey) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Transaction created",
-                transactionService.create(principal, groupId, request)));
+                idempotencyKey == null ? transactionService.create(principal, groupId, request)
+                        : idempotentCreate.create(principal, groupId, idempotencyKey, request)));
     }
 
     @GetMapping

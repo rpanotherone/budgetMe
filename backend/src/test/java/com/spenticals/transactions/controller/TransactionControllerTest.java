@@ -65,7 +65,8 @@ class TransactionControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new TransactionController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new TransactionController(service,
+                        org.mockito.Mockito.mock(com.spenticals.transactions.service.IdempotentTransactionService.class)))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(
                         new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)))
