@@ -9,6 +9,7 @@ import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
+import 'package:spenticals/core/ui/coming_soon.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/page_harness.dart';
@@ -155,6 +156,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:/rules'), findsOneWidget);
       expect(router.canPop(), isTrue);
+    });
+
+    testWidgets('Recurring stays in Profile when unfinished controls are hidden',
+        (tester) async {
+      final before = showUnfinishedControls;
+      showUnfinishedControls = false;
+      addTearDown(() => showUnfinishedControls = before);
+      await pumpAppPage(tester, '/profile', const ProfilePage(),
+          size: const Size(430, 2400));
+      drainOverflow(tester);
+      expect(find.text('Recurring & bills'), findsOneWidget);
     });
 
     testWidgets('v1 (superseded): deferred modules have no entry points',

@@ -216,9 +216,9 @@ class _ProfileContent extends ConsumerWidget {
                             title: showUnfinishedControls ? 'Groups & splits' : 'Groups',
                             subtitle: 'Shared expenses',
                             onTap: () => context.push('/groups'),
-                            showDivider: showUnfinishedControls,
+                            showDivider: true,
                           ),
-                        if (showUnfinishedControls) BmSettingsTile(
+                        BmSettingsTile(
                           icon: Icons.event_repeat_rounded,
                           iconColor: context.bm.amber,
                           title: 'Recurring & bills',
