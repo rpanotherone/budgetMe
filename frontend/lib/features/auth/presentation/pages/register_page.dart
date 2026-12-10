@@ -50,6 +50,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   String? _phoneError;
   String? _passwordError;
   String? _lockMessage;
+
+  // Confirming the email address, once the server asks for it.
+  final TextEditingController _codeController = TextEditingController();
+  String? _codeSentTo;
+  String? _devCode;
+
+  /// The server's proof for [_codeSentTo], kept so a refused sign-up can be retried without a new code.
+  String? _proof;
+
+  bool get _awaitingCode => !_loginMode && _codeSentTo == _emailController.text.trim();
+
   late final CooldownTimer _lock = CooldownTimer(
     onTick: () {
       if (mounted) setState(() {});
@@ -79,6 +90,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     _emailController.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -138,6 +150,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           password: _passwordController.text,
         );
       } else {
+        final email = _emailController.text.trim();
+        if (_awaitingCode && _proof == null) {
+          final proof = await controller.confirmEmail(email: email, code: _codeController.text.trim());
+          if (proof == null) {
+            // The address already has an account and the code signed it in.
+            if (mounted) context.go('/home');
+            return;
+          }
+          _proof = proof;
+        }
         await controller.register(
           email: _emailController.text,
           password: _passwordController.text,
@@ -145,9 +167,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           phone: _phoneController.text.trim().isEmpty
               ? null
               : normalizePhone(_phoneController.text),
+          verificationToken: _awaitingCode ? _proof : null,
         );
       }
     } catch (error) {
+      if (mounted && !_loginMode && apiErrorMessage(error).toLowerCase().contains('verify your email')) {
+        await _sendCode();
+        return;
+      }
       if (mounted) {
         if (_loginMode && isTooManyRequests(error)) {
           // A throttle, not a failure: keep what the user typed, never touch the session, never show "offline".
@@ -171,6 +198,24 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       return;
     }
     context.go('/home');
+  }
+
+  /// Emails a code and shows the field for it.
+  Future<void> _sendCode() async {
+    final email = _emailController.text.trim();
+    try {
+      final code = await ref.read(authSessionControllerProvider.notifier).sendEmailCode(email);
+      if (!mounted) return;
+      setState(() {
+        _codeSentTo = email;
+        _devCode = code;
+        _proof = null;
+        _formError = null;
+        _codeController.clear();
+      });
+    } catch (error) {
+      if (mounted) setState(() => _formError = apiErrorMessage(error));
+    }
   }
 
   void _clearError() {
@@ -257,6 +302,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               onChanged: (_) {
                 _clearError();
                 if (_emailError != null) setState(() => _emailError = null);
+                if (_codeSentTo != null) setState(() => _proof = null);
               },
             ),
             if (!_loginMode) ...<Widget>[
@@ -311,6 +357,36 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               const SizedBox(height: 16),
               BmPasswordStrength(password: _passwordController.text),
             ],
+            if (_awaitingCode) ...<Widget>[
+              const SizedBox(height: 16),
+              Text('We sent a 6-digit code to $_codeSentTo. Enter it to finish.', style: context.bmText.caption),
+              const SizedBox(height: 8),
+              BmTextField(
+                controller: _codeController,
+                label: 'Email code',
+                hint: '123456',
+                icon: Icons.pin_rounded,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) {
+                  _clearError();
+                  // A new code is a new proof.
+                  _proof = null;
+                },
+                onSubmitted: (_) => _submit(),
+              ),
+              if (_devCode != null) ...<Widget>[
+                const SizedBox(height: 6),
+                Text('Development OTP: $_devCode', style: context.bmText.caption),
+              ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: loading ? null : _sendCode,
+                  child: const Text('Send a new code'),
+                ),
+              ),
+            ],
             if (_formError != null) ...<Widget>[
               const SizedBox(height: 16),
               BmErrorBanner(message: _formError!),
@@ -336,7 +412,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     ? 'Please wait...'
                     : _loginMode
                         ? 'Log In'
-                        : 'Create Account',
+                        : _awaitingCode
+                            ? 'Verify & create account'
+                            : 'Create Account',
                 onPressed: loading ? null : _submit,
               ),
             const SizedBox(height: 8),

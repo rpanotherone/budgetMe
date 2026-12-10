@@ -116,14 +116,30 @@ class AuthSessionController extends AsyncNotifier<UserProfile?> {
     required String password,
     required String fullName,
     String? phone,
+    String? verificationToken,
   }) async {
     final tokens = await _repository.register(
       email: email,
       password: password,
       fullName: fullName,
       phone: phone,
+      verificationToken: verificationToken,
     );
     state = AsyncData<UserProfile?>(await _persistAndLoad(tokens));
+  }
+
+  /// Emails a confirmation code. Returns the code only from development servers.
+  Future<String?> sendEmailCode(String email) async => (await _repository.sendOtp(email)).devOtp;
+
+  /// The proof to register [email] with; null when the address already has an account, which is now signed in.
+  Future<String?> confirmEmail({required String email, required String code}) async {
+    final response = await _repository.verifyOtp(destination: email, otp: code);
+    final tokens = response.tokens;
+    if (tokens == null) {
+      return response.verificationToken;
+    }
+    state = AsyncData<UserProfile?>(await _persistAndLoad(tokens));
+    return null;
   }
 
   Future<void> login({
