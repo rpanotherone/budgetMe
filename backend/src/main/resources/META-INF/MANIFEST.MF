@@ -1,4 +1,4 @@
 Manifest-Version: 1.0
 Implementation-Title: Spenticals Backend
-Implementation-Version: 0.0.1-SNAPSHOT
+Implementation-Version: 0.6.0-SNAPSHOT
 
