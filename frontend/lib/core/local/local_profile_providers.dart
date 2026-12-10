@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:spenticals/core/push/push_service.dart';
+import 'package:spenticals/features/notifications/data/notification_settings_repository.dart';
+import 'package:spenticals/core/offline/offline_providers.dart';
 import 'package:spenticals/core/local/backup/backup_models.dart';
 import 'package:spenticals/core/security/biometric_service.dart';
 import 'package:spenticals/core/security/biometric_vault.dart';
@@ -186,14 +189,23 @@ class LocalAuthController {
   Future<void> unlock(LocalProfile profile, String pin) async {
     await _checkPin(profile.id, pin);
     if (profile.online) {
-      final UserProfile user;
+      UserProfile user;
       try {
         user = await _gateway(profile.id).currentUser();
       } on DioException catch (e) {
-        throw ProfileException(e.response == null
-            ? 'No connection. An online profile needs the internet: check it and try again.'
-            : 'The server could not open this account just now. Try again in a moment.');
+        if (e.response != null) {
+          throw ProfileException('The server could not open this account just now. Try again in a moment.');
+        }
+        // No connection: the PIN is right, so open what is already on this phone.
+        final saved = await _remembered(profile.id);
+        if (saved is! Map<String, dynamic>) {
+          throw const ProfileException(
+              'No connection. Open this profile once with the internet, then it also works without it.');
+        }
+        openOnline(profile.id, UserProfile.fromJson(saved));
+        return;
       }
+      await _remember(profile.id, user);
       openOnline(profile.id, user);
       return;
     }
@@ -222,6 +234,7 @@ class LocalAuthController {
   }) async {
     await (await _registry)
         .create(id: profileId, displayName: name, pin: pin, online: true, email: user.email);
+    await _remember(profileId, user);
     openOnline(profileId, user);
   }
 
@@ -248,6 +261,7 @@ class LocalAuthController {
     final id = s.identity.userId;
     await _gateway(id).upload(await exportProfile(s.database));
     await (await _registry).markUpgraded(id, user.email);
+    await _remember(id, user);
     final local = _ref.read(activeLocalSessionProvider.notifier);
     openOnline(id, user);
     await local.deactivate();
@@ -271,6 +285,7 @@ class LocalAuthController {
   Future<void> removeOnlineProfile(String pin) async {
     final id = openProfileId;
     await _checkPin(id, pin);
+    await _removePushDevice();
     await _gateway(id).signOut();
     await _forget(id);
   }
@@ -283,10 +298,41 @@ class LocalAuthController {
     await _forget(id);
   }
 
+  /// Who the account is, kept so the profile also opens without a connection. Never stops opening it.
+  Future<void> _remember(String id, UserProfile user) async {
+    try {
+      await _ref.read(offlineCacheProvider).save(id, 'user', user.toJson());
+    } catch (_) {
+      // Only offline opening is lost, until the next time with a connection.
+    }
+  }
+
+  Future<Object?> _remembered(String id) async {
+    try {
+      return await _ref.read(offlineCacheProvider).read(id, 'user');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _removePushDevice() async {
+    try {
+      final token = await _ref.read(pushServiceProvider).token();
+      if (token != null) await _ref.read(notificationSettingsRepositoryProvider).removeDevice(token);
+    } catch (_) {
+      // Best effort: the profile leaves the phone either way.
+    }
+  }
+
   Future<void> _forget(String id) async {
     await _vault.remove(id);
     await (await _registry).remove(id);
     await _deleteFiles(id);
+    try {
+      await _ref.read(offlineCacheProvider).clear(id);
+    } catch (_) {
+      // The profile is gone either way; nothing can open what is left.
+    }
     _ref.read(activeOnlineSessionProvider.notifier).deactivate();
   }
 

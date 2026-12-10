@@ -303,6 +303,23 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'Email, SMS, WhatsApp, Push',
                           onTap: () => context.push('/notifications'),
                         ),
+                        // What only an online profile has: alerts sent by the server, and a queue for offline changes.
+                        if (ref.watch(activeOnlineSessionProvider) != null) ...<Widget>[
+                          BmSettingsTile(
+                            icon: Icons.notifications_active_outlined,
+                            iconColor: context.bm.success,
+                            title: 'Notification settings',
+                            subtitle: 'Push and e-mail alerts',
+                            onTap: () => context.push('/notification-settings'),
+                          ),
+                          BmSettingsTile(
+                            icon: Icons.sync_rounded,
+                            iconColor: context.bm.accent,
+                            title: 'Sync',
+                            subtitle: 'Changes made offline',
+                            onTap: () => context.push('/sync-status'),
+                          ),
+                        ],
                         if (ref.watch(dataSourceProvider) == DataSource.local) ...<Widget>[
                           BmSettingsTile(
                             icon: Icons.cloud_upload_outlined,

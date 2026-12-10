@@ -66,6 +66,10 @@ class ApiEndpoints {
   static String groupLoan(String groupId, String id) => '/api/v1/groups/$groupId/loans/$id';
   static String groupLoanPayments(String groupId, String id) =>
       '/api/v1/groups/$groupId/loans/$id/payments';
+  static const String notificationSettings = '/api/v1/users/me/notification-settings';
+  static const String devices = '/api/v1/users/me/devices';
+  static const String devicesRemove = '/api/v1/users/me/devices/remove';
+
   static String groupRecurring(String groupId) => '/api/v1/groups/$groupId/recurring';
   static String groupRecurringItem(String groupId, String id) =>
       '/api/v1/groups/$groupId/recurring/$id';

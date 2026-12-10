@@ -34,6 +34,7 @@ import 'package:spenticals/features/notifications/presentation/pages/notificatio
 import 'package:spenticals/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:spenticals/features/reports/presentation/pages/reports_page.dart';
 import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dart';
+import 'package:spenticals/features/notifications/presentation/pages/notification_settings_page.dart';
 import 'package:spenticals/features/transactions/presentation/pages/add_expense_page.dart';
 import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
@@ -274,7 +275,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/sync-status',
         name: 'sync-status',
-        builder: (context, state) => _gated('Sync', const SyncStatusPage()),
+        builder: (context, state) => const SyncStatusPage(),
+      ),
+      GoRoute(
+        path: '/notification-settings',
+        name: 'notification-settings',
+        builder: (context, state) => const NotificationSettingsPage(),
       ),
       GoRoute(
         path: '/notifications',

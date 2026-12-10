@@ -14,6 +14,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/local_db.dart';
 
@@ -70,7 +71,11 @@ void main() {
   late List<String> deleted;
   late List<AppDatabase> opened;
 
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
+    // Where an online profile keeps what it needs to open without a connection.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     reg = RegistryDatabase(NativeDatabase.memory());
     gateway = FakeGateway();
     now = DateTime(2026, 11, 15, 10);
@@ -169,6 +174,19 @@ void main() {
           auth().unlock(p, '2580'),
           throwsA(isA<ProfileException>().having((e) => e.message, 'message', contains('internet'))));
       expect(container.read(activeOnlineSessionProvider), isNull);
+    });
+
+    test('once opened with a connection it also opens without one', () async {
+      final p = await onlineProfile();
+      await auth().unlock(p, '2580');
+      await auth().lock();
+      gateway.currentUserError =
+          DioException(requestOptions: RequestOptions(path: '/users/me'), type: DioExceptionType.connectionError);
+
+      await auth().unlock(p, '2580');
+      expect(container.read(activeOnlineSessionProvider)?.user.email, 'asha@example.com');
+      await auth().lock();
+      await expectLater(auth().unlock(p, '0000'), throwsA(isA<ProfileException>()));
     });
 
     test('an ended server session asks for the email again', () async {

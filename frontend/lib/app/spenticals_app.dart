@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:spenticals/app/router.dart';
 import 'package:spenticals/core/theme/app_theme.dart';
 import 'package:spenticals/core/theme/theme_mode_controller.dart';
+import 'package:spenticals/features/sync/application/online_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,6 +25,7 @@ class SpenticalsApp extends ConsumerWidget {
           reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => OnlineSync(child: child ?? const SizedBox.shrink()),
     );
   }
 }

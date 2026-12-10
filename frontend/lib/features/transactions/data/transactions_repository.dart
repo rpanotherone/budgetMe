@@ -3,6 +3,10 @@ import 'package:spenticals/core/formatting/money.dart';
 import 'package:spenticals/core/network/api_endpoints.dart';
 import 'package:spenticals/core/network/api_response.dart';
 import 'package:spenticals/core/network/dio_provider.dart';
+import 'package:spenticals/core/offline/offline_providers.dart';
+import 'package:spenticals/core/offline/outbox.dart';
+import 'package:spenticals/features/categories/data/categories_repository.dart';
+import 'package:spenticals/features/transactions/data/syncing_transactions_repository.dart';
 import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:spenticals/features/transactions/data/transaction_failure.dart';
 import 'package:spenticals/features/transactions/data/transaction_models.dart';
@@ -102,10 +106,15 @@ class HttpTransactionsRepository implements TransactionsRepository {
     required String categoryId,
     required DateTime date,
     String? description,
+    String? idempotencyKey,
   }) =>
       _run(() async {
         final r = await _dio.post<Object?>(
           ApiEndpoints.groupTransactions(groupId),
+          // Sending the same key again returns the entry already created.
+          options: idempotencyKey == null
+              ? null
+              : Options(headers: <String, dynamic>{'Idempotency-Key': idempotencyKey}),
           data: <String, dynamic>{
             'type': type.apiValue,
             'amount': paiseToWire(amountPaise),
@@ -172,7 +181,29 @@ class HttpTransactionsRepository implements TransactionsRepository {
 /// The repository the app uses. Tests override it with `MockTransactionsRepository`.
 final Provider<TransactionsRepository> transactionsRepositoryProvider =
     Provider<TransactionsRepository>(
-  (Ref ref) => ref.watch(dataSourceProvider) == DataSource.local
-      ? ref.watch(localTransactionsRepositoryProvider)
-      : HttpTransactionsRepository(ref.watch(dioProvider)),
+  (Ref ref) {
+    if (ref.watch(dataSourceProvider) == DataSource.local) return ref.watch(localTransactionsRepositoryProvider);
+    final http = HttpTransactionsRepository(ref.watch(dioProvider));
+    final scope = ref.watch(activeOnlineSessionProvider.select((s) => s?.profileId));
+    // The web and development builds have no profile to keep a queue for.
+    if (scope == null) return http;
+    return SyncingTransactionsRepository(
+      http,
+      Outbox(ref.watch(offlineCacheProvider), scope,
+          onChanged: () => ref.read(outboxRevisionProvider.notifier).state++),
+      categoryName: (groupId, categoryId) async {
+        try {
+          final list = await ref.read(categoriesRepositoryProvider).list(groupId);
+          for (final top in list.categories) {
+            for (final c in <Category>[top, ...top.children]) {
+              if (c.id == categoryId) return c.name;
+            }
+          }
+        } catch (_) {
+          // The name is only for show.
+        }
+        return null;
+      },
+    );
+  },
 );

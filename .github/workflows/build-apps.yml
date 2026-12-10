@@ -24,6 +24,13 @@ env:
   DATA_SOURCE: ${{ inputs.data_source || 'local' }}
   # Server the online profiles talk to; set the repository variable API_BASE_URL (https://...) before a store build.
   API_BASE_URL: ${{ vars.API_BASE_URL }}
+  # Push messages are on only when all of these repository variables are set (a Firebase project's app settings).
+  FIREBASE_DEFINES: >-
+    --dart-define=FIREBASE_API_KEY=${{ vars.FIREBASE_API_KEY }}
+    --dart-define=FIREBASE_PROJECT_ID=${{ vars.FIREBASE_PROJECT_ID }}
+    --dart-define=FIREBASE_SENDER_ID=${{ vars.FIREBASE_SENDER_ID }}
+    --dart-define=FIREBASE_ANDROID_APP_ID=${{ vars.FIREBASE_ANDROID_APP_ID }}
+    --dart-define=FIREBASE_IOS_APP_ID=${{ vars.FIREBASE_IOS_APP_ID }}
 
 jobs:
   android:
@@ -49,8 +56,8 @@ jobs:
         run: |
           set -o pipefail
           {
-            flutter build apk --release --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL &&
-            flutter build apk --release --split-per-abi --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL
+            flutter build apk --release --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL $FIREBASE_DEFINES &&
+            flutter build apk --release --split-per-abi --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL $FIREBASE_DEFINES
           } 2>&1 | tee "$RUNNER_TEMP/android-build.log"
       # Surface the cause as annotations (readable on the run page and through the API without opening raw logs).
       - name: Show why the build failed
@@ -85,7 +92,7 @@ jobs:
       # own Apple ID and install it; apps signed with a free Apple ID expire after 7 days.
       - name: Build for devices without code signing and package an .ipa
         run: |
-          flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL
+          flutter build ios --release --no-codesign --dart-define=DATA_SOURCE=$DATA_SOURCE --dart-define=API_BASE_URL=$API_BASE_URL $FIREBASE_DEFINES
           cd build/ios/iphoneos
           mkdir Payload && cp -R Runner.app Payload/
           zip -qry "$GITHUB_WORKSPACE/Spenticals-unsigned.ipa" Payload

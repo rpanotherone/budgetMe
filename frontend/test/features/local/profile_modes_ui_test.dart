@@ -11,6 +11,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/local_db.dart';
 import 'profile_modes_test.dart' show FakeGateway;
@@ -22,6 +23,7 @@ void main() {
   late FakeGateway gateway;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     reg = RegistryDatabase(NativeDatabase.memory());
     gateway = FakeGateway();
   });

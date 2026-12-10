@@ -1,51 +1,68 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:spenticals/core/local/local_providers.dart';
+import 'package:spenticals/core/offline/offline_providers.dart';
+import 'package:spenticals/core/offline/outbox.dart';
+import 'package:spenticals/features/transactions/data/syncing_transactions_repository.dart';
+import 'package:spenticals/features/transactions/data/transactions_repository.dart';
 
-/// v2 sync queue (design/v2/Sync). The real offline queue is not built yet; the mock serves design data and
-/// "Try again now" only re-reads it.
-class SyncItem {
-  const SyncItem(this.title, this.when, {required this.synced});
-
-  final String title;
-  final String when;
-  final bool synced;
-}
-
+/// What the "Sync" screen shows.
 class SyncState {
-  const SyncState({
-    required this.online,
-    required this.lastSynced,
-    required this.queue,
-  });
+  const SyncState({required this.online, required this.items});
 
+  /// False after the last request could not reach the server.
   final bool online;
-  final String lastSynced;
-  final List<SyncItem> queue;
 
-  int get waiting => queue.where((q) => !q.synced).length;
+  /// Changes not on the server yet, oldest first, including the ones it refused.
+  final List<OutboxItem> items;
+
+  List<OutboxItem> get waiting => items.where((i) => i.error == null).toList();
+  List<OutboxItem> get refused => items.where((i) => i.error != null).toList();
 }
 
 abstract class SyncRepository {
   Future<SyncState> status();
+
+  /// Sends what is waiting.
+  Future<void> retry();
+
+  /// Gives up on one change.
+  Future<void> discard(String key);
 }
 
-class MockSyncRepository implements SyncRepository {
-  const MockSyncRepository();
+/// An online profile: the queue behind its transactions. Other profiles have nothing to sync.
+class _QueueSyncRepository implements SyncRepository {
+  const _QueueSyncRepository(this._ref);
+
+  final Ref _ref;
+
+  Outbox? get _outbox {
+    final scope = _ref.read(activeOnlineSessionProvider)?.profileId;
+    return scope == null
+        ? null
+        : Outbox(_ref.read(offlineCacheProvider), scope,
+            onChanged: () => _ref.read(outboxRevisionProvider.notifier).state++);
+  }
 
   @override
-  Future<SyncState> status() async => const SyncState(
-        online: false,
-        lastSynced: 'today at 8:42 am',
-        queue: <SyncItem>[
-          SyncItem('Added Uber −₹450', 'Today 9:10 am', synced: false),
-          SyncItem('Edited Big Basket', 'Today 9:02 am', synced: false),
-          SyncItem('New rule: Weekend cap', 'Today 8:55 am', synced: false),
-          SyncItem('Budget plan November', 'Yesterday', synced: true),
-        ],
+  Future<SyncState> status() async => SyncState(
+        online: _ref.read(serverReachableProvider),
+        items: await _outbox?.items() ?? const <OutboxItem>[],
       );
+
+  @override
+  Future<void> retry() async {
+    final transactions = _ref.read(transactionsRepositoryProvider);
+    if (transactions is SyncingTransactionsRepository) await transactions.flush();
+  }
+
+  @override
+  Future<void> discard(String key) async => _outbox?.remove(key);
 }
 
-final Provider<SyncRepository> syncRepositoryProvider =
-    Provider<SyncRepository>((ref) => const MockSyncRepository());
+final Provider<SyncRepository> syncRepositoryProvider = Provider<SyncRepository>(_QueueSyncRepository.new);
 
-final FutureProvider<SyncState> syncStateProvider = FutureProvider<SyncState>(
-    (ref) => ref.watch(syncRepositoryProvider).status());
+final AutoDisposeFutureProvider<SyncState> syncStateProvider = FutureProvider.autoDispose<SyncState>((ref) {
+  ref.watch(serverReachableProvider);
+  ref.watch(outboxRevisionProvider);
+  return ref.watch(syncRepositoryProvider).status();
+});

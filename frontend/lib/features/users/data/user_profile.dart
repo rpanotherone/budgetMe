@@ -25,6 +25,18 @@ class UserProfile {
     );
   }
 
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'email': email,
+        'phone': phone,
+        'fullName': fullName,
+        'avatarUrl': avatarUrl,
+        'status': status,
+        'emailVerified': emailVerified,
+        'preferredCurrency': preferredCurrency,
+        'locale': locale,
+      };
+
   final String id;
   final String email;
   final String? phone;
