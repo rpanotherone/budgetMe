@@ -10,9 +10,9 @@ import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/widgets/buttons/bm_back_button.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
-import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:spenticals/features/local_profiles/presentation/widgets/online_account_form.dart';
+import 'package:spenticals/features/local_profiles/presentation/widgets/profile_pin_field.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,15 +156,11 @@ class _GoOnlinePageState extends ConsumerState<GoOnlinePage> {
           style: context.bmText.body,
         ),
         const SizedBox(height: 16),
-        BmTextField(
-          label: 'PIN',
-          hint: '••••',
-          obscureText: true,
+        ProfilePinField(
           controller: _pin,
           enabled: !_busy,
-          keyboardType: TextInputType.visiblePassword,
-          textInputAction: TextInputAction.done,
           onSubmitted: (_) => unawaited(_checkPin()),
+          onBiometricAccepted: () => unawaited(_checkPin()),
         ),
         const SizedBox(height: 16),
         BmButton(

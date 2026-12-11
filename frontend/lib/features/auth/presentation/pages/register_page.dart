@@ -8,6 +8,8 @@ import 'package:spenticals/core/widgets/feedback/bm_error_banner.dart';
 import 'package:spenticals/core/widgets/feedback/bm_rate_limit.dart';
 import 'package:spenticals/core/widgets/feedback/bm_password_strength.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/inputs/bm_otp_input.dart';
+import 'package:spenticals/core/widgets/inputs/bm_secret_field.dart';
 import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:spenticals/features/auth/application/auth_session_controller.dart';
@@ -40,7 +42,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   late bool _loginMode =
       widget.startInLoginMode || ref.read(sessionKeptOfflineProvider);
   bool _retrying = false;
-  bool _passwordVisible = false;
   String? _formError;
   bool _submitting = false;
 
@@ -323,12 +324,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               ),
             ],
             const SizedBox(height: 14),
-            BmTextField(
+            BmSecretField(
               controller: _passwordController,
               label: 'Password',
-              hint: '••••••••',
-              icon: Icons.lock_rounded,
-              obscureText: !_passwordVisible,
               onChanged: _onPasswordChanged,
               errorText: _passwordError,
               invalid: _loginMode && _formError != null,
@@ -337,21 +335,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               ],
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(), // Enter submits (FE-056)
-              trailing: IconButton(
-                tooltip: _passwordVisible ? 'Hide password' : 'Show password',
-                onPressed: () {
-                  setState(() {
-                    _passwordVisible = !_passwordVisible;
-                  });
-                },
-                icon: Icon(
-                  _passwordVisible
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
-                  color: context.bm.textTertiary,
-                  size: 18,
-                ),
-              ),
             ),
             if (!_loginMode) ...<Widget>[
               const SizedBox(height: 16),
@@ -361,13 +344,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               const SizedBox(height: 16),
               Text('We sent a 6-digit code to $_codeSentTo. Enter it to finish.', style: context.bmText.caption),
               const SizedBox(height: 8),
-              BmTextField(
+              BmOtpInput(
                 controller: _codeController,
                 label: 'Email code',
-                hint: '123456',
-                icon: Icons.pin_rounded,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
+                semanticLabel: 'Email code',
                 onChanged: (_) {
                   _clearError();
                   // A new code is a new proof.

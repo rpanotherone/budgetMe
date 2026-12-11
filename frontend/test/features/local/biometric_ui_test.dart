@@ -137,5 +137,25 @@ void main() {
       expect(await tester.runAsync(() => vault.has(id)), isTrue);
       expect(find.text('Biometric unlock is on.'), findsOneWidget);
     });
+
+    testWidgets('a PIN prompt accepts biometrics once they are on', (tester) async {
+      final c = await openSettings(tester);
+      final id = c.read(activeLocalSessionProvider)!.identity.userId;
+      await tester.runAsync(() => vault.save(id, '2580'));
+      await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Change PIN'));
+      await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Show PIN'), findsNWidgets(3));
+      expect(find.text('Use biometrics'), findsOneWidget); // for the current PIN only
+
+      await tester.tap(find.text('Use biometrics'));
+      await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(bio.prompts, 1);
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, '2580');
+    });
   });
 }

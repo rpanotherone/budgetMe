@@ -399,6 +399,15 @@ class LocalAuthController {
     }
   }
 
+  /// The stored PIN after a biometric check, for screens that ask for the PIN. Null when biometrics are off, cancelled
+  /// or failed. Whoever receives it still runs the normal PIN check.
+  Future<String?> pinFromBiometric(String profileId) async {
+    final bio = _biometric;
+    if (bio == null || !await biometricEnabledFor(profileId)) return null;
+    if (!await bio.authenticate('Confirm it is you')) return null;
+    return _vault.read(profileId);
+  }
+
   /// Writes a backup of the open profile and returns the file to share.
   Future<BackupFile> createBackup() {
     final s = _requireSession();

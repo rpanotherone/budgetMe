@@ -6,6 +6,8 @@ import 'package:spenticals/core/online/online_gateway.dart';
 import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
+import 'package:spenticals/core/widgets/inputs/bm_otp_input.dart';
+import 'package:spenticals/core/widgets/inputs/bm_secret_field.dart';
 import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
@@ -137,14 +139,10 @@ class _OnlineAccountFormState extends ConsumerState<OnlineAccountForm> {
         if (_step == _Step.code) ...<Widget>[
           Text('Enter the code sent to $_address.', style: text.body),
           const SizedBox(height: 12),
-          BmTextField(
-            label: 'Code from the email',
-            hint: '123456',
+          BmOtpInput(
             controller: _code,
+            label: 'Code from the email',
             enabled: !_busy,
-            keyboardType: TextInputType.number,
-            autofillHints: const <String>[AutofillHints.oneTimeCode],
-            textInputAction: TextInputAction.done,
             onSubmitted: (_) => unawaited(_verify()),
           ),
         ],
@@ -162,10 +160,8 @@ class _OnlineAccountFormState extends ConsumerState<OnlineAccountForm> {
             ),
             const SizedBox(height: 12),
           ],
-          BmTextField(
+          BmSecretField(
             label: 'Password (at least 8 characters)',
-            hint: '••••••••',
-            obscureText: true,
             controller: _password,
             enabled: !_busy,
             autofillHints: const <String>[AutofillHints.newPassword],

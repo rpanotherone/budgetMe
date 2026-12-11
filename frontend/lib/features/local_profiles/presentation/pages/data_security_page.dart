@@ -9,9 +9,11 @@ import 'package:spenticals/core/theme/bm_colors.dart';
 import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/widgets/buttons/bm_back_button.dart';
 import 'package:spenticals/core/widgets/display/bm_card.dart';
-import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
+import 'package:spenticals/core/widgets/inputs/bm_pin_field.dart';
+import 'package:spenticals/core/widgets/inputs/bm_secret_field.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:spenticals/core/widgets/settings/bm_settings_tile.dart';
+import 'package:spenticals/features/local_profiles/presentation/widgets/profile_pin_field.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -362,14 +364,10 @@ class _PinDialogState extends State<_PinDialog> {
           children: <Widget>[
             Text(widget.message),
             const SizedBox(height: 12),
-            BmTextField(
-              label: 'PIN',
-              hint: '••••',
-              obscureText: true,
+            ProfilePinField(
               controller: _pin,
-              keyboardType: TextInputType.visiblePassword,
-              textInputAction: TextInputAction.done,
               onSubmitted: (_) => Navigator.of(context).pop(_pin.text),
+              onBiometricAccepted: () => Navigator.of(context).pop(_pin.text),
             ),
           ],
         ),
@@ -422,19 +420,13 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             const Text('Your account, budgets and entries are deleted from the server. Entries you added to a shared '
                 'group stay there, without your name. This cannot be undone.'),
             const SizedBox(height: 12),
-            BmTextField(
-              label: 'PIN',
-              hint: '••••',
-              obscureText: true,
+            ProfilePinField(
               controller: _pin,
-              keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
-            BmTextField(
+            BmSecretField(
               label: 'Account password',
-              hint: '••••••••',
-              obscureText: true,
               controller: _password,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
@@ -491,31 +483,21 @@ class _ChangePinDialogState extends State<_ChangePinDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            BmTextField(
+            ProfilePinField(
               label: 'Current PIN',
-              hint: '••••',
-              obscureText: true,
               controller: _old,
-              keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
-            BmTextField(
+            BmPinField(
               label: 'New PIN (4 to 64 characters)',
-              hint: '••••',
-              obscureText: true,
               controller: _new,
-              keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
-            BmTextField(
+            BmPinField(
               label: 'Repeat the new PIN',
-              hint: '••••',
-              obscureText: true,
               controller: _again,
-              keyboardType: TextInputType.visiblePassword,
-              textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
             ),
             if (_error != null) ...<Widget>[

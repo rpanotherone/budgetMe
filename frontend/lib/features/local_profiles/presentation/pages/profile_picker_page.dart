@@ -10,6 +10,7 @@ import 'package:spenticals/core/theme/bm_text_styles.dart';
 import 'package:spenticals/core/widgets/brand/bm_logo.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/display/bm_card.dart';
+import 'package:spenticals/core/widgets/inputs/bm_pin_field.dart';
 import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
@@ -395,26 +396,20 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
           ),
           const SizedBox(height: 12),
         ],
-        BmTextField(
+        BmPinField(
           label: creating ? 'Choose a PIN (4 to 64 characters)' : 'PIN',
-          hint: '••••',
-          obscureText: true,
           controller: _pin,
           enabled: !_busy,
-          keyboardType: TextInputType.visiblePassword,
           textInputAction: creating ? TextInputAction.next : TextInputAction.done,
           onSubmitted: creating ? null : (_) => unawaited(_submit()),
+          onBiometric: !creating && _bioAvailable ? () => unawaited(_unlockWithBiometric()) : null,
         ),
         if (creating) ...<Widget>[
           const SizedBox(height: 12),
-          BmTextField(
+          BmPinField(
             label: 'Repeat the PIN',
-            hint: '••••',
-            obscureText: true,
             controller: _pin2,
             enabled: !_busy,
-            keyboardType: TextInputType.visiblePassword,
-            textInputAction: TextInputAction.done,
             onSubmitted: (_) => unawaited(_submit()),
           ),
         ],
@@ -432,15 +427,6 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
           loading: _busy,
           onPressed: _busy ? null : () => unawaited(_submit()),
         ),
-        if (!creating && _bioAvailable) ...<Widget>[
-          const SizedBox(height: 8),
-          BmButton(
-            label: 'Use biometrics',
-            icon: Icons.fingerprint_rounded,
-            variant: BmButtonVariant.secondary,
-            onPressed: _busy ? null : () => unawaited(_unlockWithBiometric()),
-          ),
-        ],
         const SizedBox(height: 8),
         BmButton(
           label: 'Back',

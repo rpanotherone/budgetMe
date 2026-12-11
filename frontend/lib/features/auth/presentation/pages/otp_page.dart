@@ -1,4 +1,3 @@
-import 'package:spenticals/core/widgets/feedback/bm_alert.dart';
 import 'package:spenticals/core/widgets/buttons/bm_back_button.dart';
 import 'package:spenticals/core/widgets/brand/bm_logo.dart';
 import 'package:spenticals/core/network/api_error_message.dart';
@@ -230,43 +229,16 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 onPressed: _loading || _resendWait ? null : _sendOtp,
               ),
             const SizedBox(height: 18),
-            Center(
-                child: Text('Enter the 6-digit code',
-                    style: context.bmText.label)),
-            const SizedBox(height: 6),
             BmOtpInput(
               controller: _otpController,
-              hasError: _verifyError != null,
+              label: 'Enter the 6-digit code',
+              errorText: _verifyError,
               onChanged: (_) {
                 if (_verifyError != null) setState(() => _verifyError = null);
                 setState(() {});
               },
               onSubmitted: (_) => _verifyOtp(),
             ),
-            if (_verifyError != null) ...<Widget>[
-              const SizedBox(height: 8),
-              // Inline error (UX-THEME-5): centred icon + 12 sp dangerText line under the boxes, announced as an alert.
-              BmAlert(
-                message: _verifyError!,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: Icon(Icons.error_rounded,
-                          size: 16, color: c.dangerText),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(_verifyError!,
-                          style: TextStyle(
-                              color: c.dangerText, fontSize: 12, height: 1.4)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
             if (_devOtp != null) ...<Widget>[
               const SizedBox(height: 14),
               BmCard(

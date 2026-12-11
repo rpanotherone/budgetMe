@@ -1,15 +1,21 @@
+import 'package:spenticals/core/theme/bm_colors.dart';
+import 'package:spenticals/core/theme/bm_text_styles.dart';
+import 'package:spenticals/core/widgets/feedback/bm_alert.dart';
 import 'package:spenticals/core/widgets/inputs/autocomplete_token.dart';
 import 'package:spenticals/core/widgets/inputs/bm_otp_boxes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A 6-digit one-time-code input drawn with [BmOtpBoxes]. One real (invisible) text field sits under the boxes, so
+/// The one input for emailed codes: a 6-digit one-time-code input drawn with [BmOtpBoxes]. One real (invisible) text field sits under the boxes, so
 /// typing, the numeric keyboard, autofill and pasting a whole code (spaces and dashes are dropped, extra digits
-/// ignored) all work. Screen readers get the field as "Verification code" and each box as "Digit n of 6".
+/// ignored) all work. Screen readers get the field as [semanticLabel] and each box as "Digit n of 6".
 class BmOtpInput extends StatefulWidget {
   const BmOtpInput({
     required this.controller,
     this.length = 6,
+    this.label,
+    this.semanticLabel = 'Verification code',
+    this.errorText,
     this.hasError = false,
     this.onChanged,
     this.onSubmitted,
@@ -19,6 +25,13 @@ class BmOtpInput extends StatefulWidget {
 
   final TextEditingController controller;
   final int length;
+
+  /// Visible heading above the boxes.
+  final String? label;
+  final String semanticLabel;
+
+  /// Message under the boxes; also turns their borders to the danger colour.
+  final String? errorText;
   final bool hasError;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -57,7 +70,7 @@ class _BmOtpInputState extends State<BmOtpInput> {
     final active = _focus.hasFocus
         ? (text.length < widget.length ? text.length : widget.length - 1)
         : null;
-    return GestureDetector(
+    final input = GestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       onTap: widget.enabled ? _focus.requestFocus : null,
@@ -67,7 +80,7 @@ class _BmOtpInputState extends State<BmOtpInput> {
           BmOtpBoxes(
             values: values,
             activeIndex: active,
-            hasError: widget.hasError,
+            hasError: widget.hasError || widget.errorText != null,
             semanticLabels: List<String>.generate(
               widget.length,
               (i) => 'Digit ${i + 1} of ${widget.length}',
@@ -78,7 +91,7 @@ class _BmOtpInputState extends State<BmOtpInput> {
             child: Opacity(
               opacity: 0.01,
               child: Semantics(
-                label: 'Verification code',
+                label: widget.semanticLabel,
                 identifier: autocompleteIdentifierFor(const <String>[AutofillHints.oneTimeCode]),
                 child: TextField(
                   controller: widget.controller,
@@ -108,6 +121,40 @@ class _BmOtpInputState extends State<BmOtpInput> {
           ),
         ],
       ),
+    );
+    final error = widget.errorText;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (widget.label != null) ...<Widget>[
+          Center(child: ExcludeSemantics(child: Text(widget.label!, style: context.bmText.label))),
+          const SizedBox(height: 6),
+        ],
+        input,
+        if (error != null) ...<Widget>[
+          const SizedBox(height: 8),
+          // Centred icon + 12 sp dangerText line under the boxes (UX-THEME-5), announced as an alert.
+          BmAlert(
+            message: error,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(Icons.error_rounded, size: 16, color: context.bm.dangerText),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(error,
+                      style: TextStyle(color: context.bm.dangerText, fontSize: 12, height: 1.4)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -9,6 +9,8 @@ import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/feedback/bm_error_banner.dart';
 import 'package:spenticals/core/widgets/feedback/bm_password_strength.dart';
 import 'package:spenticals/core/widgets/feedback/bm_rate_limit.dart';
+import 'package:spenticals/core/widgets/inputs/bm_otp_input.dart';
+import 'package:spenticals/core/widgets/inputs/bm_secret_field.dart';
 import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
 import 'package:spenticals/core/widgets/progress/bm_step_indicator.dart';
@@ -34,7 +36,6 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   bool get _resetRequested => _step >= 1;
   bool _resetDone = false;
   String? _passwordError;
-  bool _passwordVisible = false;
   String? _devResetToken; // dev servers only: the emailed code, prefilled
   String? _resetToken; // returned by the server once the emailed code was verified
   String? _verifiedCode; // the code that produced _resetToken (it is single use)
@@ -342,12 +343,10 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 ),
               ),
               const SizedBox(height: 14),
-              BmTextField(
+              BmOtpInput(
                 controller: _resetTokenController,
                 label: 'Reset code',
-                hint: 'Enter the 6-digit code from your email',
-                keyboardType: TextInputType.number,
-                icon: Icons.key_rounded,
+                semanticLabel: 'Reset code',
                 errorText: _tokenError,
                 onChanged: (_) => setState(() => _tokenError = null),
               ),
@@ -366,32 +365,14 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
               ],
               if (_step == 2) ...<Widget>[
               const SizedBox(height: 14),
-              BmTextField(
+              BmSecretField(
                 controller: _passwordController,
                 label: 'New password',
-                hint: '••••••••',
-                icon: Icons.lock_rounded,
-                obscureText: !_passwordVisible,
                 errorText: _passwordError,
                 autofillHints: const <String>[AutofillHints.newPassword],
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _resetPassword(),
                 onChanged: (_) => setState(() => _passwordError = null),
-                trailing: IconButton(
-                  tooltip: _passwordVisible ? 'Hide password' : 'Show password',
-                  onPressed: () {
-                    setState(() {
-                      _passwordVisible = !_passwordVisible;
-                    });
-                  },
-                  icon: Icon(
-                    _passwordVisible
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                    color: context.bm.textTertiary,
-                    size: 18,
-                  ),
-                ),
               ),
               const SizedBox(height: 14),
               BmPasswordStrength(password: _passwordController.text),
