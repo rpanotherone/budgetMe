@@ -18,7 +18,7 @@ GoRouter _router(String initial, Widget page) => GoRouter(
       routes: <RouteBase>[
         GoRoute(path: initial, builder: (_, __) => page),
         GoRoute(
-          path: '/profile',
+          path: '/recurring',
           builder: (_, __) => const Scaffold(body: Text('PROFILE_ROUTE')),
         ),
         GoRoute(
@@ -36,7 +36,7 @@ void main() {
   }.entries) {
     for (final width in <double>[360, 430, 600]) {
       testWidgets(
-          '${entry.key} @${width.toInt()}px: FAB does not cover Profile',
+          '${entry.key} @${width.toInt()}px: FAB does not cover Recurring',
           (tester) async {
         tester.view.physicalSize = Size(width, 932);
         tester.view.devicePixelRatio = 1;
@@ -61,11 +61,11 @@ void main() {
         while (tester.takeException() != null) {}
 
         final fab = tester.getRect(find.byType(FloatingActionButton));
-        final profile = tester.getRect(find.text('Profile'));
-        expect(fab.overlaps(profile), isFalse,
-            reason: 'FAB $fab must not overlap the Profile nav item $profile');
+        final tab = tester.getRect(find.text('Recurring'));
+        expect(fab.overlaps(tab), isFalse,
+            reason: 'FAB $fab must not overlap the Recurring nav item $tab');
 
-        await tester.tap(find.text('Profile'));
+        await tester.tap(find.text('Recurring'));
         await tester.pumpAndSettle();
         expect(find.text('PROFILE_ROUTE'), findsOneWidget);
         expect(find.text('ADD_EXPENSE_ROUTE'), findsNothing);

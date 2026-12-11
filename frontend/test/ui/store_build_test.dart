@@ -57,7 +57,7 @@ void main() {
       }
       if (path == '/profile') {
         for (final real in <String>['Loans & EMIs', 'Investments', 'Recurring', 'Rules', 'Reports', 'Export data']) {
-          expect(find.text(real), findsOneWidget, reason: real);
+          expect(find.text(real), findsNWidgets(real == 'Recurring' ? 2 : 1), reason: real);
         }
         expect(find.text('Privacy policy'), findsOneWidget);
         expect(find.text('Groups'), findsOneWidget);

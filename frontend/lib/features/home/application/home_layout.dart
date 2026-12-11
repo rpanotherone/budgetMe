@@ -4,7 +4,6 @@ import 'package:spenticals/features/notifications/application/notifications_prov
 
 /// The parts of Home below the budget cards that can be moved or hidden.
 enum HomeSection {
-  quickActions('Quick actions'),
   alerts('Budget alerts'),
   topCategories('Top categories'),
   recent('Recent transactions');

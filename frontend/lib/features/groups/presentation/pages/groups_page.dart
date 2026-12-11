@@ -36,12 +36,14 @@ class GroupsPage extends ConsumerWidget {
           BmPageHeader(
             title: 'Groups',
             showBack: true,
+            // With no groups the empty state has its own Create button.
             actions: <Widget>[
-              BmIconAction(
-                icon: Icons.add_rounded,
-                tooltip: 'Create group',
-                onPressed: () => context.push('/groups/new'),
-              ),
+              if (groups.valueOrNull?.isEmpty != true)
+                BmIconAction(
+                  icon: Icons.add_rounded,
+                  tooltip: 'Create group',
+                  onPressed: () => context.push('/groups/new'),
+                ),
             ],
           ),
           Expanded(

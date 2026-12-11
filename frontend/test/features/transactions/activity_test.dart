@@ -100,7 +100,7 @@ void main() {
       // no invented tags
       expect(find.text('Verified'), findsNothing);
       expect(find.text('Receipt'), findsNothing);
-      expect(find.text('Recurring'), findsNothing);
+      expect(find.text('Recurring'), findsOneWidget); // the bottom tab only
     });
 
     testWidgets('only the current group is shown', (tester) async {

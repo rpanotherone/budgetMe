@@ -16,7 +16,7 @@ class BmNavDestination {
   final String? spokenLabel;
 }
 
-/// v2 redesign (design/v2/Main): Home | Activity | (+ Add expense) | Budget | Profile. The centre button is not a
+/// v2 redesign (design/v2/Main): Home | Activity | (+ Add expense) | Budget | Recurring. The centre button is not a
 /// destination; it pushes /add-expense.
 const List<BmNavDestination> bmNavDestinations = <BmNavDestination>[
   BmNavDestination(Icons.home_rounded, 'Home', '/home'),
@@ -24,7 +24,8 @@ const List<BmNavDestination> bmNavDestinations = <BmNavDestination>[
       'Activity, transactions'),
   BmNavDestination(
       Icons.pie_chart_rounded, 'Budget', '/budget-plan', 'Budget plan'),
-  BmNavDestination(Icons.person_rounded, 'Profile', '/profile'),
+  BmNavDestination(
+      Icons.event_repeat_rounded, 'Recurring', '/recurring', 'Recurring bills'),
 ];
 
 /// Index in [bmNavDestinations] before which the centre Add button sits.

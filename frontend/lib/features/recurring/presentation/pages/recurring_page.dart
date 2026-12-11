@@ -8,6 +8,7 @@ import 'package:spenticals/core/time/clock.dart';
 import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/display/bm_card.dart';
 import 'package:spenticals/core/widgets/layout/bm_page.dart';
+import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:spenticals/core/widgets/states/bm_states.dart';
 import 'package:spenticals/features/categories/data/category_models.dart';
 import 'package:spenticals/features/groups/application/groups_providers.dart';
@@ -30,9 +31,10 @@ class RecurringPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rules = ref.watch(recurringRulesProvider);
     return BmPage(
+      bottomNavigationBar: const BmBottomNav(),
       body: Column(
         children: <Widget>[
-          const BmPageHeader(title: 'Recurring', showBack: true),
+          const BmPageHeader(title: 'Recurring'),
           Expanded(
             child: AsyncValueView<List<RecurringRule>>(
               value: rules,

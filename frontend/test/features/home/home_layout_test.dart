@@ -11,10 +11,10 @@ void main() {
   setUpAll(loadRoboto);
 
   test('the layout survives a round trip and a newer section is appended', () {
-    final moved = const HomeLayout().move(HomeSection.recent, -3).toggle(HomeSection.alerts);
+    final moved = const HomeLayout().move(HomeSection.recent, -2).toggle(HomeSection.alerts);
     final back = HomeLayout.decode(moved.encode());
     expect(back.order, moved.order);
-    expect(back.visible, <HomeSection>[HomeSection.recent, HomeSection.quickActions, HomeSection.topCategories]);
+    expect(back.visible, <HomeSection>[HomeSection.recent, HomeSection.topCategories]);
     expect(HomeLayout.decode(<String>['-recent', 'gone']).order.length, HomeSection.values.length);
   });
 

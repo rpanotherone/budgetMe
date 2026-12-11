@@ -10,12 +10,12 @@ import 'ui_harness.dart';
 void main() {
   setUpAll(loadRoboto);
 
-  const navPages = ['/home', '/budget-plan', '/transactions', '/profile'];
+  const navPages = ['/home', '/budget-plan', '/transactions', '/recurring'];
   const navTargets = {
     'Home': '/home',
     'Budget': '/budget-plan',
     'Activity': '/transactions',
-    'Profile': '/profile',
+    'Recurring': '/recurring',
   };
 
   for (final from in navPages) {
@@ -37,7 +37,7 @@ void main() {
         skip: skipFor('deadend:$route'), (tester) async {
       final signedIn = !['/register', '/otp', '/forgot-password'].contains(route);
       final app = await pumpUi(tester, route, signedIn: signedIn);
-      final hasNav = find.text('Profile').evaluate().isNotEmpty &&
+      final hasNav = find.text('Recurring').evaluate().isNotEmpty &&
           find.text('Home').evaluate().isNotEmpty;
       final tappable = find.byWidgetPredicate((w) =>
           w is IconButton || w is ButtonStyleButton || w is InkResponse);

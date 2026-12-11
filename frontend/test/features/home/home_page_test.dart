@@ -94,8 +94,8 @@ void main() {
       expect(find.text('On track'), findsOneWidget);
 
       // income / expense / net (the fake Savings card is gone)
-      expect(find.text('Income'), findsNWidgets(2)); // card + quick action
-      expect(find.text('Expense'), findsNWidgets(2));
+      expect(find.text('Income'), findsOneWidget); // the stat card only
+      expect(find.text('Expense'), findsOneWidget);
       expect(find.text('Net'), findsOneWidget);
       expect(find.text('Savings'), findsNothing);
       expect(find.text('₹85,000'), findsOneWidget);
@@ -371,40 +371,20 @@ void main() {
     });
   });
 
-  group('quick actions', () {
-    testWidgets('Expense and Income open Add expense with the type preset',
-        (tester) async {
+  group('shortcuts', () {
+    testWidgets('no quick action row; recurring bills are a bottom tab', (tester) async {
       final router = await _pump(tester);
-      await tester.tap(find.text('Expense').last);
-      await tester.pumpAndSettle();
-      expect(_location(router), '/add-expense?type=expense');
-      router.pop();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Income').last);
-      await tester.pumpAndSettle();
-      expect(_location(router), '/add-expense?type=income');
-    });
-
-    testWidgets('Bills opens Recurring; Split shows only in a shared group', (tester) async {
-      final router = await _pump(tester);
-      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Bills'), findsNothing);
       expect(find.text('Split'), findsNothing);
-      await tester.tap(find.text('Bills'));
+      expect(find.text('Profile'), findsNothing);
+      await tester.tap(find.text('Recurring'));
       await tester.pumpAndSettle();
       expect(_location(router), '/recurring');
-
-    });
-
-    testWidgets('in a shared group Split opens its shared expenses', (tester) async {
-      final router = await _pump(tester, extra: <Override>[_group('g-family')]);
-      await tester.tap(find.text('Split'));
-      await tester.pumpAndSettle();
-      expect(_location(router), '/groups/g-family/splits');
     });
   });
 
   group('roles', () {
-    testWidgets('VIEWER: read only, no Create plan, quick actions disabled',
+    testWidgets('VIEWER: read only, no Create plan',
         (tester) async {
       await _pump(
         tester,
@@ -418,10 +398,6 @@ void main() {
       expect(find.text('Create plan'), findsNothing);
       expect(find.text('There is no budget plan for March 2026 yet.'),
           findsOneWidget);
-      expect(find.text('View only'), findsNWidgets(2));
-      await tester.tap(find.text('Expense').last);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('ROUTE:'), findsNothing);
       // the row sheet has no Edit / Delete (canModify false)
       await tester.tap(find.text('Pizza Palace'));
       await tester.pumpAndSettle();
@@ -452,7 +428,6 @@ void main() {
         extra: <Override>[_group('g-business')],
       );
       expect(find.text('Create plan'), findsOneWidget);
-      expect(find.text('View only'), findsNothing);
     });
   });
 

@@ -14,7 +14,7 @@ void main() {
     await pumpAppPage(tester, '/categories', const CategoriesPage(),
         size: const Size(390, 844));
     drainOverflow(tester);
-    await tester.tap(find.byTooltip('Add category'));
+    await tester.tap(find.text('Add category'));
     await tester.pump();
     final f = find.text('Save Category');
     await tester.ensureVisible(f);

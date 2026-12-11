@@ -12,7 +12,6 @@ import 'package:spenticals/core/widgets/display/bm_pill.dart';
 import 'package:spenticals/core/widgets/layout/bm_page.dart';
 import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:spenticals/core/widgets/states/bm_states.dart';
-import 'package:spenticals/core/widgets/v2/bm_rows.dart';
 import 'package:spenticals/features/auth/application/auth_session_controller.dart';
 import 'package:spenticals/features/budgets/data/plan_models.dart';
 import 'package:spenticals/features/groups/application/groups_providers.dart';
@@ -178,10 +177,6 @@ class _HomeContent extends ConsumerWidget {
           ],
           for (final section in layout.visible)
             ...switch (section) {
-              HomeSection.quickActions => <Widget>[
-                  _QuickActions(group: group),
-                  const SizedBox(height: 16),
-                ],
               HomeSection.alerts => <Widget>[
                   if (data.alerts.isNotEmpty) ...<Widget>[
                     const _SectionHeader(title: 'Budget alerts'),
@@ -349,7 +344,7 @@ class _HomeHeader extends ConsumerWidget {
               ),
               BmTap(
                 label: 'Open profile',
-                onTap: () => context.go('/profile'),
+                onTap: () => context.push('/profile'),
                 borderRadius: BorderRadius.circular(24),
                 child: Container(
                   width: 38,
@@ -1144,128 +1139,6 @@ class _FocusableScrollState extends State<_FocusableScroll> {
           child: widget.child,
         ),
       ),
-    );
-  }
-}
-
-/// v2 quick actions (design/v2/Main): Expense and Income open Add expense with the type preset (ADMIN and EDITOR; a
-/// VIEWER sees them disabled). Split and Bills are not built yet: shown disabled with "Coming soon", no navigation.
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.group});
-
-  final Group group;
-
-  @override
-  Widget build(BuildContext context) {
-    final canWrite = group.myRole.canWrite;
-    final items = <_QuickAction>[
-      _QuickAction(
-        icon: Icons.remove_rounded,
-        label: 'Expense',
-        tone: BmTone.danger,
-        onTap:
-            canWrite ? () => context.push('/add-expense?type=expense') : null,
-        note: canWrite ? null : 'View only',
-      ),
-      _QuickAction(
-        icon: Icons.add_rounded,
-        label: 'Income',
-        tone: BmTone.success,
-        onTap: canWrite ? () => context.push('/add-expense?type=income') : null,
-        note: canWrite ? null : 'View only',
-      ),
-      // Splits need other people, so only a shared group has the shortcut.
-      if (!group.isPersonal)
-        _QuickAction(
-          icon: Icons.call_split_rounded,
-          label: 'Split',
-          tone: BmTone.accent,
-          onTap: () => context.push('/groups/${group.id}/splits'),
-        ),
-      _QuickAction(
-        icon: Icons.event_repeat_rounded,
-        label: 'Bills',
-        tone: BmTone.amber,
-        onTap: () => context.push('/recurring'),
-      ),
-    ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (final it in items) Expanded(child: it),
-      ],
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.tone,
-    this.onTap,
-    this.note,
-  });
-
-  final IconData icon;
-  final String label;
-  final BmTone tone;
-
-  /// Null = disabled (no tap, no navigation).
-  final VoidCallback? onTap;
-
-  /// Caption under a disabled action ("Coming soon", "View only").
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.bm;
-    final enabled = onTap != null;
-    final body = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        children: <Widget>[
-          if (enabled)
-            BmInitialAvatar(text: '', icon: icon, tone: tone, size: 48)
-          else
-            ExcludeSemantics(
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: c.field,
-                  borderRadius: BorderRadius.circular(48 * 0.32),
-                ),
-                child: Icon(icon, color: c.textTertiary, size: 24),
-              ),
-            ),
-          const SizedBox(height: 6),
-          Text(label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  color: c.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600)),
-          if (note != null)
-            Text(note!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: c.textSecondary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500)),
-        ],
-      ),
-    );
-    if (enabled) {
-      return BmTap(label: label, onTap: onTap, child: body);
-    }
-    return Semantics(
-      container: true,
-      enabled: false,
-      button: true,
-      label: '$label, ${note!.toLowerCase()}',
-      excludeSemantics: true,
-      child: body,
     );
   }
 }

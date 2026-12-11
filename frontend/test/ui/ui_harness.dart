@@ -27,6 +27,7 @@ import 'package:spenticals/features/sync/presentation/pages/sync_status_page.dar
 import 'package:spenticals/features/transactions/presentation/pages/add_expense_page.dart';
 import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
+import 'package:spenticals/features/recurring/presentation/pages/recurring_page.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -71,6 +72,7 @@ final Map<String, Widget Function()> allScreens = <String, Widget Function()>{
   '/export': () => const ExportPage(),
   '/categories/sys-groceries/edit': () => const IconManagerPage(categoryId: 'sys-groceries'),
   '/profile': () => const ProfilePage(),
+  '/recurring': () => const RecurringPage(),
 };
 
 const UserProfile testUser = UserProfile(

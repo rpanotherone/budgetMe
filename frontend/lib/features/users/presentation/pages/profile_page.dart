@@ -96,7 +96,7 @@ class _ProfileContent extends ConsumerWidget {
             width: double.infinity,
             padding: EdgeInsets.fromLTRB(
               20,
-              MediaQuery.paddingOf(context).top + bmHeaderTopGap,
+              MediaQuery.paddingOf(context).top + 4,
               20,
               24,
             ),
@@ -111,66 +111,82 @@ class _ProfileContent extends ConsumerWidget {
               ),
             ),
             // v2 (design/v2/Profile): avatar tile | name, email, Verified | Edit, in one row.
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: context.bm.brand,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    user.initials,
-                    style: TextStyle(
-                      color: context.bm.onBrand,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+                IconButton(
+                  tooltip: 'Back',
+                  constraints:
+                      const BoxConstraints(minWidth: 48, minHeight: 48),
+                  onPressed: () =>
+                      context.canPop() ? context.pop() : context.go('/home'),
+                  icon: Icon(Icons.arrow_back_rounded,
+                      color: context.bm.textSecondary),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        user.fullName ?? user.email,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      width: 64,
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: context.bm.brand,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        user.initials,
                         style: TextStyle(
-                          color: context.bm.textPrimary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                          color: context.bm.onBrand,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${user.email}${user.phone == null ? '' : '  |  ${formatPhoneDisplay(user.phone)}'}',
-                        style: TextStyle(
-                            color: context.bm.textSecondary, fontSize: 12),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            user.fullName ?? user.email,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.bm.textPrimary,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${user.email}${user.phone == null ? '' : '  |  ${formatPhoneDisplay(user.phone)}'}',
+                            style: TextStyle(
+                                color: context.bm.textSecondary, fontSize: 12),
+                          ),
+                          const SizedBox(height: 6),
+                          BmPill(
+                            label:
+                                user.emailVerified ? 'Verified' : 'Unverified',
+                            color: user.emailVerified
+                                ? context.bm.success
+                                : context.bm.amber,
+                            icon: user.emailVerified
+                                ? Icons.check_rounded
+                                : Icons.info_rounded,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 6),
-                      BmPill(
-                        label: user.emailVerified ? 'Verified' : 'Unverified',
-                        color: user.emailVerified
-                            ? context.bm.success
-                            : context.bm.amber,
-                        icon: user.emailVerified
-                            ? Icons.check_rounded
-                            : Icons.info_rounded,
-                      ),
-                    ],
-                  ),
-                ),
-                BmButton(
-                  label: 'Edit',
-                  icon: Icons.edit_rounded,
-                  variant: BmButtonVariant.secondary,
-                  fullWidth: false,
-                  onPressed: () => _showEditProfileDialog(context, ref, user),
+                    ),
+                    BmButton(
+                      label: 'Edit',
+                      icon: Icons.edit_rounded,
+                      variant: BmButtonVariant.secondary,
+                      fullWidth: false,
+                      onPressed: () =>
+                          _showEditProfileDialog(context, ref, user),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -213,7 +229,9 @@ class _ProfileContent extends ConsumerWidget {
                           BmSettingsTile(
                             icon: Icons.groups_rounded,
                             iconColor: context.bm.accent,
-                            title: showUnfinishedControls ? 'Groups & splits' : 'Groups',
+                            title: showUnfinishedControls
+                                ? 'Groups & splits'
+                                : 'Groups',
                             subtitle: 'Shared expenses',
                             onTap: () => context.push('/groups'),
                             showDivider: true,
@@ -235,13 +253,14 @@ class _ProfileContent extends ConsumerWidget {
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: <Widget>[
-                        if (showUnfinishedControls) BmSettingsTile(
-                          icon: Icons.auto_awesome_rounded,
-                          iconColor: context.bm.accent,
-                          title: 'Insights',
-                          subtitle: 'What your money did this month',
-                          onTap: () => context.push('/insights'),
-                        ),
+                        if (showUnfinishedControls)
+                          BmSettingsTile(
+                            icon: Icons.auto_awesome_rounded,
+                            iconColor: context.bm.accent,
+                            title: 'Insights',
+                            subtitle: 'What your money did this month',
+                            onTap: () => context.push('/insights'),
+                          ),
                         BmSettingsTile(
                           icon: Icons.bar_chart_rounded,
                           iconColor: context.bm.chartBlue,
@@ -296,15 +315,17 @@ class _ProfileContent extends ConsumerWidget {
                           subtitle: 'What stays on your device',
                           onTap: () => context.push('/privacy'),
                         ),
-                        if (showUnfinishedControls) BmSettingsTile(
-                          icon: Icons.notifications_rounded,
-                          iconColor: context.bm.success,
-                          title: 'Notifications',
-                          subtitle: 'Email, SMS, WhatsApp, Push',
-                          onTap: () => context.push('/notifications'),
-                        ),
+                        if (showUnfinishedControls)
+                          BmSettingsTile(
+                            icon: Icons.notifications_rounded,
+                            iconColor: context.bm.success,
+                            title: 'Notifications',
+                            subtitle: 'Email, SMS, WhatsApp, Push',
+                            onTap: () => context.push('/notifications'),
+                          ),
                         // What only an online profile has: alerts sent by the server, and a queue for offline changes.
-                        if (ref.watch(activeOnlineSessionProvider) != null) ...<Widget>[
+                        if (ref.watch(activeOnlineSessionProvider) !=
+                            null) ...<Widget>[
                           BmSettingsTile(
                             icon: Icons.notifications_active_outlined,
                             iconColor: context.bm.success,
@@ -320,7 +341,8 @@ class _ProfileContent extends ConsumerWidget {
                             onTap: () => context.push('/sync-status'),
                           ),
                         ],
-                        if (ref.watch(dataSourceProvider) == DataSource.local) ...<Widget>[
+                        if (ref.watch(dataSourceProvider) ==
+                            DataSource.local) ...<Widget>[
                           BmSettingsTile(
                             icon: Icons.cloud_upload_outlined,
                             iconColor: context.bm.success,
@@ -356,42 +378,46 @@ class _ProfileContent extends ConsumerWidget {
                           iconColor: context.bm.accent,
                           title: 'Currency',
                           subtitle: user.preferredCurrency ?? 'INR',
-                          onTap: showUnfinishedControls ? comingSoon(context, 'Currency settings') : null,
+                          onTap: showUnfinishedControls
+                              ? comingSoon(context, 'Currency settings')
+                              : null,
                         ),
                         BmSettingsTile(
                           icon: Icons.language_rounded,
                           iconColor: context.bm.amber,
                           title: 'Language',
                           subtitle: user.locale ?? 'en-IN',
-                          onTap: showUnfinishedControls ? comingSoon(context, 'Language settings') : null,
+                          onTap: showUnfinishedControls
+                              ? comingSoon(context, 'Language settings')
+                              : null,
                         ),
                       ],
                     ),
                   ),
                   if (showUnfinishedControls) ...<Widget>[
-                  const SizedBox(height: 18),
-                  const _SectionLabel('Security'),
-                  BmCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: <Widget>[
-                        BmSettingsTile(
-                          icon: Icons.lock_rounded,
-                          iconColor: context.bm.dangerText,
-                          title: 'Change Password',
-                          onTap: comingSoon(context, 'Change password'),
-                        ),
-                        BmSettingsTile(
-                          icon: Icons.verified_user_outlined,
-                          iconColor: context.bm.glyph(BmTone.success),
-                          title: 'Biometric Login',
-                          subtitle: 'Fingerprint / Face ID',
-                          showDivider: false,
-                          trailing: _BiometricSwitch(),
-                        ),
-                      ],
+                    const SizedBox(height: 18),
+                    const _SectionLabel('Security'),
+                    BmCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: <Widget>[
+                          BmSettingsTile(
+                            icon: Icons.lock_rounded,
+                            iconColor: context.bm.dangerText,
+                            title: 'Change Password',
+                            onTap: comingSoon(context, 'Change password'),
+                          ),
+                          BmSettingsTile(
+                            icon: Icons.verified_user_outlined,
+                            iconColor: context.bm.glyph(BmTone.success),
+                            title: 'Biometric Login',
+                            subtitle: 'Fingerprint / Face ID',
+                            showDivider: false,
+                            trailing: _BiometricSwitch(),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   ],
                   const SizedBox(height: 18),
                   BmButton(
@@ -403,7 +429,9 @@ class _ProfileContent extends ConsumerWidget {
                           .read(authSessionControllerProvider.notifier)
                           .logout();
                       if (context.mounted) {
-                        context.go(ref.read(profileAppProvider) ? '/profiles' : '/register');
+                        context.go(ref.read(profileAppProvider)
+                            ? '/profiles'
+                            : '/register');
                       }
                     },
                   ),

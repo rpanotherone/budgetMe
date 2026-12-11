@@ -92,7 +92,7 @@ void main() {
           size: const Size(430, 1600), overrides: overrides);
       drainOverflow(tester);
       expect(find.text('Receipt'), findsNothing);
-      expect(find.text('Recurring'), findsNothing);
+      expect(find.text('Recurring'), findsOneWidget); // the bottom tab only
       expect(find.text('Verified'), findsNothing);
       expect(find.textContaining('TODAY · '), findsOneWidget);
       expect(find.textContaining('YESTERDAY · '), findsOneWidget);

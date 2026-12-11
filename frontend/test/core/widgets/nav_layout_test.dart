@@ -7,6 +7,7 @@ import 'package:spenticals/features/categories/presentation/pages/categories_pag
 
 import 'package:spenticals/features/home/presentation/pages/home_page.dart';
 import 'package:spenticals/features/transactions/presentation/pages/transactions_page.dart';
+import 'package:spenticals/features/recurring/presentation/pages/recurring_page.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,16 +30,17 @@ void main() {
     expect(navIndexForPath('/budget-plan'), 2);
     expect(navIndexForPath('/groups'),
         -1); // Groups is not a tab (deferred module)
-    expect(navIndexForPath('/profile'), 3);
+    expect(navIndexForPath('/recurring'), 3);
+    expect(navIndexForPath('/profile'), -1);
     expect(navIndexForPath('/reports'), -1);
     expect(navIndexForPath('/'), -1);
   });
 
-  test('v2 nav: Home, Activity, (+), Budget, Profile', () {
+  test('v2 nav: Home, Activity, (+), Budget, Recurring', () {
     expect(bmNavDestinations.map((d) => d.label).toList(),
-        <String>['Home', 'Activity', 'Budget', 'Profile']);
+        <String>['Home', 'Activity', 'Budget', 'Recurring']);
     expect(bmNavDestinations.map((d) => d.spokenLabel ?? d.label).toList(),
-        <String>['Home', 'Activity, transactions', 'Budget plan', 'Profile']);
+        <String>['Home', 'Activity, transactions', 'Budget plan', 'Recurring bills']);
     expect(bmNavAddSlot, 2);
   });
 
@@ -47,7 +49,7 @@ void main() {
       '/home': (const HomePage(), 0),
       '/transactions': (const TransactionsPage(), 1),
       '/budget-plan': (const BudgetPlanPage(), 2),
-      '/profile': (const ProfilePage(), 3),
+      '/recurring': (const RecurringPage(), 3),
     };
     for (final e in pages.entries) {
       testWidgets('${e.key} highlights tab ${e.value.$2}', (tester) async {
@@ -93,9 +95,9 @@ void main() {
 
       // tab: go replaces, nothing to pop back to
       await tester.tap(find.descendant(
-          of: find.byType(BmBottomNav), matching: find.text('Profile')));
+          of: find.byType(BmBottomNav), matching: find.text('Recurring')));
       await tester.pumpAndSettle();
-      expect(find.text('ROUTE:/profile'), findsOneWidget);
+      expect(find.text('ROUTE:/recurring'), findsOneWidget);
       expect(router.canPop(), isFalse);
     });
 
@@ -149,7 +151,8 @@ void main() {
         'Rules',
         'Export data',
       ]) {
-        expect(find.text(t), findsOneWidget, reason: t);
+        // Recurring is listed here and is also a bottom tab.
+        expect(find.text(t), findsNWidgets(t == 'Recurring' ? 2 : 1), reason: t);
       }
       await tester.tap(find.text('Rules'));
       await tester.pumpAndSettle();

@@ -203,7 +203,7 @@ void main() {
             findsOneWidget);
         // admin of the personal group
         expect(find.text('Admin'), findsOneWidget);
-        expect(find.byTooltip('Add category'), findsOneWidget);
+        expect(find.text('Add category'), findsOneWidget);
         expect(find.byTooltip('Actions for Groceries'), findsOneWidget);
       });
     }
@@ -322,7 +322,7 @@ void main() {
     testWidgets('EDITOR can write', (tester) async {
       await _pumpList(tester, group: 'g-business');
       expect(find.text('Editor'), findsOneWidget);
-      expect(find.byTooltip('Add category'), findsOneWidget);
+      expect(find.text('Add category'), findsOneWidget);
       expect(find.byTooltip('Actions for Groceries'), findsOneWidget);
     });
 
@@ -540,7 +540,7 @@ void main() {
     testWidgets('validates like the backend, then saves', (tester) async {
       final repo = MockCategoriesRepository();
       await _pumpList(tester, repo: repo);
-      await tester.tap(find.byTooltip('Add category'));
+      await _tapText(tester, 'Add category');
       await tester.pumpAndSettle();
       await _tapText(tester, 'Save Category');
       expect(find.text('Enter a category name.'), findsOneWidget);
@@ -567,7 +567,7 @@ void main() {
     testWidgets('the Income type and a parent of that type', (tester) async {
       final repo = MockCategoriesRepository();
       await _pumpList(tester, repo: repo);
-      await tester.tap(find.byTooltip('Add category'));
+      await _tapText(tester, 'Add category');
       await tester.pumpAndSettle();
       await _tapText(tester, 'Income');
       await tester.enterText(find.byType(EditableText).first, 'Tips');
@@ -581,7 +581,7 @@ void main() {
     testWidgets('a duplicate name shows the server 409 under the name',
         (tester) async {
       await _pumpList(tester);
-      await tester.tap(find.byTooltip('Add category'));
+      await _tapText(tester, 'Add category');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText).first, 'groceries');
       await _tapText(tester, 'Save Category');
@@ -606,7 +606,7 @@ void main() {
 
     testWidgets('Cancel closes the form', (tester) async {
       await _pumpList(tester);
-      await tester.tap(find.byTooltip('Add category'));
+      await _tapText(tester, 'Add category');
       await tester.pumpAndSettle();
       await _tapText(tester, 'Cancel');
       expect(find.text('Save Category'), findsNothing);
@@ -616,7 +616,7 @@ void main() {
     testWidgets('403 while saving: dialog, form stays', (tester) async {
       final repo = MockCategoriesRepository();
       await _pumpList(tester, repo: repo);
-      await tester.tap(find.byTooltip('Add category'));
+      await _tapText(tester, 'Add category');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText).first, 'Pets');
       repo.failure = const CategoryForbiddenFailure(

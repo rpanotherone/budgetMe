@@ -177,18 +177,7 @@ class _CategoriesBodyState extends ConsumerState<_CategoriesBody> {
         data == null ? t.label : '${t.label} · ${data.countOf(t)}';
     return Column(
       children: <Widget>[
-        BmPageHeader(
-          title: 'Categories',
-          showBack: true,
-          actions: <Widget>[
-            if (canEdit)
-              BmIconAction(
-                icon: Icons.add_rounded,
-                tooltip: 'Add category',
-                onPressed: () => _startAdd(),
-              ),
-          ],
-        ),
+        const BmPageHeader(title: 'Categories', showBack: true),
         Expanded(
           child: list.when(
             skipError: true,
