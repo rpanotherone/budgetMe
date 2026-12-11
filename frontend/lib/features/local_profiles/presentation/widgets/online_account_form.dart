@@ -27,7 +27,7 @@ class OnlineAccountForm extends ConsumerStatefulWidget {
 
   final String profileId;
 
-  /// The name a new account is created with.
+  /// The name a new account is created with. Empty: the form asks for it.
   final String fullName;
 
   /// Set when the profile already belongs to an account.
@@ -41,6 +41,7 @@ class OnlineAccountForm extends ConsumerStatefulWidget {
 
 class _OnlineAccountFormState extends ConsumerState<OnlineAccountForm> {
   late final TextEditingController _email = TextEditingController(text: widget.fixedEmail ?? '');
+  final TextEditingController _fullName = TextEditingController();
   final TextEditingController _code = TextEditingController();
   final TextEditingController _password = TextEditingController();
   late final OnlineGateway _gateway = ref.read(onlineGatewayProvider)(widget.profileId);
@@ -52,6 +53,7 @@ class _OnlineAccountFormState extends ConsumerState<OnlineAccountForm> {
   @override
   void dispose() {
     _email.dispose();
+    _fullName.dispose();
     _code.dispose();
     _password.dispose();
     super.dispose();
@@ -98,13 +100,15 @@ class _OnlineAccountFormState extends ConsumerState<OnlineAccountForm> {
       });
 
   Future<void> _register() => _run(() async {
+        final name = widget.fullName.isNotEmpty ? widget.fullName : _fullName.text.trim();
+        if (name.isEmpty) throw const ProfileException('Enter your name.');
         if (_password.text.length < 8) {
           throw const ProfileException('The password needs at least 8 characters.');
         }
         final user = await _gateway.register(
           email: _address,
           password: _password.text,
-          fullName: widget.fullName,
+          fullName: name,
           verificationToken: _proof!,
         );
         await widget.onSignedIn(user);
@@ -147,6 +151,17 @@ class _OnlineAccountFormState extends ConsumerState<OnlineAccountForm> {
         if (_step == _Step.password) ...<Widget>[
           Text('Email confirmed. Choose a password for your new account.', style: text.body),
           const SizedBox(height: 12),
+          if (widget.fullName.isEmpty) ...<Widget>[
+            BmTextField(
+              label: 'Your name',
+              hint: 'e.g. Asha',
+              controller: _fullName,
+              enabled: !_busy,
+              autofillHints: const <String>[AutofillHints.name],
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+          ],
           BmTextField(
             label: 'Password (at least 8 characters)',
             hint: '••••••••',

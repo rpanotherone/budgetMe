@@ -61,18 +61,19 @@ void main() {
   }
 
   group('creating a profile', () {
-    testWidgets('asks for Offline or Online and will not guess', (tester) async {
-      final c = await pump(tester, const ProfilePickerPage());
+    testWidgets('asks only for Offline or Online first', (tester) async {
+      await pump(tester, const ProfilePickerPage());
       expect(find.text('Offline'), findsOneWidget);
       expect(find.text('Online'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing, reason: 'no form before the choice');
 
-      await fillNewProfile(tester);
-      await tester.tap(find.text('Create profile'));
-      await settle(tester);
+      await tester.tap(find.text('Offline'));
+      await tester.pump();
+      expect(find.byType(TextField), findsNWidgets(3));
 
-      expect(find.text('Choose Offline or Online.'), findsOneWidget);
-      expect(c.read(activeLocalSessionProvider), isNull);
-      expect(await tester.runAsync(() async => (await ProfileRegistry(reg).list()).length), 0);
+      await tester.tap(find.text('Back'));
+      await tester.pump();
+      expect(find.byType(TextField), findsNothing);
     });
 
     testWidgets('Offline creates a profile on this phone without asking for an email', (tester) async {
@@ -87,17 +88,13 @@ void main() {
       expect(find.text('Email address'), findsNothing);
     });
 
-    testWidgets('Online asks for the email, then the code, and only then creates the profile', (tester) async {
+    testWidgets('Online signs in by email first, then asks for the PIN and creates the profile', (tester) async {
       final c = await pump(tester, const ProfilePickerPage());
       await tester.tap(find.text('Online'));
-      await tester.pump();
-      await fillNewProfile(tester);
-      expect(find.text('Continue'), findsOneWidget, reason: 'the button says what comes next');
-      await tester.tap(find.text('Continue'));
-      await settle(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('Email address'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget, reason: 'no name or PIN yet');
       expect(await tester.runAsync(() async => (await ProfileRegistry(reg).list()).length), 0,
           reason: 'nothing is saved before the email is verified');
 
@@ -114,12 +111,39 @@ void main() {
 
       await tester.tap(find.text('Confirm code'));
       await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Finish'), findsOneWidget);
+      await fillNewProfile(tester);
+      await tester.tap(find.text('Finish'));
+      await settle(tester);
 
       final profiles = await tester.runAsync(() async => ProfileRegistry(reg).list());
+      expect(gateway.signOuts, 0);
       expect(profiles!.single.online, isTrue);
       expect(profiles.single.email, 'asha@example.com');
       expect(c.read(activeOnlineSessionProvider)?.user.email, 'asha@example.com');
       expect(c.read(dataSourceProvider), DataSource.remote);
+    });
+
+    testWidgets('leaving before the PIN is set signs the new account out', (tester) async {
+      await pump(tester, const ProfilePickerPage());
+      await tester.tap(find.text('Online'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'asha@example.com');
+      await tester.tap(find.text('Send code'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm code'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Back'));
+      await tester.pump();
+
+      expect(gateway.signOuts, 1);
+      expect(find.text('Offline'), findsOneWidget);
+      expect(await tester.runAsync(() async => (await ProfileRegistry(reg).list()).length), 0);
     });
 
     testWidgets('a profile whose server session ended is signed in again with its own email', (tester) async {

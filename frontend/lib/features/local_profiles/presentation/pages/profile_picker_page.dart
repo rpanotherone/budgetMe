@@ -12,12 +12,14 @@ import 'package:spenticals/core/widgets/buttons/bm_button.dart';
 import 'package:spenticals/core/widgets/display/bm_card.dart';
 import 'package:spenticals/core/widgets/inputs/bm_text_field.dart';
 import 'package:spenticals/core/widgets/layout/bm_screen.dart';
+import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-/// The entry of the phone app: choose a profile and enter its PIN, or create one (offline or online). On success the
-/// active session is set and the router moves on to Home.
+/// The entry of the phone app: choose a profile and enter its PIN, or create one. A new profile starts with the
+/// choice of Offline or Online: offline asks for a name and PIN; online signs in or registers with the server first,
+/// then asks for the name and PIN used on this device. On success the router moves on to Home.
 class ProfilePickerPage extends ConsumerStatefulWidget {
   const ProfilePickerPage({super.key});
 
@@ -35,6 +37,10 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
   bool _busy = false;
   bool _bioAvailable = false;
 
+  /// An account signed in for a new online profile that is not saved yet, with the connection that holds its session.
+  /// Leaving before it is saved signs it out again.
+  ({UserProfile user, OnlineGateway gateway})? _pending;
+
   /// Chosen type of the profile being created; null until the person picks one.
   bool? _online;
 
@@ -43,13 +49,21 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
 
   @override
   void dispose() {
+    _signOutPending();
     _name.dispose();
     _pin.dispose();
     _pin2.dispose();
     super.dispose();
   }
 
+  void _signOutPending() {
+    final pending = _pending;
+    _pending = null;
+    if (pending != null) unawaited(pending.gateway.signOut());
+  }
+
   void _reset({LocalProfile? selected, bool creating = false}) {
+    _signOutPending();
     setState(() {
       _selected = selected;
       _creating = creating;
@@ -108,23 +122,23 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
     });
     try {
       if (_creating || _selected == null) {
-        if (_online == null) {
-          throw const _ChoiceMissing();
-        }
         if (_pin.text != _pin2.text) {
           throw const ProfileException('The two PINs do not match');
         }
-        if (_online!) {
-          await auth.validateNew(_name.text, _pin.text);
-          if (mounted) {
-            setState(() {
-              _busy = false;
-              _accountFor = const Uuid().v4();
-            });
+        final pending = _pending;
+        if (pending == null) {
+          await auth.createAndUnlock(_name.text, _pin.text);
+        } else {
+          // Cleared first: saving the profile leaves this page, which must not sign the account out.
+          _pending = null;
+          try {
+            await auth.createOnline(
+                profileId: _accountFor!, name: _name.text, pin: _pin.text, user: pending.user);
+          } catch (_) {
+            _pending = pending;
+            rethrow;
           }
-          return;
         }
-        await auth.createAndUnlock(_name.text, _pin.text);
       } else {
         await auth.unlock(_selected!, _pin.text);
       }
@@ -133,13 +147,6 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
       _setError(e.toString());
     } on SignInRequiredException {
       _askToSignInAgain();
-    } on _ChoiceMissing {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = 'Choose Offline or Online.';
-        });
-      }
     } on ProfileException catch (e) {
       _setError(e.message);
     } catch (_) {
@@ -200,12 +207,15 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
 
   Widget _content(BuildContext context, List<LocalProfile> list) {
     final text = context.bmText;
+    if (_pending != null) return _form(context, creating: true);
     if (_accountFor != null) return _account(context);
     if (_creating || (list.isEmpty && _selected == null)) {
-      return _form(context, creating: true, canCancel: list.isNotEmpty);
+      return _online == null
+          ? _choice(context, canCancel: list.isNotEmpty)
+          : _form(context, creating: true);
     }
     if (_selected != null) {
-      return _form(context, creating: false, canCancel: true);
+      return _form(context, creating: false);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -261,12 +271,12 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(again == null ? 'Your online account' : 'Sign in again', style: text.sectionTitle),
+        Text(again == null ? 'Sign in or register' : 'Sign in again', style: text.sectionTitle),
         const SizedBox(height: 12),
         OnlineAccountForm(
           key: ValueKey<String>(_accountFor!),
           profileId: _accountFor!,
-          fullName: again?.displayName ?? _name.text.trim(),
+          fullName: again?.displayName ?? '',
           fixedEmail: again?.email,
           onSignedIn: (user) async {
             final auth = ref.read(localAuthControllerProvider);
@@ -274,12 +284,48 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
               auth.openOnline(again.id, user);
               return;
             }
-            await auth.createOnline(
-                profileId: _accountFor!, name: _name.text, pin: _pin.text, user: user);
+            if (!mounted) return;
+            setState(() {
+              _pending = (user: user, gateway: ref.read(onlineGatewayProvider)(_accountFor!));
+              _name.text = user.fullName?.trim() ?? '';
+            });
           },
         ),
         const SizedBox(height: 8),
-        BmButton(label: 'Back', variant: BmButtonVariant.ghost, onPressed: () => _reset()),
+        BmButton(
+            label: 'Back',
+            variant: BmButtonVariant.ghost,
+            onPressed: () => _reset(creating: _creating)),
+        TextButton(
+          onPressed: () => context.push('/privacy'),
+          child: const Text('Privacy policy'),
+        ),
+      ],
+    );
+  }
+
+  /// The first step of a new profile: only where the data should live.
+  Widget _choice(BuildContext context, {required bool canCancel}) {
+    final text = context.bmText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text('How do you want to use Spenticals?', style: text.sectionTitle),
+        const SizedBox(height: 12),
+        _typeChoice(context,
+            online: false,
+            icon: Icons.phone_android_rounded,
+            title: 'Offline',
+            detail: 'Data stays on this phone. No email, works without internet.'),
+        _typeChoice(context,
+            online: true,
+            icon: Icons.cloud_outlined,
+            title: 'Online',
+            detail: 'Sign in or register by email. Needs internet. Shared groups.'),
+        if (canCancel) ...<Widget>[
+          const SizedBox(height: 8),
+          BmButton(label: 'Back', variant: BmButtonVariant.ghost, onPressed: () => _reset()),
+        ],
         TextButton(
           onPressed: () => context.push('/privacy'),
           child: const Text('Privacy policy'),
@@ -291,23 +337,20 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
   Widget _typeChoice(BuildContext context,
       {required bool online, required IconData icon, required String title, required String detail}) {
     final text = context.bmText;
-    final selected = _online == online;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Semantics(
         button: true,
-        selected: selected,
         child: InkWell(
-          onTap: _busy
-              ? null
-              : () => setState(() {
-                    _online = online;
-                    _error = null;
-                  }),
+          onTap: () => setState(() {
+            _online = online;
+            _error = null;
+            if (online) _accountFor = const Uuid().v4();
+          }),
           child: BmCard(
             child: Row(
               children: <Widget>[
-                Icon(icon, color: selected ? context.bm.accent : context.bm.textSecondary),
+                Icon(icon, color: context.bm.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -319,10 +362,7 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(
-                  selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                  color: selected ? context.bm.accent : context.bm.textSecondary,
-                ),
+                Icon(Icons.chevron_right_rounded, color: context.bm.textSecondary),
               ],
             ),
           ),
@@ -331,16 +371,18 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
     );
   }
 
-  Widget _form(BuildContext context,
-      {required bool creating, required bool canCancel}) {
+  /// The PIN of an existing profile, or the name and PIN of a new one.
+  Widget _form(BuildContext context, {required bool creating}) {
     final text = context.bmText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(
-            creating
-                ? 'Create a profile'
-                : 'Welcome back, ${_selected!.displayName}',
+            !creating
+                ? 'Welcome back, ${_selected!.displayName}'
+                : _pending != null
+                    ? 'Last step: protect it on this device'
+                    : 'Create a profile',
             style: text.sectionTitle),
         const SizedBox(height: 12),
         if (creating) ...<Widget>[
@@ -352,17 +394,6 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 12),
-          _typeChoice(context,
-              online: false,
-              icon: Icons.phone_android_rounded,
-              title: 'Offline',
-              detail: 'Data stays on this phone. No email, works without internet.'),
-          _typeChoice(context,
-              online: true,
-              icon: Icons.cloud_outlined,
-              title: 'Online',
-              detail: 'Saved to your account, verified by email. Needs internet. Shared groups.'),
-          const SizedBox(height: 2),
         ],
         BmTextField(
           label: creating ? 'Choose a PIN (4 to 64 characters)' : 'PIN',
@@ -397,7 +428,7 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
         ],
         const SizedBox(height: 16),
         BmButton(
-          label: !creating ? 'Unlock' : (_online ?? false) ? 'Continue' : 'Create profile',
+          label: !creating ? 'Unlock' : _pending != null ? 'Finish' : 'Create profile',
           loading: _busy,
           onPressed: _busy ? null : () => unawaited(_submit()),
         ),
@@ -410,14 +441,12 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
             onPressed: _busy ? null : () => unawaited(_unlockWithBiometric()),
           ),
         ],
-        if (canCancel) ...<Widget>[
-          const SizedBox(height: 8),
-          BmButton(
-            label: 'Back',
-            variant: BmButtonVariant.ghost,
-            onPressed: _busy ? null : () => _reset(),
-          ),
-        ],
+        const SizedBox(height: 8),
+        BmButton(
+          label: 'Back',
+          variant: BmButtonVariant.ghost,
+          onPressed: _busy ? null : () => _reset(creating: creating && _creating),
+        ),
         const SizedBox(height: 12),
         Text(
           'The PIN guards the app on this device. Keep it safe: it cannot be recovered.',
@@ -431,8 +460,4 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
       ],
     );
   }
-}
-
-class _ChoiceMissing implements Exception {
-  const _ChoiceMissing();
 }
