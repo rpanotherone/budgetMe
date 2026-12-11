@@ -17,7 +17,6 @@ import 'package:spenticals/core/widgets/navigation/bm_bottom_nav.dart';
 import 'package:spenticals/core/widgets/settings/bm_settings_tile.dart';
 import 'package:spenticals/features/auth/application/auth_session_controller.dart';
 import 'package:spenticals/core/theme/theme_mode_controller.dart';
-import 'package:spenticals/features/users/application/local_settings.dart';
 import 'package:spenticals/features/users/presentation/widgets/appearance_sheet.dart';
 import 'package:spenticals/features/users/data/user_profile.dart';
 import 'package:flutter/material.dart';
@@ -405,15 +404,8 @@ class _ProfileContent extends ConsumerWidget {
                             icon: Icons.lock_rounded,
                             iconColor: context.bm.dangerText,
                             title: 'Change Password',
-                            onTap: comingSoon(context, 'Change password'),
-                          ),
-                          BmSettingsTile(
-                            icon: Icons.verified_user_outlined,
-                            iconColor: context.bm.glyph(BmTone.success),
-                            title: 'Biometric Login',
-                            subtitle: 'Fingerprint / Face ID',
                             showDivider: false,
-                            trailing: _BiometricSwitch(),
+                            onTap: comingSoon(context, 'Change password'),
                           ),
                         ],
                       ),
@@ -754,27 +746,6 @@ class _SectionLabel extends StatelessWidget {
           color: context.bm.textSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-/// Real, persisted-on-device toggle. NOTE: only the preference is stored; the biometric prompt itself is not
-/// wired yet (see UI_PLACEHOLDERS.md).
-class _BiometricSwitch extends ConsumerWidget {
-  const _BiometricSwitch();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(localToggleProvider('biometric_login'));
-    return MergeSemantics(
-      child: Semantics(
-        label: 'Biometric login',
-        child: Switch(
-          value: on,
-          onChanged: (v) =>
-              ref.read(localToggleProvider('biometric_login').notifier).set(v),
         ),
       ),
     );

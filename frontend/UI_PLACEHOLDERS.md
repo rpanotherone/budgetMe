@@ -7,8 +7,8 @@ build on `onPressed: () {}`-style no-ops. Line numbers are approximate; search f
 
 Real local controls (not placeholders): Add Expense form (validation, pickers, recurring, discard confirm; saves to an
 in-memory `ExpenseDraftSink`), Transactions filters and search, Export "include" switches, Icon manager icon/colour
-selection, Sync status banner dismiss, Profile biometric preference (stored on the device; the OS biometric prompt is
-not wired), Appearance (theme mode, persisted with shared_preferences).
+selection, Sync status banner dismiss,
+ Appearance (theme mode, persisted with shared_preferences).
 
 Groups (module 1), Categories with the Icon manager (module 2), the Budget plan tab with its wizard (modules 3-4, `docs/plans/PLANS_FRONTEND.md`), Activity and Add expense (module 5) and Home (module 6, `docs/home/HOME_FRONTEND.md`) are wired to the real API (split screen stays mock-backed). Deferred-module pages (Loans, Investments, Reports, Export) have NO entry points in
 the app (FE-042); they are reachable only by deep link until their module ships. Their controls below are placeholders.

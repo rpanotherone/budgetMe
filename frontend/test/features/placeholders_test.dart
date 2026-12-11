@@ -1,10 +1,8 @@
-import 'package:spenticals/core/security/secure_storage_provider.dart';
 import 'package:spenticals/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:spenticals/features/users/presentation/pages/profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/auth_fakes.dart';
 import '../support/page_harness.dart';
 
 /// A2: no tappable is a silent no-op. Each placeholder control reacts visibly.
@@ -46,64 +44,5 @@ void main() {
           'Language settings');
     });
 
-    testWidgets('biometric toggle is real, persisted and restored',
-        (tester) async {
-      final storage = FakeSecureStorage();
-      await pumpAppPage(tester, '/profile', const ProfilePage(),
-          size: const Size(430, 2000), storage: storage);
-      drainOverflow(tester);
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-      expect(storage.values['pref_biometric_login'], 'true');
-
-      // a fresh app start with the stored value restores it
-      await tester.pumpWidget(const SizedBox());
-      await pumpAppPage(tester, '/profile', const ProfilePage(),
-          size: const Size(430, 2000), storage: storage);
-      drainOverflow(tester);
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    });
-
-    testWidgets('works when secure storage throws (stays in memory)',
-        (tester) async {
-      await pumpAppPage(tester, '/profile', const ProfilePage(),
-          size: const Size(430, 2000),
-          overrides: [
-            secureStorageProvider.overrideWithValue(_BrokenStorage()),
-          ]);
-      drainOverflow(tester);
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    });
   });
-}
-
-class _BrokenStorage extends FakeSecureStorage {
-  @override
-  Future<String?> read({
-    required String key,
-    iOptions,
-    aOptions,
-    lOptions,
-    webOptions,
-    mOptions,
-    wOptions,
-  }) async =>
-      throw Exception('no storage');
-
-  @override
-  Future<void> write({
-    required String key,
-    required String? value,
-    iOptions,
-    aOptions,
-    lOptions,
-    webOptions,
-    mOptions,
-    wOptions,
-  }) async =>
-      throw Exception('no storage');
 }
