@@ -95,8 +95,13 @@ final class OtpEmailTemplate {
                 + "padding:20px 8px;\">"
                 + "<div style=\"font-family:" + FONT + ";font-size:12px;line-height:16px;letter-spacing:1px;"
                 + "text-transform:uppercase;color:" + MUTED + ";margin-bottom:8px;\">Your verification code</div>"
-                + "<div style=\"font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:36px;"
-                + "line-height:40px;font-weight:700;letter-spacing:10px;color:" + PURPLE + ";\">" + esc(otp) + "</div>"
+                // the code looks like a button; email clients run no script, so pressing it selects rather than copies
+                + "<div style=\"display:inline-block;background:" + PURPLE + ";border-radius:10px;"
+                + "padding:12px 14px 12px 24px;cursor:pointer;-webkit-user-select:all;user-select:all;"
+                + "font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:32px;"
+                + "line-height:40px;font-weight:700;letter-spacing:10px;color:#FFFFFF;\">" + esc(otp) + "</div>"
+                + "<div style=\"font-family:" + FONT + ";font-size:12px;line-height:16px;color:" + MUTED + ";"
+                + "margin-top:10px;\">Select the code to copy it</div>"
                 + "</td></tr></table>\n"
                 + "<p style=\"margin:20px 0 0 0;font-size:14px;line-height:22px;color:#374151;\">" + esc(expiry) + "</p>\n"
                 // security notice

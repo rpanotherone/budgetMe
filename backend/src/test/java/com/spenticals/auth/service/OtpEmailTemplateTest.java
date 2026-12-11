@@ -21,6 +21,7 @@ class OtpEmailTemplateTest {
             assertThat(part).contains("safely ignore");
         }
         assertThat(m.html()).contains("<html lang=\"en\"").contains("#6C2EFA").contains("Verify your email");
+        assertThat(m.html()).contains("user-select:all"); // one click or tap selects the whole code
         assertThat(m.html()).contains("Your code is 482910. It expires in 10 minutes."); // inbox preview line
     }
 
